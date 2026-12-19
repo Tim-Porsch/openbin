@@ -14,6 +14,8 @@ type CameraOptions = MediaTrackConstraintSet & { focusMode?: string; torch?: boo
 export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [light, setLight] = useState<MediaStreamTrack | null>(null);
+  const [lightHint, setLightHint] = useState('');
+  const [switching, setSwitching] = useState(false);
   const [lit, setLit] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -55,12 +57,15 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
       await preview.play();
       if (stopped) return;
       const [track] = stream.getVideoTracks();
-      const caps = track.getCapabilities?.() as (MediaTrackCapabilities & { focusMode?: string[]; torch?: boolean }) | undefined;
+      const caps = track.getCapabilities?.() as
+        | (MediaTrackCapabilities & { focusMode?: string[]; torch?: boolean })
+        | undefined;
       if (caps?.focusMode?.includes('continuous')) {
         const focus: CameraOptions = { focusMode: 'continuous' };
         void track.applyConstraints({ advanced: [focus] }).catch(() => {});
       }
-      if (caps?.torch) setLight(track);
+      const supported = navigator.mediaDevices.getSupportedConstraints?.() as { torch?: boolean } | undefined;
+      if (caps?.torch ?? supported?.torch) setLight(track);
       setLoading(false);
 
       const canvas = document.createElement('canvas');
@@ -68,7 +73,7 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
       if (!ctx) throw new Error('Camera frames unavailable');
       const decoder = new Worker(new URL('./qr.worker.ts', import.meta.url), { type: 'module' });
       worker = decoder;
-      let center = false;
+      let pass = 0;
       let started = 0;
       function scan() {
         if (stopped || !ctx) return;
@@ -78,8 +83,14 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
         }
         try {
           started = performance.now();
-          const frame = scanFrame(preview.videoWidth, preview.videoHeight, center);
-          center = !center;
+          const frame = scanFrame(preview.videoWidth, preview.videoHeight, pass === 1);
+          // A second pixel scale helps when a thin finder ring falls between pixels.
+          if (pass === 2) {
+            const scale = frame.outputWidth < 500 ? 1.4 : 0.8;
+            frame.outputWidth = Math.round(frame.outputWidth * scale);
+            frame.outputHeight = Math.round(frame.outputHeight * scale);
+          }
+          pass = (pass + 1) % 3;
           if (canvas.width !== frame.outputWidth) canvas.width = frame.outputWidth;
           if (canvas.height !== frame.outputHeight) canvas.height = frame.outputHeight;
           ctx.drawImage(preview, frame.x, frame.y, frame.w, frame.h, 0, 0, canvas.width, canvas.height);
@@ -108,34 +119,79 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
     setError('');
     setLight(null);
     setLit(false);
+    setLightHint('');
     void start(video).catch(fail);
     return stop;
   }, [paused, onScanSuccess, attempt]);
 
+  useEffect(() => {
+    if (!lightHint) return;
+    const timeout = window.setTimeout(() => setLightHint(''), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [lightHint]);
+
   async function toggleLight() {
-    if (!light) return;
+    if (!light) {
+      setLightHint('This browser or camera does not offer flashlight control. Try brighter lighting.');
+      return;
+    }
     const options: CameraOptions = { torch: !lit };
+    setSwitching(true);
     try {
       await light.applyConstraints({ advanced: [options] });
-      setLit(!lit);
+      const settings = light.getSettings() as MediaTrackSettings & { torch?: boolean };
+      if (settings.torch === undefined) {
+        setLit(!lit);
+        setLightHint('The camera cannot report the flashlight status.');
+      } else if (settings.torch !== !lit) {
+        setLightHint('The camera did not confirm the flashlight change.');
+      } else {
+        setLit(settings.torch);
+        setLightHint('');
+      }
     } catch {
-      setLight(null);
+      setLightHint('Could not switch the flashlight. Try brighter lighting.');
+    } finally {
+      setSwitching(false);
     }
   }
 
   return (
     <div className="relative">
-      <video ref={videoRef} muted playsInline className="w-full max-h-[48dvh] object-contain rounded-[var(--radius-lg)] bg-black" hidden={!!error || paused} />
-      {loading && !paused && <p className="absolute inset-0 grid place-items-center text-white">Starting camera…</p>}
-      {light && !paused && (
-        <Button type="button" className="absolute right-2 bottom-2" aria-label="Flashlight" aria-pressed={lit} onClick={toggleLight}>
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        className="w-full max-h-[48dvh] object-contain rounded-[var(--radius-lg)] bg-black"
+        hidden={!!error || paused}
+      />
+      {loading && !paused && (
+        <p className="absolute inset-0 grid place-items-center text-white">Starting camera…</p>
+      )}
+      {!paused && !error && (
+        <Button
+          type="button"
+          className="absolute right-2 bottom-2"
+          size="icon"
+          disabled={loading || switching}
+          aria-label="Flashlight"
+          aria-pressed={lit}
+          onClick={toggleLight}
+        >
           {lit ? <FlashlightOff /> : <Flashlight />}
         </Button>
+      )}
+      {lightHint && !paused && !error && (
+        <output className="absolute left-2 right-2 bottom-16 rounded-lg bg-black/85 p-2 text-sm text-white">
+          {lightHint}
+        </output>
       )}
       {error && (
         <div className="flex flex-col items-center gap-3 text-center">
           <p role="alert">{error}</p>
-          <Button type="button" variant="outline" onClick={() => setAttempt((n) => n + 1)}>Try Again</Button>
+          <Button type="button" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+            Try Again
+          </Button>
         </div>
       )}
     </div>
