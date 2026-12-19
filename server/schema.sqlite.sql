@@ -149,6 +149,11 @@ CREATE TABLE IF NOT EXISTS photos (
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS bin_covers (
+  bin_id TEXT PRIMARY KEY REFERENCES bins(id) ON DELETE CASCADE,
+  photo_id TEXT NOT NULL REFERENCES photos(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS attachments (
   id            TEXT PRIMARY KEY,
   bin_id        TEXT NOT NULL REFERENCES bins(id) ON DELETE CASCADE,

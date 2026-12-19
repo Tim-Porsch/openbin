@@ -7,6 +7,7 @@ export type FieldKey = 'icon' | 'area' | 'items' | 'tags' | 'updated' | 'created
 
 /** Static fields applicable per view mode (customFields only for grid/compact) */
 const FIELD_APPLICABILITY: Record<ViewMode, Set<FieldKey>> = {
+  gallery: new Set(['area', 'items']),
   grid: new Set(['icon', 'area', 'items', 'tags', 'notes', 'customFields']),
   compact: new Set(['icon', 'area']),
   table: new Set(['icon', 'area', 'items', 'tags', 'updated', 'created', 'notes', 'createdBy']),

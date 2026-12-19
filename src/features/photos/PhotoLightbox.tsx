@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -11,7 +11,7 @@ interface PhotoLightboxProps {
   photos: Photo[];
   initialIndex: number;
   onClose: () => void;
-  onDelete: (photo: Photo) => void;
+  onDelete?: (photo: Photo) => void;
 }
 
 const SWIPE_THRESHOLD = 50;
@@ -20,6 +20,7 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
   const containerRef = useRef<HTMLDivElement>(null);
   const [animating, setAnimating] = useState<'enter' | 'exit' | null>(null);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [zoomed, setZoomed] = useState(false);
   const [reducedMotion] = useState(prefersReducedMotion);
 
   // Swipe tracking
@@ -33,7 +34,13 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
   const showNav = photos.length > 1;
 
   useEffect(() => {
-    requestAnimationFrame(() => setAnimating('enter'));
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const frame = requestAnimationFrame(() => setAnimating('enter'));
+    return () => {
+      cancelAnimationFrame(frame);
+      document.body.style.overflow = overflow;
+    };
   }, []);
 
   const handleClose = useCallback(() => {
@@ -46,10 +53,12 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
   }, [onClose, reducedMotion]);
 
   const goPrev = useCallback(() => {
+    setZoomed(false);
     setCurrentIndex((i) => Math.max(0, i - 1));
   }, []);
 
   const goNext = useCallback(() => {
+    setZoomed(false);
     setCurrentIndex((i) => Math.min(photos.length - 1, i + 1));
   }, [photos.length]);
 
@@ -131,7 +140,7 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
       className="fixed inset-0 z-[70] flex items-center justify-center outline-none"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
+      onTouchEnd={zoomed ? undefined : onTouchEnd}
     >
       {/* Backdrop */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop overlay dismisses lightbox on click */}
@@ -148,24 +157,35 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
       {/* Content */}
       <div
         className={cn(
-          'relative z-[70] flex flex-col items-center w-full max-w-3xl px-4 transition-all',
+          'relative z-[70] flex flex-col items-center w-full max-w-[96vw] px-1 transition-all',
           duration,
           show ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
         )}
       >
         {/* Top action bar */}
         <div className="absolute top-2 right-4 flex gap-2 z-10">
-          <Tooltip content="Delete photo" side="bottom">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => onDelete(photo)}
-              aria-label="Delete photo"
-              className="rounded-[var(--radius-sm)] h-10 w-10 bg-[var(--overlay-button)] text-white hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)]"
-            >
-              <Trash2 className="h-5 w-5" />
-            </Button>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
+            className="size-10 bg-[var(--overlay-button)] text-white hover:bg-[var(--overlay-button-hover)]"
+            onClick={() => setZoomed(!zoomed)}
+          >
+            {zoomed ? <ZoomOut /> : <ZoomIn />}
+          </Button>
+          {onDelete && (
+            <Tooltip content="Delete photo" side="bottom">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onDelete(photo)}
+                aria-label="Delete photo"
+                className="rounded-[var(--radius-sm)] h-10 w-10 bg-[var(--overlay-button)] text-white hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)]"
+              >
+                <Trash2 className="h-5 w-5" />
+              </Button>
+            </Tooltip>
+          )}
           <Tooltip content="Close" side="bottom">
             <Button
               variant="ghost"
@@ -180,13 +200,18 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
         </div>
 
         {/* Image */}
-        <img
-          src={getPhotoUrl(photo.id)}
-          alt={photo.filename}
-          className="max-h-[80vh] max-w-full rounded-[var(--radius-lg)] object-contain select-none"
-          draggable={false}
-        />
-
+        <div className={zoomed ? 'h-[85dvh] w-full overflow-auto overscroll-contain' : 'max-w-full'}>
+          <img
+            src={getPhotoUrl(photo.id)}
+            alt={photo.filename}
+            className={
+              zoomed
+                ? 'w-[200%] max-w-none select-none'
+                : 'max-h-[85dvh] max-w-full rounded-[var(--radius-lg)] object-contain select-none'
+            }
+            draggable={false}
+          />
+        </div>
         {/* Prev/Next arrow buttons */}
         {showNav && (
           <>
@@ -228,12 +253,13 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
                 type="button"
                 aria-current={i === currentIndex ? 'true' : undefined}
                 aria-label={`Go to photo ${i + 1}${i === currentIndex ? ' (current)' : ''}`}
-                onClick={() => setCurrentIndex(i)}
+                onClick={() => {
+                  setZoomed(false);
+                  setCurrentIndex(i);
+                }}
                 className={cn(
                   'w-2 h-2 rounded-full transition-all duration-200',
-                  i === currentIndex
-                    ? 'bg-white scale-125'
-                    : 'bg-white/40 hover:bg-white/60',
+                  i === currentIndex ? 'bg-white scale-125' : 'bg-white/40 hover:bg-white/60',
                 )}
               />
             ))}

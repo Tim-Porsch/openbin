@@ -3,9 +3,9 @@ import path from 'node:path';
 import { Router } from 'express';
 import { d, query, withTransaction } from '../../db.js';
 import { asyncHandler } from '../../lib/asyncHandler.js';
-import { requireMemberOrAbove, verifyBinAccess } from '../../lib/binAccess.js';
+import { getMemberRole, requireMemberOrAbove, verifyBinAccess } from '../../lib/binAccess.js';
 import { config } from '../../lib/config.js';
-import { NotFoundError, OverLimitError, QuotaExceededError, ValidationError } from '../../lib/httpErrors.js';
+import { ForbiddenError, NotFoundError, OverLimitError, QuotaExceededError, ValidationError } from '../../lib/httpErrors.js';
 import { generateThumbnail } from '../../lib/photoHelpers.js';
 import { assertLocationWritable, assertPhotoStorageAllowedTx, generateUpgradeAction, getUserFeatures, getUserPlanInfo, invalidateOverLimitCache, renderActionAsUrl } from '../../lib/planGate.js';
 import { logRouteActivity } from '../../lib/routeHelpers.js';
@@ -164,5 +164,48 @@ router.post('/:id/photos', asyncHandler(async (req, res, next) => {
 
   res.status(201).json({ id: photo.id });
 }));
+
+// A null photoId returns the bin to automatic cover selection.
+router.put(
+  '/:id/cover',
+  asyncHandler(async (req, res) => {
+    const bin = req.params.id;
+    const user = req.user!.id;
+    const photo = req.body?.photoId;
+    if (photo !== null && (typeof photo !== 'string' || !photo))
+      throw new ValidationError('Invalid photo ID');
+    const access = await verifyBinAccess(bin, user);
+    if (!access) throw new NotFoundError('Bin not found');
+    const role = await getMemberRole(access.locationId, user);
+    if (role !== 'admin' && !(role === 'member' && access.createdBy === user))
+      throw new ForbiddenError('Only admins or the bin creator can change the cover');
+    await requireMemberOrAbove(access.locationId, user, 'change the cover');
+    await withTransaction(async (tx) => {
+      const locked = await tx(
+        `SELECT id FROM bins WHERE id=$1 AND location_id=$2 AND deleted_at IS NULL ${d.forUpdate()}`,
+        [bin, access.locationId],
+      );
+      if (!locked.rows.length) throw new NotFoundError('Bin not found');
+      if (photo === null) await tx('DELETE FROM bin_covers WHERE bin_id=$1', [bin]);
+      else {
+        const owned = await tx('SELECT id FROM photos WHERE bin_id=$1 AND id=$2', [bin, photo]);
+        if (!owned.rows.length) throw new NotFoundError('Photo not found in this bin');
+        await tx(
+          'INSERT INTO bin_covers(bin_id,photo_id) VALUES ($1,$2) ON CONFLICT(bin_id) DO UPDATE SET photo_id=excluded.photo_id',
+          [bin, photo],
+        );
+      }
+      await tx(`UPDATE bins SET updated_at=${d.now()} WHERE id=$1`, [bin]);
+    });
+    logRouteActivity(req, {
+      entityType: 'bin',
+      locationId: access.locationId,
+      action: 'update',
+      entityId: bin,
+      entityName: access.name,
+    });
+    res.json({ ok: true });
+  }),
+);
 
 export default router;

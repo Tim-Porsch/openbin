@@ -179,3 +179,40 @@ it('ranks active matches above hidden matches in item and bin search', async () 
     ).toEqual([other.id, bin.id]);
   }
 });
+
+it('selects inventory photos automatically and protects a pinned cover across reviews', async () => {
+  const { app, auth, url, get, bin, items, save, undo } = await fixture();
+  const pin = (photoId: string | null) =>
+    request(app).put(`${url}/cover`).set('Authorization', auth).send({ photoId });
+  const review = async () => {
+    const ids = (
+      await request(app).get(`/api/photos?bin_id=${bin.id}`).set('Authorization', auth).expect(200)
+    ).body.results.map((p: { id: string }) => p.id);
+    return save({ items, photoIds: ids, changes: [], add: [] }).expect(200);
+  };
+  const manual = (
+    await request(app)
+      .post(`${url}/photos`)
+      .set('Authorization', auth)
+      .attach('photo', TEST_PNG, 'manual.png')
+      .expect(201)
+  ).body.id;
+  expect(await get()).toMatchObject({ photo_count: 1, cover_photo_id: manual });
+  await pin('unknown').expect(404);
+  await review();
+  const cover = (await get()).cover_photo_id;
+  expect(cover).not.toBe(manual);
+  await pin(cover).expect(200);
+  const next = await review();
+  expect(await get()).toMatchObject({ photo_count: 4, cover_photo_id: cover, pinned_photo_id: cover });
+  await undo(next.body.undo).expect(200);
+  expect(await get()).toMatchObject({ photo_count: 3, cover_photo_id: cover });
+  await review();
+  await pin(null).expect(200);
+  expect((await get()).pinned_photo_id).toBeNull();
+  await review();
+  expect((await get()).cover_photo_id).not.toBe(cover);
+  await pin(manual).expect(200);
+  await request(app).delete(`/api/photos/${manual}`).set('Authorization', auth).expect(200);
+  expect(await get()).toMatchObject({ photo_count: 2, pinned_photo_id: null });
+});

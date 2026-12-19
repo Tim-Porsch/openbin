@@ -16,11 +16,12 @@ export function BinCardSkeleton() {
 }
 
 export function BinListSkeleton({ viewMode }: { viewMode: ViewMode }) {
-  if (viewMode === 'compact') {
+  if (viewMode === 'gallery' || viewMode === 'compact') {
     return (
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {[1, 2, 3, 4, 5].map((i) => (
           <div key={i} className="flat-card rounded-[var(--radius-lg)] px-3 py-2.5 space-y-2">
+            {viewMode === 'gallery' && <Skeleton className="aspect-[4/3] w-full" />}
             <Skeleton className="h-4 w-3/4" />
             <Skeleton className="h-3 w-1/2" />
           </div>

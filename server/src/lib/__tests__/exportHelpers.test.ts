@@ -10,6 +10,7 @@ vi.mock('../../db.js', () => ({
     jsonGroupObject: (k: string, v: string) => `json_group_object(${k}, ${v})`,
     now: () => "datetime('now')",
   },
+  getDialect: () => 'sqlite',
   generateUuid: () => 'test-uuid',
   isUniqueViolation: () => false,
 }));

@@ -2,7 +2,18 @@ import { d, getDialect, query } from '../db.js';
 
 /** Shared SELECT columns for bin queries (requires b alias for bins, a alias for areas). */
 export function BIN_SELECT_COLS(): string {
-  return `b.id, b.short_code, b.location_id, b.name, b.area_id, COALESCE(a.name, '') AS area_name, COALESCE((SELECT ${d.jsonGroupArray(d.jsonObject("'id'", 'bi.id', "'name'", 'bi.name', "'quantity'", 'bi.quantity'))} FROM (SELECT id, name, quantity FROM bin_items bi WHERE bi.bin_id = b.id AND bi.deleted_at IS NULL ORDER BY bi.position) bi), '[]') AS items, b.notes, b.tags, b.icon, b.color, b.card_style, b.created_by, COALESCE((SELECT u.display_name FROM users u WHERE u.id = b.created_by), '') AS created_by_name, b.visibility, b.created_at, b.updated_at, COALESCE((SELECT ${d.jsonGroupObject('bcfv.field_id', 'bcfv.value')} FROM bin_custom_field_values bcfv WHERE bcfv.bin_id = b.id), '{}') AS custom_fields`;
+  // SQLite timestamps can tie within one second. Row order preserves the initial upload.
+  const first = getDialect() === 'sqlite' ? 'p.rowid' : 'p.created_at, p.id';
+  return `b.id, b.short_code,
+    (SELECT CAST(COUNT(*) AS INTEGER) FROM photos p WHERE p.bin_id=b.id) AS photo_count,
+    (SELECT c.photo_id FROM bin_covers c WHERE c.bin_id=b.id) AS pinned_photo_id,
+    COALESCE(
+      (SELECT c.photo_id FROM bin_covers c WHERE c.bin_id=b.id),
+      (SELECT p.id FROM photos p WHERE p.bin_id=b.id AND p.storage_path LIKE '%/inventory-%'
+       ORDER BY p.created_at DESC, p.filename, p.id LIMIT 1),
+      (SELECT p.id FROM photos p WHERE p.bin_id=b.id ORDER BY ${first} LIMIT 1)
+    ) AS cover_photo_id,
+     b.location_id, b.name, b.area_id, COALESCE(a.name, '') AS area_name, COALESCE((SELECT ${d.jsonGroupArray(d.jsonObject("'id'", 'bi.id', "'name'", 'bi.name', "'quantity'", 'bi.quantity'))} FROM (SELECT id, name, quantity FROM bin_items bi WHERE bi.bin_id = b.id AND bi.deleted_at IS NULL ORDER BY bi.position) bi), '[]') AS items, b.notes, b.tags, b.icon, b.color, b.card_style, b.created_by, COALESCE((SELECT u.display_name FROM users u WHERE u.id = b.created_by), '') AS created_by_name, b.visibility, b.created_at, b.updated_at, COALESCE((SELECT ${d.jsonGroupObject('bcfv.field_id', 'bcfv.value')} FROM bin_custom_field_values bcfv WHERE bcfv.bin_id = b.id), '{}') AS custom_fields`;
 }
 
 /**

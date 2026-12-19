@@ -1,8 +1,9 @@
-import { Grid3x3, LayoutGrid, Table2 } from 'lucide-react';
+import { Grid3x3, Images, LayoutGrid, Table2 } from 'lucide-react';
 import { OptionGroup, type OptionGroupOption } from '@/components/ui/option-group';
 import type { ViewMode } from './useViewMode';
 
 const VIEW_OPTIONS: OptionGroupOption<ViewMode>[] = [
+  { key: 'gallery', label: 'Gallery', icon: Images },
   { key: 'grid', label: 'Grid', icon: LayoutGrid },
   { key: 'compact', label: 'Compact', icon: Grid3x3 },
   { key: 'table', label: 'Table', icon: Table2 },

@@ -6,13 +6,22 @@ import { addBin } from './useBins';
 export async function createBinWithPhotos(locationId: string, data: BinCreateFormData) {
   const { photos, cardStyle, ...fields } = data;
   const { id } = await addBin({ ...fields, locationId, cardStyle: cardStyle || undefined });
-  const uploads = await Promise.allSettled(photos.map(async (photo) => {
+  async function upload(photo: File) {
     const compressed = await compressImage(photo);
-    const file = compressed instanceof File
-      ? compressed
-      : new File([compressed], photo.name, { type: compressed.type || 'image/jpeg' });
+    const file =
+      compressed instanceof File
+        ? compressed
+        : new File([compressed], photo.name, { type: compressed.type || 'image/jpeg' });
     await addPhoto(id, file);
-  }));
-  const failed = uploads.filter((result) => result.status === 'rejected').length;
+  }
+  // Store the first successful upload first so the automatic cover follows capture order.
+  let failed = 0;
+  for (const photo of photos) {
+    try {
+      await upload(photo);
+    } catch {
+      failed++;
+    }
+  }
   return { id, failed };
 }

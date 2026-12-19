@@ -55,6 +55,7 @@ type Check = {
   missed: number;
 };
 type Undo = {
+  protectedIds: string;
   checks: Check[];
   user: string;
   bin: string;
@@ -215,7 +216,25 @@ router.post(
           )
         )
           conflict();
-        const managed = old.filter((p) => p.storage_path.startsWith(`${bin}/inventory-`));
+        // Preserve a pinned gallery cover and any user-selected card background.
+        const {
+          rows: [cover],
+        } = await tx<{ photo_id: string | null; card_style: string }>(
+          'SELECT c.photo_id,b.card_style FROM bins b LEFT JOIN bin_covers c ON c.bin_id=b.id WHERE b.id=$1',
+          [bin],
+        );
+        let background: string | undefined;
+        try {
+          background = JSON.parse(cover.card_style || '{}')?.coverPhotoId;
+        } catch {
+          /* Legacy plain style */
+        }
+        const protectedIds = JSON.stringify([cover.photo_id, background]);
+        if (undo && protectedIds !== undo.protectedIds) conflict();
+        const managed = old.filter(
+          (p) =>
+            p.id !== cover.photo_id && p.id !== background && p.storage_path.startsWith(`${bin}/inventory-`),
+        );
         if (old.length - managed.length + photos.length > config.maxPhotosPerBin)
           throw new ValidationError('Photo limit reached. Make room in Files and retry.');
         const busy = (
@@ -340,6 +359,7 @@ router.post(
           bin,
           items,
           checks,
+          protectedIds,
           photos: managed,
           expected: { items: await current(tx, bin), photoIds },
         };

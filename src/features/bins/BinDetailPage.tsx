@@ -71,6 +71,7 @@ export function BinDetailPage() {
   // Keyboard shortcuts — prev/next only (no edit mode shortcuts)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented || document.querySelector('[aria-modal=true]')) return;
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 

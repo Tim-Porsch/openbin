@@ -117,6 +117,9 @@ export interface ItemCheckoutWithContext extends ItemCheckout {
 }
 
 export interface Bin {
+  photo_count?: number;
+  cover_photo_id?: string | null;
+  pinned_photo_id?: string | null;
   id: string;
   short_code: string;
   location_id: string;

@@ -90,7 +90,7 @@ export function useBinList(searchQuery?: string, sort: SortOption = 'updated', f
     !skip && token && activeLocationId
       ? `/api/bins?location_id=${encodeURIComponent(activeLocationId)}`
       : null,
-    [Events.BINS],
+    [Events.BINS, Events.PHOTOS],
   );
 
   const bins = useMemo(() => {
@@ -212,7 +212,7 @@ export function usePaginatedBinList(
     : null;
 
   const { items, totalCount, totalPages, isLoading, error, goToPage } =
-    usePagedList<Bin>(basePath, [Events.BINS], page, pageSize, onPageChange);
+    usePagedList<Bin>(basePath, [Events.BINS, Events.PHOTOS], page, pageSize, onPageChange);
 
   return { bins: items, totalCount, page, totalPages, isLoading, error, goToPage };
 }
@@ -221,7 +221,7 @@ export function useBin(id: string | undefined) {
   const { token } = useAuth();
   const [bin, setBin] = useState<Bin | null | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
-  const refreshCounter = useRefreshOn(Events.BINS);
+  const refreshCounter = useRefreshOn(Events.BINS, Events.PHOTOS);
   const loadedIdRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {

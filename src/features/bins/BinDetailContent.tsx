@@ -3,6 +3,7 @@ import type { useDictation } from '@/lib/useDictation';
 import type { AiSuggestions, Bin, CustomField, ItemCheckout, Photo } from '@/types';
 import { BinDetailRail } from './BinDetailRail';
 import { BinDetailTabs } from './BinDetailTabs';
+import { BinPhotoStrip } from './BinPhotoStrip';
 import type { useAutoSaveBin } from './useAutoSaveBin';
 import type { useQuickAdd } from './useQuickAdd';
 
@@ -27,10 +28,12 @@ interface BinDetailContentProps {
   photos: Photo[];
   activeLocationId: string | undefined;
   checkouts?: ItemCheckout[];
-  onApplySuggestions: (changes: Partial<{
-    name: string;
-    items: { name: string; quantity?: number | null }[];
-  }>) => void;
+  onApplySuggestions: (
+    changes: Partial<{
+      name: string;
+      items: { name: string; quantity?: number | null }[];
+    }>,
+  ) => void;
   onClearSuggestions: () => void;
 }
 
@@ -58,9 +61,25 @@ export function BinDetailContent({
   onApplySuggestions,
   onClearSuggestions,
 }: BinDetailContentProps) {
+  const currentPhotos = photos.filter((photo) => photo.bin_id === bin.id);
+  const hasPhotos = currentPhotos.length > 0;
   return (
-    <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
-      <div className="min-w-0">
+    <div
+      className={
+        hasPhotos
+          ? 'grid min-w-0 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6'
+          : 'grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6'
+      }
+    >
+      {hasPhotos && (
+        <BinPhotoStrip
+          key={bin.id}
+          bin={bin}
+          photos={currentPhotos}
+          canSetCover={canEdit && (canChangeVisibility || canChangeCode)}
+        />
+      )}
+      <div className={hasPhotos ? 'min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2' : 'min-w-0'}>
         {aiError && (
           <div className="rounded-[var(--radius-sm)] bg-[var(--destructive-soft)] px-4 py-3 mb-4">
             <p className="text-[14px] text-[var(--destructive)]">{aiError}</p>
@@ -100,7 +119,7 @@ export function BinDetailContent({
           aiGated={aiGated}
           onUpgrade={onUpgrade}
           customFields={customFields}
-          photos={photos}
+          photos={currentPhotos}
           checkouts={checkouts}
         />
       </div>

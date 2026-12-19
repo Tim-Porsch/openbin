@@ -11,7 +11,7 @@ import { useBinCardInteraction } from './useBinCardInteraction';
 import type { BinFilters, SortOption } from './useBins';
 import type { FieldKey } from './useColumnVisibility';
 
-interface BinCompactCardProps {
+export interface BinCompactCardProps {
   bin: Bin;
   index: number;
   onTagClick?: (tag: string) => void;

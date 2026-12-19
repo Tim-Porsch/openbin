@@ -32,6 +32,7 @@ import { usePermissions } from '@/lib/usePermissions';
 import { cn } from '@/lib/utils';
 import { BinCard } from './BinCard';
 import { BinCompactCard } from './BinCompactCard';
+import { BinGalleryCard } from './BinGalleryCard';
 import { BinListDialogs } from './BinListDialogs';
 import { BinListSkeleton } from './BinListSkeleton';
 import { BinSearchBar } from './BinSearchBar';
@@ -94,6 +95,7 @@ export function BinListPage() {
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const getTagStyle = useTagStyle();
   const { viewMode, setViewMode } = useViewMode();
+  const Tile = viewMode === 'gallery' ? BinGalleryCard : BinCompactCard;
   const { fields: customFields } = useCustomFields(activeLocationId);
   const { visibility, toggleField, applicableFields, isVisible } = useColumnVisibility(
     viewMode,
@@ -293,12 +295,12 @@ export function BinListPage() {
                 )}
               </EmptyState>
             )
-          ) : viewMode === 'compact' ? (
+          ) : viewMode === 'compact' || viewMode === 'gallery' ? (
             <div data-tour="select-toggle" className={cn(selectable && "pb-16")}>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              <div className={cn("grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5", viewMode === 'gallery' ? 'gap-3 sm:gap-4' : 'gap-2')}>
                 {bins.map((bin, index) => (
                   <div key={bin.id} className="animate-card-stagger" style={{ '--stagger-index': Math.min(index, 11) } as React.CSSProperties}>
-                    <BinCompactCard
+                    <Tile
                       bin={bin}
                       index={index}
                       onTagClick={handleTagClick}

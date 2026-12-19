@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
-export type ViewMode = 'grid' | 'compact' | 'table';
+export type ViewMode = 'gallery' | 'grid' | 'compact' | 'table';
 
-const VALID_MODES = new Set<ViewMode>(['grid', 'compact', 'table']);
+const VALID_MODES = new Set<ViewMode>(['gallery', 'grid', 'compact', 'table']);
 
 function readStoredMode(): ViewMode {
   const raw = localStorage.getItem(STORAGE_KEYS.BIN_VIEW);
-  return raw && VALID_MODES.has(raw as ViewMode) ? (raw as ViewMode) : 'grid';
+  return raw && VALID_MODES.has(raw as ViewMode) ? (raw as ViewMode) : 'gallery';
 }
 
 export function useViewMode() {
