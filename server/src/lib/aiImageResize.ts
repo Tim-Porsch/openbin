@@ -20,12 +20,9 @@ export async function resizeImageForAi(
       }
     }
     const output = await sharp(buffer, { animated: false })
-      .resize(maxDim, maxDim, { fit: 'inside' })
+      .rotate().resize(maxDim, maxDim, { fit: 'inside', withoutEnlargement: true })
       .webp({ quality })
       .toBuffer();
-    if (output.length >= buffer.length) {
-      return { buffer, mimeType };
-    }
     return { buffer: output, mimeType: 'image/webp' };
   } catch (err) {
     log.warn('falling back to original buffer', err);

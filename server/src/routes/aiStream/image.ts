@@ -115,7 +115,7 @@ router.post('/inventory/stream', memoryPhotoUpload.fields(analyzeImageFields), .
     maxTokens: 8192,
     buildSystem: () => visionPrompt,
     buildUserContent: ({ imageParts }) => [...imageParts,{type:'text',text:'Identify visible contents and assess coverage.'}],
-    respond: (response,model,options)=>compareInventory(response,model,options,previous.items),
+    respond: (response,model,options)=>compareInventory(response,model,options,previous.items,previous.name),
   });
 }));
 

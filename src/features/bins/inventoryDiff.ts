@@ -3,11 +3,20 @@ import type { BinItem } from '@/types';
 type Observation = {
   index: number;
   name: string;
-  status: 'visible' | 'new' | 'missing' | 'empty' | 'uncertain';
+  evidence?: string;
+  status: 'probable' | 'possible' | 'visible' | 'new' | 'missing' | 'empty' | 'uncertain';
   quantity: number | null;
 };
 export type Comparison = { coverage?: 'partial' | 'full'; observations: Observation[] };
-type Choice = { id?: string; name: string; quantity: number | null; label: string; selected: boolean };
+type Choice = {
+  likelihood?: 'probable' | 'possible';
+  evidence?: string;
+  id?: string;
+  name: string;
+  quantity: number | null;
+  label: string;
+  selected: boolean;
+};
 const key = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 const count = (n: number | null) => (n !== null && Number.isInteger(n) && n > 0 && n <= 999999 ? n : null);
 
@@ -20,8 +29,10 @@ export function inventoryDiff(items: BinItem[], result: Comparison, checkedOut: 
     throw new Error('Invalid comparison. Try again.');
   const names = new Set(items.map((i) => key(i.name)));
   const choices: Choice[] = [];
-  const unchanged: BinItem[] = [];
+  const unchanged: (BinItem & { evidence?: string })[] = [];
   const confirmed: string[] = [];
+  const probable: string[] = [];
+  const possible: string[] = [];
   const missing: string[] = [];
   const checked: string[] = [];
   for (const r of rows) {
@@ -31,6 +42,7 @@ export function inventoryDiff(items: BinItem[], result: Comparison, checkedOut: 
     const quantity = count(r.quantity);
     choices.push({
       name: r.name.trim(),
+      evidence: r.evidence,
       quantity,
       label: quantity ? `Qty ${quantity}` : '',
       selected: true,
@@ -43,10 +55,21 @@ export function inventoryDiff(items: BinItem[], result: Comparison, checkedOut: 
       checked.push(item.name);
     } else if (matches.length !== 1 || key(r.name) !== key(item.name)) {
       choices.push({ ...item, label: '', quantity: null, selected: false });
+    } else if (r.status === 'probable' || r.status === 'possible') {
+      (r.status === 'probable' ? probable : possible).push(item.id);
+      choices.push({
+        ...item,
+        label: '',
+        quantity: null,
+        selected: false,
+        likelihood: r.status,
+        evidence: r.evidence,
+      });
     } else if (r.status === 'missing' || r.status === 'empty') {
       if (r.status === 'missing') missing.push(item.id);
       choices.push({
         ...item,
+        evidence: r.evidence,
         label: r.status === 'empty' ? 'Looks empty' : '',
         quantity: null,
         selected: false,
@@ -58,16 +81,23 @@ export function inventoryDiff(items: BinItem[], result: Comparison, checkedOut: 
         choices.push({
           ...item,
           quantity,
+          evidence: r.evidence,
           label: `${item.quantity ?? 'Unspecified'} → ${quantity}`,
           selected: true,
         });
-      } else unchanged.push(item);
+      } else unchanged.push({ ...item, evidence: r.evidence });
     } else choices.push({ ...item, label: '', quantity: null, selected: false });
   });
   return {
     choices,
     unchanged,
     checked,
-    evidence: { coverage: result.coverage === 'full' ? 'full' : 'partial', confirmed, missing },
+    evidence: {
+      coverage: result.coverage === 'full' ? 'full' : 'partial',
+      confirmed,
+      probable,
+      possible,
+      missing,
+    },
   };
 }

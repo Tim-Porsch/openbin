@@ -7,6 +7,7 @@ export interface CompressOptions {
   outputType?: string;
   /** Skip compression entirely when `file.size` is at or below this value. */
   skipThresholdBytes?: number;
+  keepIfWithinBounds?: boolean;
 }
 
 export async function compressBlobImage(file: Blob, opts: CompressOptions): Promise<Blob> {
@@ -25,6 +26,7 @@ export async function compressBlobImage(file: Blob, opts: CompressOptions): Prom
 
   try {
     const { width, height } = bitmap;
+    if(opts.keepIfWithinBounds && width<=maxDimension && height<=maxDimension && file.size<=4*1024*1024) return file;
     let targetW = width;
     let targetH = height;
     if (width > maxDimension || height > maxDimension) {

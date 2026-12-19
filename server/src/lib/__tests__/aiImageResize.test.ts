@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { resizeImageForAi } from '../aiImageResize.js';
 
 describe('resizeImageForAi', () => {
-  it('resizes a 2048x1536 JPEG to a 1024 webp with preserved aspect ratio', async () => {
-    // Arrange: synthesize a 2048x1536 JPEG input buffer
+  it('resizes a 3072x2304 JPEG to a 2048 webp with preserved aspect ratio', async () => {
+    // Arrange: synthesize a 3072x2304 JPEG input buffer
     const input = await sharp({
       create: {
-        width: 2048,
-        height: 1536,
+        width: 3072,
+        height: 2304,
         channels: 3,
         background: { r: 128, g: 128, b: 128 },
       },
@@ -23,12 +23,12 @@ describe('resizeImageForAi', () => {
     expect(Buffer.isBuffer(result.buffer)).toBe(true);
     expect(result.mimeType).toBe('image/webp');
 
-    // Assert: decoded output has max dimension of 1024 with aspect ratio preserved (1024x768)
+    // Assert: decoded output has max dimension of 2048 with aspect ratio preserved (2048x1536)
     const meta = await sharp(result.buffer).metadata();
     expect(meta.format).toBe('webp');
-    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBe(1024);
-    expect(meta.width).toBe(1024);
-    expect(meta.height).toBe(768);
+    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBe(2048);
+    expect(meta.width).toBe(2048);
+    expect(meta.height).toBe(1536);
   });
 
   it('returns the original buffer when the re-encoded output would be larger', async () => {
@@ -49,11 +49,11 @@ describe('resizeImageForAi', () => {
     expect(result.buffer.equals(smallInput)).toBe(true);
   });
 
-  it('resizes a 2048x1536 GIF down to 1024 webp (no longer bypassed)', async () => {
+  it('resizes a 3072x2304 GIF down to 2048 webp (no longer bypassed)', async () => {
     const input = await sharp({
       create: {
-        width: 2048,
-        height: 1536,
+        width: 3072,
+        height: 2304,
         channels: 3,
         background: { r: 50, g: 100, b: 150 },
       },
@@ -66,7 +66,7 @@ describe('resizeImageForAi', () => {
     expect(result.mimeType).toBe('image/webp');
     const meta = await sharp(result.buffer).metadata();
     expect(meta.format).toBe('webp');
-    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBe(1024);
+    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBe(2048);
   });
 
   it('returns the original buffer when sharp throws on a malformed input (non-gif mime)', async () => {

@@ -2,55 +2,58 @@ import { expect, it, vi } from 'vitest';
 import { streamAiToWriter } from '../lib/aiStream.js';
 import { compareInventory, reconcile, visionPrompt, visionSchema } from '../lib/inventoryAnalysis.js';
 
-vi.mock('../lib/aiStream.js', () => ({ streamAiToWriter: vi.fn(), initSseResponse: () => vi.fn() }));
+vi.mock('../lib/aiStream.js', () => ({ streamAiToWriter: vi.fn(), initSseResponse: vi.fn() }));
 
-it('isolates vision from the stored item names and matching from image data', async () => {
+it('keeps the first pass blind and rechecks photos with bin context even after an empty detection', async () => {
   const call = vi.mocked(streamAiToWriter);
   call
+    .mockResolvedValueOnce(JSON.stringify({ coverage: 'partial', objects: [] }))
     .mockResolvedValueOnce(
       JSON.stringify({
-        coverage: 'partial',
-        objects: [{ name: 'metal tool', quantity: null, empty: false }],
+        checks: [{ index: 0, status: 'visible', evidence: 'square plate beside bucket', quantity: null }],
+        additions: [],
       }),
-    )
-    .mockResolvedValueOnce(JSON.stringify({ matches: [{ object: 0, item: 0, confidence: 'match' }] }));
-  const res = { end: vi.fn() };
+    );
+  const image = { type: 'image' as const, image: Buffer.from('test') };
+  const write = vi.fn();
+  const { initSseResponse } = await import('../lib/aiStream.js');
+  vi.mocked(initSseResponse).mockReturnValueOnce(write);
   await compareInventory(
-    res as never,
+    { end: vi.fn() } as never,
     {} as never,
-    {
-      system: visionPrompt,
-      schema: visionSchema,
-      userContent: [{ type: 'image', image: Buffer.from('test') }],
-    },
+    { system: visionPrompt, schema: visionSchema, userContent: [image] },
     [{ name: 'Hawk' }],
+    'Drywall',
   );
   expect(call).toHaveBeenCalledTimes(2);
-  expect(JSON.stringify(call.mock.calls[0][2])).not.toContain('Hawk');
+  expect(JSON.stringify(call.mock.calls[0][2])).not.toMatch(/Hawk|Drywall/);
   const second = call.mock.calls[1][2].userContent;
+  expect(second[0]).toEqual(image);
   expect(JSON.stringify(second)).toContain('Hawk');
-  expect(JSON.stringify(second)).toContain('metal tool');
-  expect(second).toEqual([{ type: 'text', text: expect.any(String) }]);
-  expect(res.end).toHaveBeenCalled();
+  expect(JSON.stringify(second)).toContain('Drywall');
+  expect(JSON.parse(write.mock.calls[0][0].text).observations[0].status).toBe('visible');
 });
 
-it('prevents partial views from changing quantities or ambiguous matches from confirming items', () => {
+it('requires visual evidence and handles omissions, weak clues and duplicate additions conservatively', () => {
   const result = reconcile(
-    [{ name: 'Tape' }, { name: 'Knife' }, { name: 'Brush' }],
+    ['Tape', 'Knife', 'Brush', 'Bag', 'Lid'].map((name) => ({ name })),
+    'partial',
     {
-      coverage: 'partial',
-      objects: [
-        { name: 'roll', quantity: 1, empty: false },
-        { name: 'tool', quantity: null, empty: false },
+      checks: [
+        { index: 0, status: 'visible', evidence: 'white roll', quantity: 1 },
+        { index: 1, status: 'possible', evidence: 'yellow handle', quantity: 1 },
+        { index: 2, status: 'visible', evidence: '', quantity: 2 },
+        { index: 3, status: 'probable', evidence: 'partial label', quantity: 1 },
       ],
-    },
-    {
-      matches: [
-        { object: 0, item: 0, confidence: 'match' },
-        { object: 1, item: 1, confidence: 'uncertain' },
-      ],
+      additions: [{ name: 'Tape', evidence: 'white roll', quantity: null }],
     },
   );
-  expect(result.observations.map((o) => o.status)).toEqual(['visible', 'uncertain', 'missing']);
-  expect(result.observations[0].quantity).toBeNull();
+  expect(result.observations.map((o) => o.status)).toEqual([
+    'visible',
+    'possible',
+    'uncertain',
+    'probable',
+    'uncertain',
+  ]);
+  expect(result.observations.every((o) => o.quantity === null)).toBe(true);
 });

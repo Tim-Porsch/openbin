@@ -111,7 +111,8 @@ CREATE TABLE IF NOT EXISTS bin_items (
 CREATE TABLE IF NOT EXISTS inventory_checks (
   item_id TEXT PRIMARY KEY REFERENCES bin_items(id) ON DELETE CASCADE,
   last_seen TEXT,
-  missed INTEGER NOT NULL DEFAULT 0,
+  likelihood TEXT,
+  missed DOUBLE PRECISION NOT NULL DEFAULT 0,
   confirmed INTEGER NOT NULL DEFAULT 0
 );
 

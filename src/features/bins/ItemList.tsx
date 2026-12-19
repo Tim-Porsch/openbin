@@ -15,6 +15,7 @@ import { ItemListReadOnlyRow } from './ItemListReadOnlyRow';
 import { ItemListRow } from './ItemListRow';
 import { ACTIONS_COL_WIDTH, QTY_COL_WIDTH } from './itemListLayout';
 import { type SortColumn, sortBinItems } from './itemListSort';
+import { MissingItems } from './MissingItems';
 import { removeItemFromBin, renameItem, reorderItems } from './useBins';
 import { useItemPageSize } from './useItemPageSize';
 import { useItemPagination } from './useItemPagination';
@@ -408,12 +409,7 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
               </div>
             )
           )}
-          {missing.length > 0 && (
-            <details className="border-t border-[var(--border-flat)]">
-              <summary className="px-3.5 py-3 text-sm cursor-pointer font-medium">Possibly missing ({missing.length})</summary>
-              {missing.map(renderRow)}
-            </details>
-          )}
+          {missing.length > 0 && binId && <MissingItems items={missing} binId={binId} readOnly={readOnly}/>}
           {footerSlot && (
             <>
               {displayItems.length > 0 && <div className="h-px mx-3.5 bg-[var(--border-subtle)]" />}

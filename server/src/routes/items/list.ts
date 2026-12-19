@@ -72,9 +72,9 @@ router.get('/', asyncHandler(async (req, res) => {
     bin_icon: string;
     bin_color: string;
   }>(
-    `SELECT bi.id, bi.name, bi.quantity, c.last_seen, c.confirmed, c.missed, bi.bin_id, b.name AS bin_name, b.icon AS bin_icon, b.color AS bin_color
+    `SELECT bi.id, bi.name, bi.quantity, c.last_seen, c.confirmed, c.likelihood, c.missed, bi.bin_id, b.name AS bin_name, b.icon AS bin_icon, b.color AS bin_color
      ${baseQuery}
-     ORDER BY ${orderBy}
+     ORDER BY CASE WHEN c.missed>=3 AND c.confirmed=0 THEN 1 ELSE 0 END, ${orderBy}
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );

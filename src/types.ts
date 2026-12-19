@@ -83,6 +83,7 @@ export interface Area {
 export type BinVisibility = 'location' | 'private';
 
 export interface InventoryEvidence {
+  likelihood?: "probable"|"possible"|null;
   last_seen: string | null;
   confirmed: number;
   missed: number;

@@ -192,6 +192,12 @@ export function buildBinListQuery(filters: BinListFilterParams): BinListQuery {
     orderClause = `${orderBy} ${dir}`;
   }
 
+  if(filters.q?.trim()){
+    const match=d.fuzzyMatch('i.name','$3');
+    const active=`EXISTS (SELECT 1 FROM bin_items i LEFT JOIN inventory_checks c ON c.item_id=i.id WHERE i.bin_id=b.id AND i.deleted_at IS NULL AND ${match} AND COALESCE(c.missed,0)<3)`;
+    const stale=`EXISTS (SELECT 1 FROM bin_items i JOIN inventory_checks c ON c.item_id=i.id WHERE i.bin_id=b.id AND i.deleted_at IS NULL AND ${match} AND c.missed>=3)`;
+    orderClause=`CASE WHEN ${stale} AND NOT ${active} AND NOT ${d.fuzzyMatch('b.name','$3')} THEN 1 ELSE 0 END, ${orderClause}`;
+  }
   return {
     ctePrefix,
     whereSQL: whereClauses.join(' AND '),

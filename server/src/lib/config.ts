@@ -272,9 +272,8 @@ export const config = Object.freeze({
   // records before they reach the LLM so per-call input spend stays predictable.
   aiContextTokenBudget: clamp(parseInt(process.env.AI_CONTEXT_TOKEN_BUDGET || '6000', 10), 100, 100000, 6000),
   // Vision input downscale: photos larger than this on either axis are
-  // re-encoded to fit. Smaller = cheaper vision tokens; 1024 is calibrated
-  // to Gemini Flash's pricing tile boundary.
-  aiImageMaxDim: clamp(parseInt(process.env.AI_IMAGE_MAX_DIM || '1024', 10), 256, 4096, 1024),
+  // re-encoded to fit while retaining detail on tool shapes and labels.
+  aiImageMaxDim: clamp(parseInt(process.env.AI_IMAGE_MAX_DIM || '2048', 10), 256, 4096, 2048),
   aiImageWebpQuality: clamp(parseInt(process.env.AI_IMAGE_WEBP_QUALITY || '80', 10), 1, 100, 80),
   // Conversation history caps shipped with each Ask AI / command turn.
   aiHistoryMaxTurns: clamp(parseInt(process.env.AI_HISTORY_MAX_TURNS || '10', 10), 1, 100, 10),

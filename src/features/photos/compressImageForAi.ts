@@ -2,8 +2,8 @@ import { compressBlobImage } from './compressImage';
 
 export function compressImageForAi(file: Blob): Promise<Blob> {
   return compressBlobImage(file, {
-    maxDimension: 1024,
-    quality: 0.8,
+    maxDimension: 2048,
+    quality: 0.9,
     outputType: 'image/webp',
   });
 }

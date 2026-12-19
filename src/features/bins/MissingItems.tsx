@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
+import { apiFetch } from '@/lib/api';
+import { Events, notify } from '@/lib/eventBus';
+import type { BinItem } from '@/types';
+import { InventoryStatus } from './InventoryStatus';
+
+export function MissingItems({
+  items,
+  binId,
+  readOnly,
+}: {
+  items: BinItem[];
+  binId: string;
+  readOnly?: boolean;
+}) {
+  const [saving, setSaving] = useState(false);
+  const { showToast } = useToast();
+  async function manage(action: 'remove' | 'restore', item?: BinItem) {
+    if (saving || readOnly) return;
+    const ids = item ? [item.id] : items.map((i) => i.id);
+    if (
+      action === 'remove' &&
+      !window.confirm(
+        item
+          ? `Remove “${item.name}” from this bin?`
+          : `Remove all ${ids.length} possibly missing items from this bin? This cannot be undone here.`,
+      )
+    )
+      return;
+    setSaving(true);
+    try {
+      await apiFetch(`/api/bins/${binId}/inventory/missing`, { method: 'POST', body: { action, ids } });
+      notify(Events.BINS);
+      showToast({
+        message:
+          action === 'restore'
+            ? 'Restored to active inventory'
+            : item
+              ? 'Item removed'
+              : 'Possibly missing list cleared',
+      });
+    } catch (error) {
+      showToast({
+        message: error instanceof Error ? error.message : 'Could not update items',
+        variant: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <details className="border-t border-[var(--border-flat)]">
+      <summary className="px-3.5 py-3 text-sm cursor-pointer font-medium">
+        Possibly missing ({items.length})
+      </summary>
+      <div className="px-3.5 pb-3">
+        <p className="text-sm text-[var(--text-secondary)]">
+          These items are still searchable. Restore resets the score.
+        </p>
+        {items.map((item) => (
+          <div key={item.id} className="py-3 border-b border-[var(--border-subtle)]">
+            <p className="break-words">
+              {item.name}
+              {item.quantity != null && ` × ${item.quantity}`}
+            </p>
+            <InventoryStatus evidence={item.inventory} />
+            {!readOnly && (
+              <div className="flex gap-2 mt-2">
+                <Button size="sm" variant="outline" disabled={saving} onClick={() => manage('restore', item)}>
+                  Restore
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive-ghost"
+                  disabled={saving}
+                  onClick={() => manage('remove', item)}
+                >
+                  Remove
+                </Button>
+              </div>
+            )}
+          </div>
+        ))}
+        {!readOnly && (
+          <Button
+            variant="destructive-outline"
+            className="mt-3"
+            disabled={saving}
+            onClick={() => manage('remove')}
+          >
+            Clear all
+          </Button>
+        )}
+      </div>
+    </details>
+  );
+}

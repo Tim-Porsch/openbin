@@ -10,7 +10,11 @@ export function InventoryStatus({ evidence }: { evidence?: Partial<InventoryEvid
     ? '✓ Confirmed'
     : possiblyMissing(evidence)
       ? 'Possibly missing'
-      : 'Unverified';
+      : evidence.likelihood === 'probable'
+        ? 'Likely match'
+        : evidence.likelihood === 'possible'
+          ? 'Possible match'
+          : 'Unverified';
   const date = evidence.last_seen
     ? new Date(evidence.last_seen).toLocaleDateString(undefined, {
         day: 'numeric',
@@ -20,7 +24,9 @@ export function InventoryStatus({ evidence }: { evidence?: Partial<InventoryEvid
     : null;
   return (
     <span className="block text-xs text-[var(--text-secondary)]">
-      {status} · {date ? `Last seen ${date}` : 'No confirmed sighting'}
+      {status}
+      {!!evidence.missed && ` · ${evidence.missed} pts`} ·{' '}
+      {date ? `Last seen ${date}` : 'No confirmed sighting'}
     </span>
   );
 }

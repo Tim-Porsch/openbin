@@ -37,7 +37,24 @@ it('keeps omitted, ambiguous, duplicate and mismatched observations', () => {
     },
     new Set(),
   );
-  expect(review.choices.every(c=>!c.selected)).toBe(true);
+  expect(review.choices.every((c) => !c.selected)).toBe(true);
   expect(review.choices).toHaveLength(4);
   expect(review.evidence.missing).toEqual([]);
+});
+
+it('separates probable and possible sightings without quantity or removal changes', () => {
+  const diff = inventoryDiff(
+    items.slice(0, 2),
+    {
+      coverage: 'partial',
+      observations: [
+        { index: 0, name: 'Plaster', status: 'probable', quantity: 1, evidence: 'blue label' },
+        { index: 1, name: 'Tape', status: 'possible', quantity: null, evidence: 'roll edge' },
+      ],
+    },
+    new Set(),
+  );
+  expect(diff.evidence).toMatchObject({ confirmed: [], probable: ['0'], possible: ['1'], missing: [] });
+  expect(diff.choices.map((c) => c.selected)).toEqual([false, false]);
+  expect(diff.choices[0].evidence).toBe('blue label');
 });

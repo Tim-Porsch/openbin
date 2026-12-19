@@ -12,8 +12,8 @@ function installCanvasMocks(convertOutput: Blob, state: MockCanvasState) {
   vi.stubGlobal(
     'createImageBitmap',
     vi.fn(async (_blob: Blob) => ({
-      width: 2048,
-      height: 1536,
+      width: 4096,
+      height: 3072,
       close: vi.fn(),
     })),
   );
@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 describe('compressImageForAi', () => {
-  it('resizes a 2048x1536 jpeg blob to a 1024x768 webp at quality 0.8', async () => {
+  it('resizes a 4096x3072 jpeg blob to a 2048x1536 webp at quality 0.9', async () => {
     const state: MockCanvasState = {
       width: 0,
       height: 0,
@@ -62,11 +62,11 @@ describe('compressImageForAi', () => {
     const input = new Blob([new Uint8Array(1024 * 100)], { type: 'image/jpeg' });
     const result = await compressImageForAi(input);
 
-    expect(state.width).toBe(1024);
-    expect(state.height).toBe(768);
+    expect(state.width).toBe(2048);
+    expect(state.height).toBe(1536);
     expect(state.convertToBlobCalls).toHaveLength(1);
     expect(state.convertToBlobCalls[0].type).toBe('image/webp');
-    expect(state.convertToBlobCalls[0].quality).toBe(0.8);
+    expect(state.convertToBlobCalls[0].quality).toBe(0.9);
     expect(result.type).toBe('image/webp');
     expect(result.size).toBeLessThan(input.size);
   });
@@ -92,7 +92,7 @@ describe('compressImageForAi', () => {
 
   it('returns original blob when OffscreenCanvas is not available', async () => {
     vi.stubGlobal('createImageBitmap', vi.fn(async () => ({
-      width: 2048, height: 1536, close: vi.fn(),
+      width: 4096, height: 3072, close: vi.fn(),
     })));
     vi.stubGlobal('OffscreenCanvas', undefined);
     const input = new Blob([new Uint8Array(1024)], { type: 'image/jpeg' });

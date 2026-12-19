@@ -476,7 +476,7 @@ it('collapses repeated misses but keeps unverified and confirmed rows in the mai
  expect(group?.open).toBe(false);
  expect(group?.textContent).toContain('Screwdriver');
  expect(group?.textContent).not.toContain('Nails');
- expect(screen.getByText(/Unverified · Last seen/)).toBeTruthy();
+ expect(screen.getByText(/Unverified · 2 pts · Last seen/)).toBeTruthy();
  rerender(<ItemList items={rows.map(i=>({...i,inventory:{...i.inventory,confirmed:1,missed:0}}))} binId="bin"/>);
  expect(container.querySelector('details')).toBeNull();
 });

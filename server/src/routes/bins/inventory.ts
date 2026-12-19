@@ -23,6 +23,8 @@ const patch = z.object({
   review: z
     .object({
       coverage: z.enum(['full', 'partial']),
+      probable: z.array(z.string()).max(500).default([]),
+      possible: z.array(z.string()).max(500).default([]),
       confirmed: z.array(z.string()).max(500),
       missing: z.array(z.string()).max(500),
     })
@@ -45,7 +47,13 @@ type Photo = {
   created_at?: string;
 };
 type Snapshot = { items: Item[]; photoIds: string[] };
-type Check = { item_id: string; last_seen: string | null; confirmed: number; missed: number };
+type Check = {
+  likelihood: string | null;
+  item_id: string;
+  last_seen: string | null;
+  confirmed: number;
+  missed: number;
+};
 type Undo = {
   checks: Check[];
   user: string;
@@ -77,17 +85,68 @@ async function discard(photos: Photo[]) {
   );
 }
 
+const inventoryAccess = asyncHandler(async (req, res, next) => {
+  const user = req.user!.id;
+  const access = await verifyBinAccess(req.params.id, user);
+  if (!access) throw new NotFoundError('Bin not found');
+  await requireMemberOrAbove(access.locationId, user, 'update inventory');
+  await assertLocationWritable(access.locationId);
+  res.locals.binAccess = access;
+  next();
+});
+
+const manageMissing = z.object({
+  action: z.enum(['restore', 'remove']),
+  ids: z.array(z.string().min(1)).min(1).max(500),
+});
+
+router.post(
+  '/:id/inventory/missing',
+  inventoryAccess,
+  asyncHandler(async (req, res) => {
+    const parsed = manageMissing.safeParse(req.body);
+    if (!parsed.success) throw new ValidationError('Invalid item selection');
+    const { action, ids } = parsed.data;
+    const bin = req.params.id;
+    const access = res.locals.binAccess;
+    await withTransaction(async (tx) => {
+      const locked = await tx(
+        `SELECT id FROM bins WHERE id=$1 AND location_id=$2 AND deleted_at IS NULL ${d.forUpdate()}`,
+        [bin, access.locationId],
+      );
+      if (!locked.rows.length) conflict();
+      for (const id of new Set(ids)) {
+        const eligible = await tx(
+          `SELECT i.id FROM bin_items i JOIN inventory_checks c ON c.item_id=i.id
+        WHERE i.id=$1 AND i.bin_id=$2 AND i.deleted_at IS NULL AND c.missed>=3 AND c.confirmed=0
+        AND NOT EXISTS(SELECT 1 FROM item_checkouts x WHERE x.item_id=i.id AND x.returned_at IS NULL) ${d.forUpdate()}`,
+          [id, bin],
+        );
+        if (!eligible.rows.length) conflict();
+        if (action === 'restore')
+          await tx('UPDATE inventory_checks SET missed=0,likelihood=NULL WHERE item_id=$1', [id]);
+        else
+          await tx(
+            `UPDATE bin_items SET deleted_at=${d.now()},updated_at=${d.now()} WHERE id=$1 AND bin_id=$2`,
+            [id, bin],
+          );
+      }
+      await tx(`UPDATE bins SET updated_at=${d.now()} WHERE id=$1`, [bin]);
+    });
+    logRouteActivity(req, {
+      entityType: 'bin',
+      locationId: access.locationId,
+      action: 'update',
+      entityId: bin,
+      entityName: access.name,
+    });
+    res.json({ ok: true });
+  }),
+);
+
 router.post(
   '/:id/inventory',
-  asyncHandler(async (req, res, next) => {
-    const user = req.user!.id;
-    const access = await verifyBinAccess(req.params.id, user);
-    if (!access) throw new NotFoundError('Bin not found');
-    await requireMemberOrAbove(access.locationId, user, 'update inventory');
-    await assertLocationWritable(access.locationId);
-    res.locals.binAccess = access;
-    next();
-  }),
+  inventoryAccess,
   memoryPhotoUpload.array('photos', 5),
   requireCleanFile,
   asyncHandler(async (req, res) => {
@@ -199,7 +258,7 @@ router.post(
             [randomUUID(), bin, i.name, i.quantity],
           );
         }
-        // Record evidence only at save time. Partial views never count as a miss.
+        // Update once per saved photo set, including when multiple angles show the same item.
         if (undo || input?.review) {
           const seenAt = new Date().toISOString();
           const review = input?.review;
@@ -209,20 +268,35 @@ router.post(
             if (review) {
               const previous = checks.find((c) => c.item_id === row.id);
               const confirmed = !items.some((i) => i.id === row.id) || review.confirmed.includes(row.id);
-              const increment = review.coverage === 'full' && review.missing.includes(row.id);
+              const likelihood = confirmed
+                ? null
+                : review.probable.includes(row.id)
+                  ? 'probable'
+                  : review.possible.includes(row.id)
+                    ? 'possible'
+                    : null;
+              const delta =
+                likelihood === 'probable'
+                  ? -1
+                  : likelihood === 'possible' || !review.missing.includes(row.id)
+                    ? 0
+                    : review.coverage === 'full'
+                      ? 1
+                      : 0.5;
               evidence = {
                 item_id: row.id,
                 last_seen: confirmed ? seenAt : (previous?.last_seen ?? null),
                 confirmed: confirmed ? 1 : 0,
-                missed: confirmed ? 0 : (previous?.missed ?? 0) + Number(increment),
+                likelihood,
+                missed: confirmed ? 0 : Math.max(0, (previous?.missed ?? 0) + delta),
               };
             }
             if (!evidence) await tx('DELETE FROM inventory_checks WHERE item_id=$1', [row.id]);
             else
               await tx(
-                `INSERT INTO inventory_checks(item_id,last_seen,confirmed,missed) VALUES ($1,$2,$3,$4)
-              ON CONFLICT(item_id) DO UPDATE SET last_seen=excluded.last_seen,confirmed=excluded.confirmed,missed=excluded.missed`,
-                [row.id, evidence.last_seen, evidence.confirmed, evidence.missed],
+                `INSERT INTO inventory_checks(item_id,last_seen,confirmed,missed,likelihood) VALUES ($1,$2,$3,$4,$5)
+              ON CONFLICT(item_id) DO UPDATE SET last_seen=excluded.last_seen,confirmed=excluded.confirmed,missed=excluded.missed,likelihood=excluded.likelihood`,
+                [row.id, evidence.last_seen, evidence.confirmed, evidence.missed, evidence.likelihood],
               );
           }
         }

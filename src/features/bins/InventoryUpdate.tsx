@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/toast';
 import { useAiStream } from '@/features/ai/useAiStream';
 import { CapturePageBulkGroup } from '@/features/capture/CapturePageBulkGroup';
 import { buildAiPhotoFormData, compressPhotosForAi } from '@/features/photos/aiPhotoFormData';
+import { compressBlobImage } from '@/features/photos/compressImage';
 import { notifyPhotosChanged } from '@/features/photos/usePhotos';
 import { apiFetch } from '@/lib/api';
 import type { Bin, ItemCheckout } from '@/types';
@@ -67,7 +68,7 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
     try {
       const compressed = await compressPhotosForAi(files);
       if (!mounted.current) return;
-      setPhotos(compressed);
+
       const result = await stream(
         buildAiPhotoFormData({
           photos: compressed,
@@ -110,7 +111,7 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
   async function apply() {
     if (!review || saving) return;
     const body = new FormData();
-    for (const photo of photos) body.append('photos', photo);
+
     body.append(
       'patch',
       JSON.stringify({
@@ -124,6 +125,16 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
     setSaving(true);
     setMessage('');
     try {
+      // Prepare storage copies directly from the originals, never from an AI preview.
+      for (const photo of photos) {
+        const image = await compressBlobImage(photo, {
+          maxDimension: 2048,
+          quality: 0.93,
+          outputType: 'image/webp',
+          keepIfWithinBounds: true,
+        });
+        body.append('photos', image, photo.name);
+      }
       const result = await apiFetch<{ undo: string }>(endpoint, { method: 'POST', body });
       close();
       refresh();
@@ -167,10 +178,22 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
       choices: review?.choices.filter((c) => c.id && c.quantity !== null),
     },
     {
+      title: 'Likely matches',
+      icon: ScanEye,
+      options: ['Keep', 'Remove'],
+      choices: review?.choices.filter((c) => c.likelihood === 'probable'),
+    },
+    {
+      title: 'Possible matches',
+      icon: CircleHelp,
+      options: ['Keep', 'Remove'],
+      choices: review?.choices.filter((c) => c.likelihood === 'possible'),
+    },
+    {
       title: 'Not confirmed',
       icon: CircleHelp,
       options: ['Keep', 'Remove'],
-      choices: review?.choices.filter((c) => c.id && c.quantity === null),
+      choices: review?.choices.filter((c) => c.id && c.quantity === null && !c.likelihood),
     },
   ];
   return (
@@ -216,8 +239,8 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
                   <strong>{partial ? 'Partial view' : 'Full view'}</strong>
                   <p className="mt-1 text-[var(--text-secondary)]">
                     {partial
-                      ? 'Hidden items stay in your bin. This photo set won’t count as a miss.'
-                      : 'After three full views without a sighting, items move to Possibly missing.'}
+                      ? 'Unseen items get ½ point for this review. At 3 points they move to Possibly missing.'
+                      : 'Unseen items get 1 point for this review. At 3 points they move to Possibly missing.'}
                   </p>
                 </div>
               </div>
@@ -228,6 +251,14 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
                       <Icon className="size-4" />
                       {title} ({choices.length})
                     </h3>
+                    {title === 'Likely matches' && (
+                      <p className="text-sm text-[var(--text-secondary)] mt-1">
+                        Subtracts 1 point. No quantity changes.
+                      </p>
+                    )}
+                    {title === 'Possible matches' && (
+                      <p className="text-sm text-[var(--text-secondary)] mt-1">No change to the score.</p>
+                    )}
                     {title === 'Not confirmed' && (
                       <p className="text-sm text-[var(--text-secondary)] mt-1">
                         Only items marked Remove will be deleted.
@@ -240,6 +271,9 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
                       >
                         <div className="flex-1 min-w-[9rem] break-words text-[15px]">
                           {choice.name}
+                          {choice.evidence && (
+                            <p className="text-sm text-[var(--text-secondary)]">{choice.evidence}</p>
+                          )}
                           {choice.label && (
                             <div className="text-sm text-[var(--text-secondary)]">{choice.label}</div>
                           )}
@@ -287,10 +321,15 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
                   <summary className="cursor-pointer font-semibold">
                     Confirmed ({review.unchanged.length})
                   </summary>
-                  {review.unchanged.map(({ id, name }) => (
+                  {review.unchanged.map(({ id, name, evidence }) => (
                     <div key={id} className="flex items-center gap-2 pt-2 text-sm">
                       <CheckCircle2 className="size-4 shrink-0 text-[var(--accent)]" />
-                      {name}
+                      <span>
+                        {name}
+                        {evidence && (
+                          <span className="block text-xs text-[var(--text-secondary)]">{evidence}</span>
+                        )}
+                      </span>
                     </div>
                   ))}
                 </details>

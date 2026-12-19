@@ -78,13 +78,11 @@ it('refuses to remove an item checked out since capture', async () => {
   expect((await get()).items).toEqual(items);
 });
 
-it('counts only full misses, resets on rediscovery and restores evidence on undo', async () => {
+it('weights full and partial misses, resets on rediscovery and restores evidence on undo', async () => {
   const { app, auth, get, save, items, bin, undo } = await fixture();
   const check = async (coverage: string, seen: boolean) => {
     const ids = (
-      await request(app)
-        .get(`/api/photos?bin_id=${bin.id}`)
-        .set('Authorization', auth)
+      await request(app).get(`/api/photos?bin_id=${bin.id}`).set('Authorization', auth)
     ).body.results.map((p: { id: string }) => p.id);
     const result = await save({
       items,
@@ -98,12 +96,86 @@ it('counts only full misses, resets on rediscovery and restores evidence on undo
   const first = await check('partial', true);
   expect(first.evidence.last_seen).toBeTruthy();
   expect((await check('full', false)).evidence.missed).toBe(1);
-  expect((await check('partial', false)).evidence.missed).toBe(1);
+  expect((await check('partial', false)).evidence.missed).toBe(1.5);
   await check('full', false);
-  const stale = await check('full', false);
+  const stale = await check('partial', false);
   expect(stale.evidence).toMatchObject({ confirmed: 0, missed: 3, last_seen: first.evidence.last_seen });
   const found = await check('partial', true);
   expect(found.evidence).toMatchObject({ confirmed: 1, missed: 0 });
   await undo(found.token).expect(200);
   expect((await get()).items[0].inventory).toEqual(stale.evidence);
+});
+
+it('scores each photo set once and restricts restore and clearing to stale items', async () => {
+  const { app, auth, get, save, items, bin, url } = await fixture();
+  const ids = items.map((i: { id: string }) => i.id);
+  async function review(status: string) {
+    const photoIds = (
+      await request(app).get(`/api/photos?bin_id=${bin.id}`).set('Authorization', auth)
+    ).body.results.map((p: { id: string }) => p.id);
+    await save({
+      items,
+      photoIds,
+      changes: [],
+      add: [],
+      review: { coverage: 'partial', confirmed: [], missing: [], [status]: ids },
+    }).expect(200);
+    return (await get()).items[0].inventory;
+  }
+  const manage = (action: string, selection: string[]) =>
+    request(app).post(`${url}/inventory/missing`).set('Authorization', auth).send({ action, ids: selection });
+  expect((await review('probable')).missed).toBe(0);
+  for (let i = 1; i <= 6; i++) expect((await review('missing')).missed).toBe(i / 2);
+  expect((await review('possible')).missed).toBe(3);
+  expect((await review('probable')).missed).toBe(2);
+  await manage('remove', ids).expect(409);
+  await review('missing');
+  await review('missing');
+  await request(app).post(`${url}/items/${ids[0]}/checkout`).set('Authorization', auth).expect(201);
+  await manage('remove', [ids[1], ids[0]]).expect(409);
+  await request(app).post(`${url}/items/${ids[0]}/return`).set('Authorization', auth).expect(200);
+  await manage('restore', [ids[0]]).expect(200);
+  await manage('remove', [ids[1], ids[0]]).expect(409);
+  expect((await get()).items).toHaveLength(2);
+  await manage('remove', [ids[1]]).expect(200);
+  expect((await get()).items).toMatchObject([{ id: ids[0], inventory: { missed: 0, confirmed: 0 } }]);
+});
+
+it('migrates integer miss counts and stores fractional evidence in existing SQLite inventories', async () => {
+  const { default: Database } = await import('better-sqlite3');
+  const { inventoryEvidence } = await import('../db/migrations/0014_inventory_evidence.js');
+  const db = new Database(':memory:');
+  try {
+    db.exec(
+      "CREATE TABLE inventory_checks(item_id TEXT PRIMARY KEY,missed INTEGER NOT NULL); INSERT INTO inventory_checks VALUES ('old',1)",
+    );
+    inventoryEvidence.sqlite?.(db);
+    inventoryEvidence.sqlite?.(db);
+    db.exec("UPDATE inventory_checks SET missed=missed+0.5,likelihood='possible'");
+    expect(db.prepare('SELECT * FROM inventory_checks').get()).toEqual({
+      item_id: 'old',
+      missed: 1.5,
+      likelihood: 'possible',
+    });
+  } finally {
+    db.close();
+  }
+});
+
+it('ranks active matches above hidden matches in item and bin search', async () => {
+  const { app, auth, bin, items } = await fixture();
+  const { query } = await import('../db.js');
+  await query('INSERT INTO inventory_checks(item_id,missed) VALUES ($1,3)', [items[0].id]);
+  const token = auth.slice(7);
+  const other = await createTestBin(app, token, bin.location_id, { name: 'ZZZ', items: ['Plaster'] });
+  for (const route of ['items', 'bins']) {
+    const res = await request(app)
+      .get(`/api/${route}`)
+      .set('Authorization', auth)
+      .query({ location_id: bin.location_id, q: 'Plaster', sort: 'name' })
+      .expect(200);
+    expect(
+      res.body.results.map((entry: { id: string; bin_id?: string }) => entry.bin_id ?? entry.id),
+    ).toEqual([other.id, bin.id]);
+  }
 });
