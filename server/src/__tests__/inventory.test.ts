@@ -19,10 +19,7 @@ async function fixture() {
       .attach('photos', TEST_PNG, 'one.png')
       .attach('photos', TEST_PNG, 'two.png');
   const undo = (value: string) =>
-    request(app)
-      .post(`${url}/inventory`)
-      .set('Authorization', auth)
-      .send({ undo: value });
+    request(app).post(`${url}/inventory`).set('Authorization', auth).send({ undo: value });
   return { app, auth, url, get, save, undo, bin, items: (await get()).items };
 }
 
@@ -35,10 +32,7 @@ it('replaces only inventory pictures, preserves IDs and restores both photos and
     .expect(201);
   const photos = async () =>
     (
-      await request(app)
-        .get(`/api/photos?bin_id=${bin.id}`)
-        .set('Authorization', auth)
-        .expect(200)
+      await request(app).get(`/api/photos?bin_id=${bin.id}`).set('Authorization', auth).expect(200)
     ).body.results.map((p: { id: string }) => p.id);
   const patch = {
     items,
@@ -82,4 +76,34 @@ it('refuses to remove an item checked out since capture', async () => {
     add: [],
   }).expect(409);
   expect((await get()).items).toEqual(items);
+});
+
+it('counts only full misses, resets on rediscovery and restores evidence on undo', async () => {
+  const { app, auth, get, save, items, bin, undo } = await fixture();
+  const check = async (coverage: string, seen: boolean) => {
+    const ids = (
+      await request(app)
+        .get(`/api/photos?bin_id=${bin.id}`)
+        .set('Authorization', auth)
+    ).body.results.map((p: { id: string }) => p.id);
+    const result = await save({
+      items,
+      photoIds: ids,
+      changes: [],
+      add: [],
+      review: { coverage, confirmed: seen ? [items[0].id] : [], missing: seen ? [] : [items[0].id] },
+    }).expect(200);
+    return { evidence: (await get()).items[0].inventory, token: result.body.undo };
+  };
+  const first = await check('partial', true);
+  expect(first.evidence.last_seen).toBeTruthy();
+  expect((await check('full', false)).evidence.missed).toBe(1);
+  expect((await check('partial', false)).evidence.missed).toBe(1);
+  await check('full', false);
+  const stale = await check('full', false);
+  expect(stale.evidence).toMatchObject({ confirmed: 0, missed: 3, last_seen: first.evidence.last_seen });
+  const found = await check('partial', true);
+  expect(found.evidence).toMatchObject({ confirmed: 1, missed: 0 });
+  await undo(found.token).expect(200);
+  expect((await get()).items[0].inventory).toEqual(stale.evidence);
 });

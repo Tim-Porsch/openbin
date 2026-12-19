@@ -33,6 +33,7 @@ router.get('/', asyncHandler(async (req, res) => {
   const baseQuery = `
     FROM bin_items bi
     JOIN bins b ON b.id = bi.bin_id
+    LEFT JOIN inventory_checks c ON c.item_id=bi.id
     WHERE b.location_id = $1
       AND b.deleted_at IS NULL
       AND bi.deleted_at IS NULL
@@ -71,7 +72,7 @@ router.get('/', asyncHandler(async (req, res) => {
     bin_icon: string;
     bin_color: string;
   }>(
-    `SELECT bi.id, bi.name, bi.quantity, bi.bin_id, b.name AS bin_name, b.icon AS bin_icon, b.color AS bin_color
+    `SELECT bi.id, bi.name, bi.quantity, c.last_seen, c.confirmed, c.missed, bi.bin_id, b.name AS bin_name, b.icon AS bin_icon, b.color AS bin_color
      ${baseQuery}
      ORDER BY ${orderBy}
      LIMIT $${params.length - 1} OFFSET $${params.length}`,

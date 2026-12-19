@@ -52,6 +52,7 @@ interface AnalysisImage {
 export interface AnalysisStreamArgs {
   req: Request;
   res: Response;
+  respond?: (res: Response, model: Parameters<typeof pipeAiStreamToResponse>[1], options: Parameters<typeof pipeAiStreamToResponse>[2]) => Promise<void>;
   schema?: Parameters<typeof pipeAiStreamToResponse>[2]['schema'];
   /** Images to analyze. */
   images: AnalysisImage[];
@@ -87,7 +88,7 @@ export async function runAnalysisStream(args: AnalysisStreamArgs): Promise<void>
     mimeType: img.mimeType,
   }));
 
-  await pipeAiStreamToResponse(res, model, {
+  await (args.respond ?? pipeAiStreamToResponse)(res, model, {
     system: buildSystem(settings),
     userContent: buildUserContent({ imageParts, imageCount: images.length }),
     schema: args.schema ?? AiSuggestionsSchema,

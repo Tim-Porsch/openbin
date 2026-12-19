@@ -5,6 +5,7 @@ import { Highlight } from '@/components/ui/highlight';
 import { LoadMoreSentinel } from '@/components/ui/load-more-sentinel';
 import { type SortDirection, SortHeader } from '@/components/ui/sort-header';
 import { Table, TableHeader, TableRow } from '@/components/ui/table';
+import { InventoryStatus } from '@/features/bins/InventoryStatus';
 import { useEntitySelectionInteraction } from '@/lib/bulk/useEntitySelectionInteraction';
 import { resolveColor } from '@/lib/colorPalette';
 import { resolveIcon } from '@/lib/iconMap';
@@ -126,6 +127,7 @@ function ItemRow({
         <span className="truncate font-medium text-[14px] text-[var(--text-primary)]">
           <Highlight text={entry.name} query={searchQuery} />
         </span>
+        <InventoryStatus evidence={entry} />
       </div>
       <span className="w-14 shrink-0 text-[13px] tabular-nums text-[var(--text-tertiary)] text-right">
         {entry.quantity != null ? entry.quantity : '—'}

@@ -20,6 +20,13 @@ const router = Router();
 const quantity = z.number().int().positive().max(999999);
 const item = z.object({ id: z.string(), name: z.string(), quantity: z.number().nullable() });
 const patch = z.object({
+  review: z
+    .object({
+      coverage: z.enum(['full', 'partial']),
+      confirmed: z.array(z.string()).max(500),
+      missing: z.array(z.string()).max(500),
+    })
+    .optional(),
   items: z.array(item).max(500),
   photoIds: z.array(z.string()).max(100),
   add: z.array(z.object({ name: z.string().trim().min(1).max(500), quantity: quantity.nullable() })).max(100),
@@ -38,7 +45,15 @@ type Photo = {
   created_at?: string;
 };
 type Snapshot = { items: Item[]; photoIds: string[] };
-type Undo = { user: string; bin: string; expected: Snapshot; items: Item[]; photos: Photo[] };
+type Check = { item_id: string; last_seen: string | null; confirmed: number; missed: number };
+type Undo = {
+  checks: Check[];
+  user: string;
+  bin: string;
+  expected: Snapshot;
+  items: Item[];
+  photos: Photo[];
+};
 const pending = new Map<string, Undo>();
 
 function conflict(): never {
@@ -124,6 +139,12 @@ router.post(
         );
         if (!locked.rows.length) conflict();
         const items = await current(tx, bin);
+        const checks = (
+          await tx<Check>(
+            'SELECT c.* FROM inventory_checks c JOIN bin_items i ON i.id=c.item_id WHERE i.bin_id=$1 AND i.deleted_at IS NULL',
+            [bin],
+          )
+        ).rows;
         const old = (await tx<Photo>('SELECT * FROM photos WHERE bin_id=$1', [bin])).rows;
         if (
           old.length !== expected.photoIds.length ||
@@ -178,6 +199,33 @@ router.post(
             [randomUUID(), bin, i.name, i.quantity],
           );
         }
+        // Record evidence only at save time. Partial views never count as a miss.
+        if (undo || input?.review) {
+          const seenAt = new Date().toISOString();
+          const review = input?.review;
+          for (const row of await current(tx, bin)) {
+            if (busy.some((b) => b.item_id === row.id)) continue;
+            let evidence = undo?.checks.find((c) => c.item_id === row.id);
+            if (review) {
+              const previous = checks.find((c) => c.item_id === row.id);
+              const confirmed = !items.some((i) => i.id === row.id) || review.confirmed.includes(row.id);
+              const increment = review.coverage === 'full' && review.missing.includes(row.id);
+              evidence = {
+                item_id: row.id,
+                last_seen: confirmed ? seenAt : (previous?.last_seen ?? null),
+                confirmed: confirmed ? 1 : 0,
+                missed: confirmed ? 0 : (previous?.missed ?? 0) + Number(increment),
+              };
+            }
+            if (!evidence) await tx('DELETE FROM inventory_checks WHERE item_id=$1', [row.id]);
+            else
+              await tx(
+                `INSERT INTO inventory_checks(item_id,last_seen,confirmed,missed) VALUES ($1,$2,$3,$4)
+              ON CONFLICT(item_id) DO UPDATE SET last_seen=excluded.last_seen,confirmed=excluded.confirmed,missed=excluded.missed`,
+                [row.id, evidence.last_seen, evidence.confirmed, evidence.missed],
+              );
+          }
+        }
         for (const p of managed) await tx('DELETE FROM photos WHERE id=$1', [p.id]);
         if (config.demoMode) {
           const { rows } = await tx<{ total: number; personal: number }>(
@@ -213,7 +261,14 @@ router.post(
         const photoIds = (await tx<{ id: string }>('SELECT id FROM photos WHERE bin_id=$1', [bin])).rows.map(
           (p) => p.id,
         );
-        return { user, bin, items, photos: managed, expected: { items: await current(tx, bin), photoIds } };
+        return {
+          user,
+          bin,
+          items,
+          checks,
+          photos: managed,
+          expected: { items: await current(tx, bin), photoIds },
+        };
       });
     } catch (err) {
       await discard(photos);

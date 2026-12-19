@@ -61,12 +61,3 @@ export const TagProposalSchema = z.object({
 });
 
 export type TagProposal = z.infer<typeof TagProposalSchema>;
-
-export const InventorySchema = z.object({
-  observations: z.array(z.object({
-    index: z.number(),
-    name: z.string(),
-    status: z.enum(['visible', 'missing', 'uncertain', 'empty', 'new']),
-    quantity: z.number().nullable(),
-  })),
-});

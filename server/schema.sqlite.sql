@@ -97,6 +97,13 @@ CREATE TABLE IF NOT EXISTS bin_items (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS inventory_checks (
+  item_id TEXT PRIMARY KEY REFERENCES bin_items(id) ON DELETE CASCADE,
+  last_seen TEXT,
+  missed INTEGER NOT NULL DEFAULT 0,
+  confirmed INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS idx_bin_items_bin_id ON bin_items(bin_id, position);
 CREATE INDEX IF NOT EXISTS idx_bin_items_deleted_at ON bin_items(deleted_at);
 

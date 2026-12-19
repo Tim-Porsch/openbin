@@ -35,13 +35,21 @@ it('reviews only fresh photos and waits for explicit removal before saving', asy
     new File(['b'], 'two.jpg', { type: 'image/jpeg' }),
   ];
   fireEvent.change(document.querySelector('input[type=file]')!, { target: { files } });
-  const checkbox = (await screen.findByRole('checkbox')) as HTMLInputElement;
-  expect(checkbox.checked).toBe(false);
+  const keep = await screen.findByRole('button', { name: 'Keep Plaster' });
+  expect(keep.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText('Partial view')).toBeTruthy();
+  fireEvent.click(screen.getByText('Add photo'));
+  fireEvent.change(document.querySelector('input[type=file]')!, {
+    target: { files: [new File(['c'], 'three.jpg', { type: 'image/jpeg' })] },
+  });
+  await screen.findByText('Partial view');
+  expect(mocks.stream.mock.calls[1][0].getAll('photos')).toHaveLength(3);
   expect(mocks.stream.mock.calls[0][0].getAll('photos')).toHaveLength(2);
   expect(mocks.stream.mock.calls[0][0].has('photoIds')).toBe(false);
   expect(apiFetch).not.toHaveBeenCalled();
-  fireEvent.click(checkbox);
-  fireEvent.click(screen.getByText('Apply changes (1)'));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Plaster' }));
+  expect(screen.getByText(/1 item.*before → 0 after/)).toBeTruthy();
+  fireEvent.click(screen.getByText('Save inventory'));
   await waitFor(() => expect(mocks.showToast).toHaveBeenCalled());
   const body = vi.mocked(apiFetch).mock.calls[0][1]?.body as FormData;
   expect(JSON.parse(String(body.get('patch')))).toMatchObject({

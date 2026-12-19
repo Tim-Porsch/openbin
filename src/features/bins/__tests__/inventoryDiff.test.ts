@@ -20,7 +20,9 @@ it('preselects only distinct new items and confirmed counts, protecting checkout
   );
   expect(review.choices.filter((c) => c.selected).map((c) => c.name)).toEqual(['Hammer', 'Screws']);
   expect(review.choices.filter((c) => !c.selected).map((c) => c.name)).toEqual(['Plaster', 'Tape']);
-  expect(review.unchanged).toEqual(['Brush (checked out)']);
+  expect(review.checked).toEqual(['Brush']);
+  expect(review.evidence.confirmed).toEqual(['2']);
+  expect(review.evidence.missing).toEqual(['1']);
 });
 it('keeps omitted, ambiguous, duplicate and mismatched observations', () => {
   const review = inventoryDiff(
@@ -35,6 +37,7 @@ it('keeps omitted, ambiguous, duplicate and mismatched observations', () => {
     },
     new Set(),
   );
-  expect(review.choices).toEqual([]);
-  expect(review.uncertain).toHaveLength(4);
+  expect(review.choices.every(c=>!c.selected)).toBe(true);
+  expect(review.choices).toHaveLength(4);
+  expect(review.evidence.missing).toEqual([]);
 });

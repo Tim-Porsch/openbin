@@ -8,6 +8,7 @@ import { addItemsToShoppingList, removeFromShoppingList } from '@/features/shopp
 import { Events, notify } from '@/lib/eventBus';
 import { cn } from '@/lib/utils';
 import type { BinItem, ItemCheckout } from '@/types';
+import { InventoryStatus, possiblyMissing } from './InventoryStatus';
 import { ItemListCheckoutRow } from './ItemListCheckoutRow';
 import { ItemListPagination } from './ItemListPagination';
 import { ItemListReadOnlyRow } from './ItemListReadOnlyRow';
@@ -93,6 +94,9 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
     return displayItems.filter((i) => i.name.toLowerCase().includes(lower));
   }, [displayItems, filterQuery]);
 
+  const stale = (item: BinItem) => viewMode && !filterQuery && !checkoutMap.has(item.id) && possiblyMissing(item.inventory);
+  const missing = filteredItems.filter(stale);
+  const active = filteredItems.filter(item => !stale(item));
   const { pageSize } = useItemPageSize();
   const {
     page,
@@ -102,7 +106,7 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
     rangeStart,
     rangeEnd,
     jumpToLastPage,
-  } = useItemPagination(filteredItems, pageSize, [filterQuery, sortColumn, sortDirection, pageSize]);
+  } = useItemPagination(active, pageSize, [filterQuery, sortColumn, sortDirection, pageSize]);
 
   // Jump to the last page whenever the upstream `items` count grows (i.e. the
   // parent/server added one). We intentionally watch the raw `items` prop, NOT
@@ -303,6 +307,41 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
     };
   }, [binId]);
 
+  function renderRow(item: BinItem, i: number) {
+    const checkout = checkoutMap.get(item.id);
+    let row: React.ReactNode;
+    if (checkout) {
+      row = (
+        <ItemListCheckoutRow
+          item={item}
+          checkout={checkout}
+          onReturn={!readOnly && binId ? () => handleReturn(item.id) : undefined}
+          onDelete={!readOnly ? () => handleDelete(item.id) : undefined}
+        />
+      );
+    } else if (readOnly) {
+      row = <ItemListReadOnlyRow item={item} />;
+    } else {
+      row = (
+        <ItemListRow
+          text={item.name}
+          quantity={item.quantity}
+          saved={savedIds.has(item.id)}
+          onCheckout={binId ? () => handleCheckout(item.id) : undefined}
+          onSave={(value, qty) => handleSaveEdit(item.id, value, qty)}
+          onDelete={() => handleDelete(item.id)}
+        />
+      );
+    }
+    return (
+      <div key={item.id}>
+        {i > 0 && <div className="h-px mx-3.5 bg-[var(--border-subtle)]" />}
+        {row}
+        {!checkout && item.inventory && <div className="px-3.5 pb-2"><InventoryStatus evidence={item.inventory} /></div>}
+      </div>
+    );
+  }
+
   if (hideWhenEmpty && items.length === 0) return null;
 
   const itemWord = displayItems.length === 1 ? 'Item' : 'Items';
@@ -365,41 +404,15 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
               </p>
             ) : (
               <div key={page} className="animate-page-enter">
-                {visibleItems.map((item, i) => {
-                  const checkout = checkoutMap.get(item.id);
-                  let row: React.ReactNode;
-                  if (checkout) {
-                    row = (
-                      <ItemListCheckoutRow
-                        item={item}
-                        checkout={checkout}
-                        onReturn={!readOnly && binId ? () => handleReturn(item.id) : undefined}
-                        onDelete={!readOnly ? () => handleDelete(item.id) : undefined}
-                      />
-                    );
-                  } else if (readOnly) {
-                    row = <ItemListReadOnlyRow item={item} />;
-                  } else {
-                    row = (
-                      <ItemListRow
-                        text={item.name}
-                        quantity={item.quantity}
-                        saved={savedIds.has(item.id)}
-                        onCheckout={binId ? () => handleCheckout(item.id) : undefined}
-                        onSave={(value, qty) => handleSaveEdit(item.id, value, qty)}
-                        onDelete={() => handleDelete(item.id)}
-                      />
-                    );
-                  }
-                  return (
-                    <div key={item.id}>
-                      {i > 0 && <div className="h-px mx-3.5 bg-[var(--border-subtle)]" />}
-                      {row}
-                    </div>
-                  );
-                })}
+                {visibleItems.map(renderRow)}
               </div>
             )
+          )}
+          {missing.length > 0 && (
+            <details className="border-t border-[var(--border-flat)]">
+              <summary className="px-3.5 py-3 text-sm cursor-pointer font-medium">Possibly missing ({missing.length})</summary>
+              {missing.map(renderRow)}
+            </details>
           )}
           {footerSlot && (
             <>
@@ -410,7 +423,7 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
           <ItemListPagination
             page={page}
             totalPages={totalPages}
-            totalCount={filteredItems.length}
+            totalCount={active.length}
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
             onPageChange={setPage}

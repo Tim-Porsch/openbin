@@ -2,7 +2,9 @@ import { useAuth } from '@/lib/auth';
 import { Events } from '@/lib/eventBus';
 import { usePaginatedList } from '@/lib/usePaginatedList';
 
-export interface ItemEntry {
+import type { InventoryEvidence } from '@/types';
+
+export interface ItemEntry extends Partial<InventoryEvidence> {
   id: string;
   name: string;
   quantity: number | null;

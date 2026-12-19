@@ -28,7 +28,16 @@ export async function fetchBinById(
     params,
   );
 
-  return result.rows.length > 0 ? result.rows[0] : null;
+  const bin = result.rows[0];
+  if (bin?.items?.length) {
+    const { rows } = await query(
+      'SELECT c.* FROM inventory_checks c JOIN bin_items i ON i.id=c.item_id WHERE i.bin_id=$1 AND i.deleted_at IS NULL',
+      [binId],
+    );
+    const checks = new Map(rows.map(row => [row.item_id, row]));
+    for (const item of bin.items) if (checks.has(item.id)) item.inventory = checks.get(item.id);
+  }
+  return bin ?? null;
 }
 
 export interface BinListFilterParams {

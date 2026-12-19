@@ -82,7 +82,14 @@ export interface Area {
 
 export type BinVisibility = 'location' | 'private';
 
+export interface InventoryEvidence {
+  last_seen: string | null;
+  confirmed: number;
+  missed: number;
+}
+
 export interface BinItem {
+  inventory?: InventoryEvidence;
   id: string;
   name: string;
   quantity: number | null;

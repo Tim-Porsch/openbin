@@ -74,10 +74,10 @@ export function validatePreviousResult(value: unknown): Record<string, unknown> 
 }
 
 /** Clamp a previousResult to safe sizes to prevent oversized prompts. */
-export function sanitizePreviousResult(previousResult: Record<string, unknown>) {
+export function sanitizePreviousResult(previousResult: Record<string, unknown>, maxItems = 100) {
   return {
     name: String(previousResult.name ?? '').slice(0, 255),
-    items: (previousResult.items as unknown[]).slice(0, 100).map((i) => {
+    items: (previousResult.items as unknown[]).slice(0, maxItems).map((i) => {
       if (typeof i === 'string') return { name: i.slice(0, 500) };
       if (i && typeof i === 'object') {
         const obj = i as Record<string, unknown>;

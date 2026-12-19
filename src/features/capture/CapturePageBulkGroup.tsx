@@ -19,7 +19,7 @@ function viewfinderHint(currentGroup: number, photosInCurrentGroup: number): str
   return 'Done when finished';
 }
 
-export function CapturePageBulkGroup({inventory}: {inventory?: {onDone:(files:File[])=>void; onCancel:()=>void}}) {
+export function CapturePageBulkGroup({inventory}: {inventory?: {existing?:number;onDone:(files:File[])=>void; onCancel:()=>void}}) {
   const navigate = useNavigate();
   const {
     videoRef,
@@ -39,7 +39,7 @@ export function CapturePageBulkGroup({inventory}: {inventory?: {onDone:(files:Fi
   } = useCaptureGrouping();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const remaining = MAX_AI_PHOTOS - photosInCurrentGroup - pendingCaptures;
+  const remaining = MAX_AI_PHOTOS - (inventory?.existing ?? 0) - photosInCurrentGroup - pendingCaptures;
   const canFinish = photos.length > 0 && pendingCaptures === 0;
   const hasCamera = !!navigator.mediaDevices?.getUserMedia;
   useEffect(() => {
@@ -144,7 +144,7 @@ export function CapturePageBulkGroup({inventory}: {inventory?: {onDone:(files:Fi
               aria-live="polite"
               className="text-[11px] font-medium text-white/90 tracking-wide"
             >
-              {inventory ? 'Update inventory' : `Bin #${currentGroup + 1}`} · {pluralize(photosInCurrentGroup, 'photo')}
+              {inventory ? 'Update inventory' : `Bin #${currentGroup + 1}`} · {pluralize(photosInCurrentGroup + (inventory?.existing ?? 0), 'photo')}
             </div>
 
             <div className="flex items-center gap-2">

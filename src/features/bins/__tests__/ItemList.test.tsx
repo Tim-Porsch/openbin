@@ -468,3 +468,15 @@ describe('ItemList batched delete undo', () => {
     expect(onItemsChange).not.toHaveBeenCalled();
   });
 });
+
+it('collapses repeated misses but keeps unverified and confirmed rows in the main list',()=>{
+ const rows=items.map((item,index)=>({...item,inventory:{confirmed:index===0?1:0,missed:[0,2,3][index],last_seen:'2026-01-02T10:00:00Z'}}));
+ const {container,rerender}=render(<ItemList items={rows} binId="bin" />);
+ const group=container.querySelector('details');
+ expect(group?.open).toBe(false);
+ expect(group?.textContent).toContain('Screwdriver');
+ expect(group?.textContent).not.toContain('Nails');
+ expect(screen.getByText(/Unverified · Last seen/)).toBeTruthy();
+ rerender(<ItemList items={rows.map(i=>({...i,inventory:{...i.inventory,confirmed:1,missed:0}}))} binId="bin"/>);
+ expect(container.querySelector('details')).toBeNull();
+});
