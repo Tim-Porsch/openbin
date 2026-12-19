@@ -14,7 +14,7 @@ import { ApiError, apiFetch } from '@/lib/api';
 import { BIN_URL_REGEX } from '@/lib/qr';
 import { useTerminology } from '@/lib/terminology';
 import { haptic } from '@/lib/utils';
-import { Html5QrcodePlugin } from './Html5QrcodePlugin';
+import { QrScanner } from './QrScanner';
 
 interface ScanDialogProps {
   open: boolean;
@@ -216,7 +216,7 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
           ) : (
             <Card className="overflow-hidden">
               <CardContent className="py-5">
-                {open && <Html5QrcodePlugin paused={!scanning} onScanSuccess={handleScan} />}
+                {open && <QrScanner paused={!scanning} onScanSuccess={handleScan} />}
                 {scanning && (
                   <p className="mt-5 text-center text-[13px] text-[var(--text-tertiary)]">
                     Point your camera at a {t.bin} QR code

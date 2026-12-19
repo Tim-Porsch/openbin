@@ -43,7 +43,7 @@ OpenAPI spec at `server/openapi.yaml`.
 
 - **Attachments feature flag**: `ATTACHMENTS_ENABLED` (default `true`) gates the non-image attachments routes. When set to `false`, every `/api/bins/:id/attachments` and `/api/attachments/:id/*` endpoint 404s; the table is always created. Client reads it from `/api/auth/status` via `isAttachmentsEnabled()` in `src/lib/qrConfig.ts`.
 - **Theme**: `localStorage('openbin-theme')`, applied via `<html class="dark|light">` before first paint. `useTheme()` in `lib/theme.ts` is runtime source of truth.
-- **`html5-qrcode`** is ~330KB gzipped — always dynamic-import the scanner page.
+- Keep QR decoding in the dedicated scanner worker so it does not block the camera preview.
 - **Photos served via API**: `getPhotoUrl(id)` → `/api/photos/${id}/file`. Auth via httpOnly cookies (no query param).
 - **BrowserRouter**: path-based URLs. QR scanner regex handles both old hash and new path URLs.
 - **Env var reference**: See @.env.example for all env vars (backup, auth, AI, uploads, rate limiting).

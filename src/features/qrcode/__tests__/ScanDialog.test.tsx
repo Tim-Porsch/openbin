@@ -46,8 +46,8 @@ vi.mock('@/features/bins/BinCreateDialog', () => ({
     open ? <div data-testid="create-dialog">Create Dialog</div> : null,
 }));
 
-vi.mock('@/features/qrcode/Html5QrcodePlugin', () => ({
-  Html5QrcodePlugin: ({ onScanSuccess }: { onScanSuccess: (text: string) => void; paused: boolean }) => (
+vi.mock('@/features/qrcode/QrScanner', () => ({
+  QrScanner: ({ onScanSuccess }: { onScanSuccess: (text: string) => void; paused: boolean }) => (
     <div data-testid="qr-scanner">
       <button type="button" onClick={() => onScanSuccess('https://app.openbin.app/bin/ABC123')} data-testid="scan-valid">
         Scan Valid
