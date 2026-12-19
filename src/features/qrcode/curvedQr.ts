@@ -1,7 +1,7 @@
 import { BitMatrix, binarize, Decoder, Detector, grayscale } from '@nuintun/qrcode';
 
-type Point = { x: number; y: number };
-type Quad = [Point, Point, Point, Point];
+import { type Quad, readCylinder } from './cylinder';
+
 const detector = new Detector();
 const decoder = new Decoder();
 
@@ -153,7 +153,8 @@ function unwrap(image: BitMatrix, left: Quad, right: Quad, bottom: Quad) {
 }
 
 export function decodeDifficultFrame(frame: ImageData) {
-  const image = binarize(grayscale(frame), frame.width, frame.height);
+  const pixels = grayscale(frame);
+  const image = binarize(pixels, frame.width, frame.height);
   const labels = detector.detect(image);
   for (let attempt = 0; attempt < 3; attempt++) {
     // False tells the detector to try another alignment after a failed decode.
@@ -171,8 +172,13 @@ export function decodeDifficultFrame(frame: ImageData) {
           b = right[0],
           d = bottom[0];
         if (left === right || left === bottom || right === bottom) continue;
-        if (b.x - a.x < 2 * Math.abs(b.y - a.y) || d.y - a.y < 2 * Math.abs(d.x - a.x)) continue;
-        const result = unwrap(image, left, right, bottom);
+        if (b.x - a.x < Math.abs(b.y - a.y) || d.y - a.y < Math.abs(d.x - a.x)) continue;
+        const result =
+          readCylinder(
+            { pixels, width: frame.width, height: frame.height },
+            [left, right, bottom],
+            readGrid,
+          ) ?? unwrap(image, left, right, bottom);
         if (result) return result;
         if (++triples >= 2) return null;
       }
