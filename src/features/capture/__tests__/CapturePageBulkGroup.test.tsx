@@ -12,6 +12,7 @@ const mockHook = {
   photos: [] as Array<{ id: string; blob: Blob; thumbnailUrl: string; status: string; groupId?: number }>,
   error: null as string | null,
   currentGroup: 0,
+  pendingCaptures: 0,
   photosInCurrentGroup: 0,
   groups: [] as Array<{ id: number; photos: Array<{ id: string; blob: Blob; thumbnailUrl: string; status: string; groupId?: number }> }>,
   startCamera: vi.fn(),
@@ -37,16 +38,18 @@ beforeEach(() => {
   localStorage.setItem(PHOTO_TIPS_SEEN_KEY, 'true');
   mockHook.photos = [];
   mockHook.currentGroup = 0;
+  mockHook.pendingCaptures = 0;
   mockHook.photosInCurrentGroup = 0;
   mockHook.groups = [];
   mockHook.isStreaming = true;
   mockHook.error = null;
+  mockHook.startCamera.mockClear();
   mockHook.capture.mockClear();
   mockHook.nextGroup.mockClear();
   mockHook.importFiles.mockClear();
   mockHook.removePhoto.mockClear();
   // happy-dom doesn't provide navigator.mediaDevices — stub it so the pre-stream
-  // overlay renders the "Ready to capture" / error branches instead of "Camera not available".
+  // overlay renders the loading / error branches instead of "Camera not available".
   if (!navigator.mediaDevices) {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
@@ -164,6 +167,22 @@ describe('CapturePageBulkGroup bottom controls', () => {
     expect(done.hasAttribute('disabled')).toBe(true);
   });
 
+  it('waits for the last shutter press before finishing or switching bins', () => {
+    mockHook.photos = [{ id: 'p1', blob: new Blob(), thumbnailUrl: 'blob:p1', status: 'uploaded', groupId: 0 }];
+    mockHook.photosInCurrentGroup = 1;
+    mockHook.pendingCaptures = 1;
+    renderUI();
+    expect(screen.getByRole('button', { name: /^done$/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /next bin/i })).toBeDisabled();
+  });
+
+  it('stops capturing at the per-bin limit', () => {
+    mockHook.photosInCurrentGroup = 5;
+    renderUI();
+    expect(screen.getByRole('button', { name: /take photo/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /next bin/i })).toBeEnabled();
+  });
+
   it('Done is enabled with photos', () => {
     mockHook.photos = [
       { id: 'p1', blob: new Blob(), thumbnailUrl: 'blob:p1', status: 'uploaded', groupId: 0 },
@@ -273,11 +292,12 @@ describe('CapturePageBulkGroup long-press removal', () => {
 });
 
 describe('CapturePageBulkGroup pre-stream', () => {
-  it('shows start camera screen before streaming', () => {
+  it('starts the camera automatically without another tap', () => {
     mockHook.isStreaming = false;
     renderUI();
-    expect(screen.getByText(/ready to capture/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /start camera/i })).toBeTruthy();
+    expect(mockHook.startCamera).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent(/starting camera/i);
+    expect(screen.queryByRole('button', { name: /start camera/i })).toBeNull();
   });
 
   it('shows error screen when error is set', () => {
@@ -285,5 +305,7 @@ describe('CapturePageBulkGroup pre-stream', () => {
     mockHook.error = 'Camera access denied.';
     renderUI();
     expect(screen.getByText(/camera access denied/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(mockHook.startCamera).toHaveBeenCalledTimes(2);
   });
 });

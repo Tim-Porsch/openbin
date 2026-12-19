@@ -51,6 +51,7 @@ export function useCaptureGrouping(binId?: string) {
 
   return {
     videoRef: baseCapture.videoRef,
+    pendingCaptures: baseCapture.pendingCaptures,
     isStreaming: baseCapture.isStreaming,
     error: baseCapture.error,
     photos: baseCapture.photos,

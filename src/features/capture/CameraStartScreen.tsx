@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 
 interface CameraStartScreenProps {
   hasCamera: boolean;
+  starting?: boolean;
   error: string | null;
   onStart: () => void;
   onCancel: () => void;
@@ -13,6 +14,7 @@ interface CameraStartScreenProps {
 
 export function CameraStartScreen({
   hasCamera,
+  starting,
   error,
   onStart,
   onCancel,
@@ -45,6 +47,11 @@ export function CameraStartScreen({
             </Button>
             <Button onClick={onStart}>Try Again</Button>
           </div>
+        </>
+      ) : starting ? (
+        <>
+          <output>Starting camera…</output>
+          <Button variant="outline" onClick={onCancel}>Cancel</Button>
         </>
       ) : (
         <>

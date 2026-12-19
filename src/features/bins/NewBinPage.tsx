@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useToast } from '@/components/ui/toast';
 import { setCapturedReturnTarget } from '@/features/capture/capturedPhotos';
 import { useReopenCreateOnCapture } from '@/features/capture/useAutoOpenOnCapture';
 import { useActiveLocation } from '@/features/locations/useLocations';
 import type { BinCreateFormData } from './BinCreateForm';
 import { BinCreateForm } from './BinCreateForm';
-import { addBin } from './useBins';
+import { createBinWithPhotos } from './createBinWithPhotos';
 
 export function NewBinPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { showToast } = useToast();
+  const [submitting, setSubmitting] = useState(false);
   const activeLocation = useActiveLocation();
 
   const [initialPhotos, setInitialPhotos] = useState<File[] | null>(null);
@@ -49,21 +52,19 @@ export function NewBinPage() {
 
   const handleSubmit = useCallback(async (data: BinCreateFormData) => {
     if (!activeLocation) return;
-    const bin = await addBin({
-      locationId: activeLocation.id,
-      name: data.name,
-      items: data.items,
-      notes: data.notes,
-      tags: data.tags,
-      areaId: data.areaId,
-      icon: data.icon,
-      color: data.color,
-      cardStyle: data.cardStyle || undefined,
-      visibility: data.visibility,
-      customFields: data.customFields,
-    });
-    navigate(`/bin/${bin.id}`);
-  }, [activeLocation, navigate]);
+    setSubmitting(true);
+    try {
+      const { id, failed } = await createBinWithPhotos(activeLocation.id, data);
+      if (failed > 0) {
+        showToast({ message: `${failed} photo${failed > 1 ? 's' : ''} failed to upload`, variant: 'error' });
+      }
+      navigate(`/bin/${id}`);
+    } catch {
+      showToast({ message: 'Failed to create bin', variant: 'error' });
+    } finally {
+      setSubmitting(false);
+    }
+  }, [activeLocation, navigate, showToast]);
 
   const handleWizardComplete = useCallback(() => {
     navigate('/');
@@ -91,6 +92,7 @@ export function NewBinPage() {
         mode="full"
         locationId={activeLocation.id}
         onSubmit={handleSubmit}
+        submitting={submitting}
         onWizardComplete={handleWizardComplete}
         showCancel
         onCancel={handleCancel}

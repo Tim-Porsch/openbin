@@ -21,9 +21,11 @@ export interface CapturedPhoto {
 export function useCapture(binId?: string) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const cameraRequest = useRef(0);
   const photosRef = useRef<CapturedPhoto[]>([]);
   const nextId = useRef(0);
 
+  const [pendingCaptures, setPendingCaptures] = useState(0);
   const [isStreaming, setIsStreaming] = useState(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [photos, setPhotos] = useState<CapturedPhoto[]>([]);
@@ -71,6 +73,7 @@ export function useCapture(binId?: string) {
   );
 
   const stopCamera = useCallback(() => {
+    cameraRequest.current++;
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) track.stop();
       streamRef.current = null;
@@ -81,9 +84,10 @@ export function useCapture(binId?: string) {
     setIsStreaming(false);
   }, []);
 
-  /** Must be called directly from a user gesture (click handler) for Safari compatibility. */
+  // Ignore late permission responses after leaving the page or switching cameras.
   const startCamera = useCallback(
     async (facing?: 'environment' | 'user') => {
+      const request = ++cameraRequest.current;
       const targetFacing = facing ?? facingMode;
       try {
         setError(null);
@@ -99,18 +103,19 @@ export function useCapture(binId?: string) {
           },
           audio: false,
         });
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        } else {
-          // No video element available — clean up
+        if (request !== cameraRequest.current || !videoRef.current) {
           for (const track of stream.getTracks()) track.stop();
           return;
         }
+        streamRef.current = stream;
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+        if (request !== cameraRequest.current) return;
         setIsStreaming(true);
         setFacingMode(targetFacing);
       } catch (err) {
+        if (request !== cameraRequest.current) return;
+        stopCamera();
         if (err instanceof DOMException) {
           if (err.name === 'NotAllowedError') {
             setError(
@@ -126,7 +131,7 @@ export function useCapture(binId?: string) {
         }
       }
     },
-    [facingMode],
+    [facingMode, stopCamera],
   );
 
   const flipCamera = useCallback(() => {
@@ -148,9 +153,11 @@ export function useCapture(binId?: string) {
       if (!ctx) return;
 
       ctx.drawImage(video, 0, 0);
+      setPendingCaptures((count) => count + 1);
       canvas.toBlob(
         (blob) => {
-          if (!blob) return;
+          setPendingCaptures((count) => count - 1);
+          if (!blob || (!binId && !videoRef.current)) return;
           const id = `capture-${nextId.current++}`;
           const thumbnailUrl = URL.createObjectURL(blob);
           const photo: CapturedPhoto = {
@@ -220,6 +227,7 @@ export function useCapture(binId?: string) {
 
   return {
     videoRef,
+    pendingCaptures,
     isStreaming,
     photos,
     error,

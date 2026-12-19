@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setCapturedPhotos, setCapturedReturnTarget } from '@/features/capture/capturedPhotos';
 
 const navigateMock = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -29,19 +30,15 @@ vi.mock('@/features/locations/useLocations', () => ({
   useActiveLocation: () => ({ id: 'loc-1', name: 'Home', term_bin: 'bin', term_area: 'area', term_location: 'location' }),
   useLocationList: () => ({ locations: [{ id: 'loc-1', name: 'Home', term_bin: 'bin', term_area: 'area', term_location: 'location' }], isLoading: false }),
 }));
-vi.mock('../usePhotoAnalysis', () => ({
-  usePhotoAnalysis: () => ({
-    fileInputRef: { current: null }, photos: [], photoPreviews: [], analyzing: false,
-    analyzeError: null, analyzeMode: 'idle', analyzePartialText: '',
-    cancelAnalyze: vi.fn(), handlePhotoSelect: vi.fn(), handleRemovePhoto: vi.fn(),
-    addPhotosFromFiles: vi.fn(), handleAnalyze: vi.fn(), handleReanalyze: vi.fn(),
-  }),
+const { addPhotoMock, showToast } = vi.hoisted(() => ({
+  addPhotoMock: vi.fn().mockResolvedValue('photo-id'),
+  showToast: vi.fn(),
 }));
+vi.mock('@/features/photos/usePhotos', () => ({ addPhoto: addPhotoMock }));
+vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ showToast }) }));
 
 vi.mock('@/features/areas/AreaPicker', () => ({ AreaPicker: () => null }));
 vi.mock('@/features/areas/useAreas', () => ({ useAreaList: () => ({ areas: [], isLoading: false }) }));
-vi.mock('@/features/capture/capturedPhotos', () => ({ setCapturedReturnTarget: vi.fn() }));
-vi.mock('@/features/capture/useAutoOpenOnCapture', () => ({ useReopenCreateOnCapture: vi.fn() }));
 vi.mock('../useCustomFields', () => ({
   useCustomFields: () => ({ fields: [], isLoading: false }),
 }));
@@ -109,9 +106,41 @@ import { NewBinPage } from '../NewBinPage';
 afterEach(() => {
   navigateMock.mockReset();
   addBinMock.mockClear();
+  addPhotoMock.mockClear();
+  showToast.mockClear();
 });
 
 describe('NewBinPage submit', () => {
+  it.each([1, 2, 5])('uploads %i camera photos to the same new bin', async (count) => {
+    const files = Array.from({ length: count }, (_, i) =>
+      new File(['image'], `photo-${i}.jpg`, { type: 'image/jpeg' }));
+    setCapturedPhotos(files, files.map(() => 0));
+    setCapturedReturnTarget('bin-create');
+    render(<MemoryRouter><NewBinPage /></MemoryRouter>);
+
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Garage box' } });
+    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/bin/new-bin-id'));
+    expect(addBinMock).toHaveBeenCalledTimes(1);
+    expect(addPhotoMock).toHaveBeenCalledTimes(count);
+    for (const file of files) expect(addPhotoMock).toHaveBeenCalledWith('new-bin-id', file);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('reports a partial upload failure without creating another bin', async () => {
+    addPhotoMock.mockRejectedValueOnce(new Error('Upload failed'));
+    setCapturedPhotos([new File(['a'], 'a.jpg'), new File(['b'], 'b.jpg')], [0, 0]);
+    setCapturedReturnTarget('bin-create');
+    render(<MemoryRouter><NewBinPage /></MemoryRouter>);
+
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Garage box' } });
+    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/bin/new-bin-id'));
+    expect(addBinMock).toHaveBeenCalledTimes(1);
+    expect(addPhotoMock).toHaveBeenCalledTimes(2);
+    expect(showToast).toHaveBeenCalledWith({ message: '1 photo failed to upload', variant: 'error' });
+  });
+
   it('navigates to /bin/:id after a single-bin submit', async () => {
     render(
       <MemoryRouter initialEntries={['/new-bin']}>
@@ -128,6 +157,6 @@ describe('NewBinPage submit', () => {
     expect(addBinMock).toHaveBeenCalledWith(
       expect.objectContaining({ locationId: 'loc-1', name: 'Garage box' }),
     );
-    expect(navigateMock).toHaveBeenCalledWith('/bin/new-bin-id');
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/bin/new-bin-id'));
   });
 });

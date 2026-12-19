@@ -163,7 +163,6 @@ export function BinCreateForm({
     handlePhotoSelect,
     handleRemovePhoto,
     addPhotosFromFiles,
-    clearPhotos,
     handleAnalyze,
     handleReanalyze,
   } = usePhotoAnalysis({
@@ -179,9 +178,6 @@ export function BinCreateForm({
   const wizard = useBinCreateWizard({
     initialPhotos,
     initialGroups,
-    formPhotos: photos,
-    onCancelAnalyze: cancelAnalyze,
-    onClearFormPhotos: clearPhotos,
   });
 
   // Clear AI success banner when all photos are removed so the user can re-analyze with new photos.
@@ -193,12 +189,12 @@ export function BinCreateForm({
 
   const initialPhotosConsumedRef = useRef(false);
   useEffect(() => {
-    if (initialPhotosConsumedRef.current) return;
+    if (wizard.wizardActive || initialPhotosConsumedRef.current) return;
     if (!initialPhotos || initialPhotos.length === 0) return;
     initialPhotosConsumedRef.current = true;
     addPhotosFromFiles(initialPhotos);
     onInitialPhotosConsumed?.();
-  }, [initialPhotos, addPhotosFromFiles, onInitialPhotosConsumed]);
+  }, [wizard.wizardActive, initialPhotos, addPhotosFromFiles, onInitialPhotosConsumed]);
 
   const filePickerTriggeredRef = useRef(false);
   useEffect(() => {
@@ -227,7 +223,7 @@ export function BinCreateForm({
 
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (submitting || !name.trim()) return;
     onSubmit({
       name: name.trim(),
       items: binItemsToPayload(items),

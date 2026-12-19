@@ -7,15 +7,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
-import { compressImage } from '@/features/photos/compressImage';
-import { addPhoto } from '@/features/photos/usePhotos';
 import { useAuth } from '@/lib/auth';
 import { useTerminology } from '@/lib/terminology';
 import type { BinCreateFormData } from './BinCreateForm';
 import { BinCreateForm } from './BinCreateForm';
 import type { CreatedBinInfo } from './BinCreateSuccess';
 import { BinCreateSuccess } from './BinCreateSuccess';
-import { addBin, useAllTags as useAllTagsFetch } from './useBins';
+import { createBinWithPhotos } from './createBinWithPhotos';
+import { useAllTags as useAllTagsFetch } from './useBins';
 
 interface BinCreateDialogProps {
   open: boolean;
@@ -50,34 +49,9 @@ export function BinCreateDialog({ open, onOpenChange, prefillName, allTags: allT
     if (!activeLocationId) return;
     setLoading(true);
     try {
-      const { id } = await addBin({
-        name: data.name,
-        locationId: activeLocationId,
-        items: data.items,
-        notes: data.notes,
-        tags: data.tags,
-        areaId: data.areaId,
-        icon: data.icon,
-        color: data.color,
-        cardStyle: data.cardStyle || undefined,
-        visibility: data.visibility,
-        customFields: data.customFields,
-      });
-      if (data.photos.length > 0) {
-        const results = await Promise.all(
-          data.photos.map((p) =>
-            compressImage(p)
-              .then((compressed) => addPhoto(id, compressed instanceof File
-                ? compressed
-                : new File([compressed], p.name, { type: compressed.type || 'image/jpeg' })))
-              .then(() => true)
-              .catch(() => false)
-          )
-        );
-        const failCount = results.filter((ok) => !ok).length;
-        if (failCount > 0) {
-          showToast({ message: `${failCount} photo${failCount > 1 ? 's' : ''} failed to upload`, variant: 'error' });
-        }
+      const { id, failed } = await createBinWithPhotos(activeLocationId, data);
+      if (failed > 0) {
+        showToast({ message: `${failed} photo${failed > 1 ? 's' : ''} failed to upload`, variant: 'error' });
       }
       setSuccessInfo([{
         id,

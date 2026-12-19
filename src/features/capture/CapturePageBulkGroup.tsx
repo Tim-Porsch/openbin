@@ -1,6 +1,7 @@
 import { Check, Images, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MAX_AI_PHOTOS } from '@/features/ai/aiConstants';
 import { TourLauncher } from '@/features/tour/TourLauncher';
 import { cn, focusRing, pluralize } from '@/lib/utils';
 import { CameraStartScreen } from './CameraStartScreen';
@@ -22,6 +23,7 @@ export function CapturePageBulkGroup() {
   const navigate = useNavigate();
   const {
     videoRef,
+    pendingCaptures,
     isStreaming,
     error,
     photos,
@@ -37,7 +39,13 @@ export function CapturePageBulkGroup() {
   } = useCaptureGrouping();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => cleanup, [cleanup]);
+  const remaining = MAX_AI_PHOTOS - photosInCurrentGroup - pendingCaptures;
+  const canFinish = photos.length > 0 && pendingCaptures === 0;
+  const hasCamera = !!navigator.mediaDevices?.getUserMedia;
+  useEffect(() => {
+    if (hasCamera) void startCamera();
+    return cleanup;
+  }, [hasCamera, startCamera, cleanup]);
 
   function handleClose() {
     if (photos.length > 0) {
@@ -54,12 +62,16 @@ export function CapturePageBulkGroup() {
   function handleFileInput(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    importFiles(Array.from(files));
+    if (files.length > remaining) {
+      window.alert(`Select up to ${remaining} more photos for this bin.`);
+    } else {
+      importFiles(Array.from(files));
+    }
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
   function handleDone() {
-    if (photos.length === 0) return;
+    if (!canFinish) return;
     const files: File[] = [];
     const groupIds: number[] = [];
     photos.forEach((p, i) => {
@@ -83,7 +95,8 @@ export function CapturePageBulkGroup() {
 
       {!isStreaming && (
         <CameraStartScreen
-          hasCamera={!!navigator.mediaDevices?.getUserMedia}
+          hasCamera={hasCamera}
+          starting
           error={error}
           onStart={() => startCamera()}
           onCancel={() => navigate(-1)}
@@ -123,6 +136,7 @@ export function CapturePageBulkGroup() {
               <HelpButton className="bg-transparent hover:bg-white/10" />
               <button
                 type="button"
+                disabled={remaining <= 0}
                 onClick={handleLibrary}
                 className={cn(
                   focusRing,
@@ -144,7 +158,9 @@ export function CapturePageBulkGroup() {
             />
           </div>
 
-          <Viewfinder hint={viewfinderHint(currentGroup, photosInCurrentGroup)} />
+          <Viewfinder hint={remaining <= 0
+            ? `Limit of ${MAX_AI_PHOTOS} photos reached — Done or Next bin`
+            : viewfinderHint(currentGroup, photosInCurrentGroup)} />
 
           {/* Photo strip */}
           <div
@@ -191,13 +207,13 @@ export function CapturePageBulkGroup() {
           >
             <button
               type="button"
-              disabled={photos.length === 0}
+              disabled={!canFinish}
               onClick={handleDone}
               aria-label="Done"
               className={cn(
                 focusRing,
                 'w-[54px] text-[13px] focus-visible:ring-offset-2 focus-visible:ring-offset-black',
-                photos.length === 0
+                !canFinish
                   ? 'font-medium text-white/35 cursor-not-allowed'
                   : 'font-semibold text-white hover:text-white/90',
               )}
@@ -206,13 +222,14 @@ export function CapturePageBulkGroup() {
             </button>
 
             <ShutterButton
+              disabled={remaining <= 0}
               onClick={capture}
               showAccentRing={photosInCurrentGroup === 0}
             />
 
             <button
               type="button"
-              disabled={photosInCurrentGroup === 0}
+              disabled={photosInCurrentGroup === 0 || pendingCaptures > 0}
               onClick={nextGroup}
               data-tour="capture-grouping"
               aria-label="Next bin"
