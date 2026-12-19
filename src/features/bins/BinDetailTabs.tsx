@@ -116,6 +116,7 @@ export function BinDetailTabs({
       >
         {tab === 'contents' && (
           <BinDetailContentsTab
+            photoIds={photos.map(p=>p.id)}
             bin={bin}
             autoSave={autoSave}
             canEdit={canEdit}

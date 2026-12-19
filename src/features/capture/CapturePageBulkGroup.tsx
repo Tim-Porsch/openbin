@@ -19,7 +19,7 @@ function viewfinderHint(currentGroup: number, photosInCurrentGroup: number): str
   return 'Done when finished';
 }
 
-export function CapturePageBulkGroup() {
+export function CapturePageBulkGroup({inventory}: {inventory?: {onDone:(files:File[])=>void; onCancel:()=>void}}) {
   const navigate = useNavigate();
   const {
     videoRef,
@@ -52,6 +52,7 @@ export function CapturePageBulkGroup() {
       const ok = window.confirm(`Discard ${pluralize(photos.length, 'photo')}?`);
       if (!ok) return;
     }
+    if (inventory) return inventory.onCancel();
     navigate(-1);
   }
 
@@ -65,7 +66,8 @@ export function CapturePageBulkGroup() {
     if (files.length > remaining) {
       window.alert(`Select up to ${remaining} more photos for this bin.`);
     } else {
-      importFiles(Array.from(files));
+      if (inventory && !isStreaming) inventory.onDone(Array.from(files));
+      else importFiles(Array.from(files));
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
@@ -75,9 +77,10 @@ export function CapturePageBulkGroup() {
     const files: File[] = [];
     const groupIds: number[] = [];
     photos.forEach((p, i) => {
-      files.push(new File([p.blob], `capture-${i + 1}.jpg`, { type: 'image/jpeg' }));
+      files.push(inventory && p.blob instanceof File ? p.blob : new File([p.blob], `capture-${i + 1}.jpg`, { type: 'image/jpeg' }));
       groupIds.push(p.groupId ?? currentGroup);
     });
+    if (inventory) return inventory.onDone(files);
     setCapturedPhotos(files, groupIds);
     setCapturedReturnTarget('bin-create');
     navigate(-1);
@@ -93,17 +96,30 @@ export function CapturePageBulkGroup() {
         className="absolute inset-0 h-full w-full object-cover"
       />
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={handleFileInput}
+      />
+      {inventory && !isStreaming && (!hasCamera || error) && (
+        <button type="button" className="absolute bottom-12 z-30 self-center text-[var(--accent)] py-3" onClick={handleLibrary}>
+          Choose photos
+        </button>
+      )}
       {!isStreaming && (
         <CameraStartScreen
           hasCamera={hasCamera}
           starting
           error={error}
           onStart={() => startCamera()}
-          onCancel={() => navigate(-1)}
+          onCancel={handleClose}
         />
       )}
 
-      <FirstRunCoachmark isStreaming={isStreaming} />
+      {!inventory && <FirstRunCoachmark isStreaming={isStreaming} />}
 
       {isStreaming && (
         <>
@@ -128,12 +144,12 @@ export function CapturePageBulkGroup() {
               aria-live="polite"
               className="text-[11px] font-medium text-white/90 tracking-wide"
             >
-              Bin #{currentGroup + 1} · {pluralize(photosInCurrentGroup, 'photo')}
+              {inventory ? 'Update inventory' : `Bin #${currentGroup + 1}`} · {pluralize(photosInCurrentGroup, 'photo')}
             </div>
 
             <div className="flex items-center gap-2">
-              <TourLauncher tourId="create-ai" />
-              <HelpButton className="bg-transparent hover:bg-white/10" />
+              {!inventory && <TourLauncher tourId="create-ai" />}
+              {!inventory && <HelpButton className="bg-transparent hover:bg-white/10" />}
               <button
                 type="button"
                 disabled={remaining <= 0}
@@ -147,18 +163,9 @@ export function CapturePageBulkGroup() {
                 <Images className="h-5 w-5" />
               </button>
             </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={handleFileInput}
-            />
           </div>
 
-          <Viewfinder hint={remaining <= 0
+          <Viewfinder hint={inventory ? (remaining ? "Show all contents from different angles" : "Tap Done to compare") : remaining <= 0
             ? `Limit of ${MAX_AI_PHOTOS} photos reached — Done or Next bin`
             : viewfinderHint(currentGroup, photosInCurrentGroup)} />
 
@@ -227,7 +234,7 @@ export function CapturePageBulkGroup() {
               showAccentRing={photosInCurrentGroup === 0}
             />
 
-            <button
+            {inventory ? <span className="w-[54px]" /> : <button
               type="button"
               disabled={photosInCurrentGroup === 0 || pendingCaptures > 0}
               onClick={nextGroup}
@@ -244,7 +251,7 @@ export function CapturePageBulkGroup() {
               <Check className="h-3 w-3" aria-hidden="true" />
               <span>Next</span>
               <span>bin</span>
-            </button>
+            </button>}
           </div>
         </>
       )}

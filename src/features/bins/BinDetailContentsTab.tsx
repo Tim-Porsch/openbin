@@ -3,6 +3,7 @@ import type { useDictation } from '@/lib/useDictation';
 import type { Bin, CustomField, ItemCheckout } from '@/types';
 import { CustomFieldsEditCard } from './CustomFieldsEditCard';
 import { CustomFieldsViewCard } from './CustomFieldsViewCard';
+import { InventoryUpdate } from './InventoryUpdate';
 import { ItemList } from './ItemList';
 import { QuickAddWidget } from './QuickAddWidget';
 import type { useAutoSaveBin } from './useAutoSaveBin';
@@ -12,6 +13,7 @@ const SUBGROUP_DIVIDER = 'mt-6';
 
 interface BinDetailContentsTabProps {
   bin: Bin;
+  photoIds: string[];
   autoSave: ReturnType<typeof useAutoSaveBin>;
   canEdit: boolean;
   quickAdd: ReturnType<typeof useQuickAdd>;
@@ -26,6 +28,7 @@ interface BinDetailContentsTabProps {
 
 export function BinDetailContentsTab({
   bin,
+  photoIds,
   autoSave,
   canEdit,
   quickAdd,
@@ -51,6 +54,7 @@ export function BinDetailContentsTab({
 
   return (
     <div>
+      {canEdit && aiEnabled && <InventoryUpdate key={bin.id} bin={bin} photoIds={photoIds} checkouts={checkouts} />}
       <ItemList
         items={bin.items}
         binId={bin.id}

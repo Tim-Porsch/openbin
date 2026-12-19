@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
 import bulkRouter from './bulk.js';
 import crudRouter from './crud.js';
+import inventoryRouter from './inventory.js';
 import lifecycleRouter from './lifecycle.js';
 import lookupRouter from './lookup.js';
 import photosRouter from './photos.js';
@@ -16,6 +17,7 @@ router.use(authenticate);
 router.use(lookupRouter);
 router.use(lifecycleRouter);
 router.use(photosRouter);
+router.use(inventoryRouter);
 router.use(bulkRouter);
 router.use(crudRouter);
 

@@ -1,0 +1,64 @@
+import type { BinItem } from '@/types';
+
+type Observation = {
+  index: number;
+  name: string;
+  status: 'visible' | 'new' | 'missing' | 'empty' | 'uncertain';
+  quantity: number | null;
+};
+export type Comparison = { observations: Observation[] };
+type Choice = { id?: string; name: string; quantity: number | null; label: string; selected: boolean };
+const key = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+const count = (n: number | null) => (n !== null && Number.isInteger(n) && n > 0 && n <= 999999 ? n : null);
+
+export function inventoryDiff(items: BinItem[], result: Comparison, checkedOut: Set<string>) {
+  const rows = result.observations;
+  if (
+    !Array.isArray(rows) ||
+    rows.some((r) => !r || typeof r.name !== 'string' || !Number.isInteger(r.index))
+  )
+    throw new Error('Invalid comparison. Try again.');
+  const names = new Set(items.map((i) => key(i.name)));
+  const choices: Choice[] = [];
+  const unchanged: string[] = [];
+  const uncertain: string[] = [];
+  for (const r of rows) {
+    if (r.status !== 'new' || r.index !== -1 || !key(r.name) || names.has(key(r.name)) || r.name.length > 500)
+      continue;
+    names.add(key(r.name));
+    const quantity = count(r.quantity);
+    choices.push({
+      name: r.name.trim(),
+      quantity,
+      label: quantity ? `Add × ${quantity}` : 'Add',
+      selected: true,
+    });
+  }
+  items.forEach((item, index) => {
+    const matches = rows.filter((r) => r.index === index);
+    const r = matches[0];
+    if (checkedOut.has(item.id)) {
+      unchanged.push(`${item.name} (checked out)`);
+    } else if (matches.length !== 1 || key(r.name) !== key(item.name)) {
+      uncertain.push(item.name);
+    } else if (r.status === 'missing' || r.status === 'empty') {
+      choices.push({
+        ...item,
+        label: r.status === 'empty' ? 'Looks empty · Remove' : 'Not visible in photos · Remove',
+        quantity: null,
+        selected: false,
+      });
+    } else if (r.status === 'visible') {
+      const quantity = count(r.quantity);
+      if (quantity !== null && quantity !== item.quantity && !(quantity === 1 && item.quantity === null)) {
+        choices.push({
+          ...item,
+          quantity,
+          label: `${item.quantity ?? 'Unspecified'} → ${quantity}`,
+          selected: true,
+        });
+      } else unchanged.push(item.name);
+    } else uncertain.push(item.name);
+  });
+  return { choices, unchanged, uncertain };
+}

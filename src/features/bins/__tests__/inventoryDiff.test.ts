@@ -1,0 +1,40 @@
+import { expect, it } from 'vitest';
+import { inventoryDiff } from '../inventoryDiff';
+
+const items = ['Plaster', 'Tape', 'Screws', 'Brush'].map((name, i) => ({ id: String(i), name, quantity: 3 }));
+it('preselects only distinct new items and confirmed counts, protecting checkouts and removals', () => {
+  const review = inventoryDiff(
+    items,
+    {
+      observations: [
+        { index: 0, name: 'Plaster', quantity: null, status: 'empty' },
+        { index: 1, name: 'Tape', quantity: null, status: 'missing' },
+        { index: 2, name: 'Screws', quantity: 7, status: 'visible' },
+        { index: 3, name: 'Brush', quantity: 2, status: 'visible' },
+        { index: -1, name: 'Hammer', quantity: null, status: 'new' },
+        { index: -1, name: 'hammer ', quantity: null, status: 'new' },
+        { index: -1, name: 'BRUSH', quantity: null, status: 'new' },
+      ],
+    },
+    new Set(['3']),
+  );
+  expect(review.choices.filter((c) => c.selected).map((c) => c.name)).toEqual(['Hammer', 'Screws']);
+  expect(review.choices.filter((c) => !c.selected).map((c) => c.name)).toEqual(['Plaster', 'Tape']);
+  expect(review.unchanged).toEqual(['Brush (checked out)']);
+});
+it('keeps omitted, ambiguous, duplicate and mismatched observations', () => {
+  const review = inventoryDiff(
+    items,
+    {
+      observations: [
+        { index: 0, name: 'Plaster', quantity: 2, status: 'uncertain' },
+        { index: 1, name: 'Tape', quantity: 2, status: 'visible' },
+        { index: 1, name: 'Tape', quantity: 1, status: 'visible' },
+        { index: 2, name: 'Tape', quantity: 1, status: 'visible' },
+      ],
+    },
+    new Set(),
+  );
+  expect(review.choices).toEqual([]);
+  expect(review.uncertain).toHaveLength(4);
+});

@@ -52,6 +52,7 @@ interface AnalysisImage {
 export interface AnalysisStreamArgs {
   req: Request;
   res: Response;
+  schema?: Parameters<typeof pipeAiStreamToResponse>[2]['schema'];
   /** Images to analyze. */
   images: AnalysisImage[];
   /** Location ID for membership check. Omit when the caller already verified access (e.g. the stored-photo loader joins on `location_members`). */
@@ -89,7 +90,7 @@ export async function runAnalysisStream(args: AnalysisStreamArgs): Promise<void>
   await pipeAiStreamToResponse(res, model, {
     system: buildSystem(settings),
     userContent: buildUserContent({ imageParts, imageCount: images.length }),
-    schema: AiSuggestionsSchema,
+    schema: args.schema ?? AiSuggestionsSchema,
     ...streamOpts(settings, req, {
       maxTokens: maxTokens ?? (images.length > 1 ? IMAGE_TOKENS_MULTI : IMAGE_TOKENS_SINGLE),
     }),

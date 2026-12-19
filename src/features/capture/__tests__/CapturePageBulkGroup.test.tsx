@@ -309,3 +309,15 @@ describe('CapturePageBulkGroup pre-stream', () => {
     expect(mockHook.startCamera).toHaveBeenCalledTimes(2);
   });
 });
+
+it('returns inventory photos together without offering another bin', () => {
+  const onDone = vi.fn();
+  mockHook.photos = ['one', 'two'].map(id => ({
+    id, blob: new Blob([id]), thumbnailUrl: id, status: 'uploaded', groupId: 0,
+  }));
+  mockHook.photosInCurrentGroup = 2;
+  render(<MemoryRouter><CapturePageBulkGroup inventory={{onDone, onCancel: vi.fn()}} /></MemoryRouter>);
+  expect(screen.queryByLabelText('Next bin')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Done'));
+  expect(onDone.mock.calls[0][0]).toHaveLength(2);
+});
