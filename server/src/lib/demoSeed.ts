@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import type { TxQueryFn } from '../db.js';
 import { d, generateUuid, isUniqueViolation, withTransaction } from '../db.js';
+import { assignBinQr } from './binQr.js';
 import { config } from './config.js';
 import type { BinUsageProfile, DemoActivityEntry, DemoBin, DemoMember, DemoShoppingListEntry } from './demoSeedData.js';
 import {
@@ -196,6 +197,7 @@ async function createBins(
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
           [binId, shortCode, locationId, bin.name, areaId, bin.notes, bin.tags, bin.icon, bin.color, bin.cardStyle, creatorId, visibility],
         );
+        await assignBinQr(tx,binId);
         break;
       } catch (err) {
         if (isUniqueViolation(err) && attempt < 10) continue;
@@ -243,6 +245,7 @@ async function createTrashedBins(
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ${d.daysAgo(daysAgo)})`,
           [binId, shortCode, locationId, bin.name, areaId, bin.notes, bin.tags, bin.icon, bin.color, bin.cardStyle, creatorId],
         );
+        await assignBinQr(tx,binId);
         break;
       } catch (err) {
         if (isUniqueViolation(err) && attempt < 10) continue;

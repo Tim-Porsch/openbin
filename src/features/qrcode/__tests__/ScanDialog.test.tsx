@@ -52,6 +52,7 @@ vi.mock('@/features/qrcode/QrScanner', () => ({
       <button type="button" onClick={() => onScanSuccess('https://app.openbin.app/bin/ABC123')} data-testid="scan-valid">
         Scan Valid
       </button>
+      <button type="button" onClick={() => onScanSuccess('HTTPS://OLD.EXAMPLE/Q/7KF9MX2BWP')}>Old domain</button>
       <button type="button" onClick={() => onScanSuccess('https://example.com/random')} data-testid="scan-invalid">
         Scan Invalid
       </button>
@@ -83,6 +84,14 @@ beforeEach(() => {
 });
 
 describe('ScanDialog', () => {
+  it('resolves a compact label against the local API even after a domain change', async () => {
+    mockApiFetch.mockResolvedValue({ id: 'real-bin-id' });
+    const {onOpenChange}=renderDialog();
+    fireEvent.click(screen.getByText('Old domain'));
+    await waitFor(()=>expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/bins/qr/7KF9MX2BWP');
+  });
+
   it('renders scanner when open', () => {
     renderDialog();
     expect(screen.getByText('Scan QR Code')).toBeTruthy();

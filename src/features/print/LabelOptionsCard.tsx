@@ -16,6 +16,7 @@ const FONT_SCALE_PRESETS = [
 ];
 
 interface LabelOptionsCardProps {
+  optimized?:boolean;
   labelOptions: LabelOptions;
   onUpdateOption: <K extends keyof LabelOptions>(key: K, value: LabelOptions[K]) => void;
   copies: number;
@@ -25,7 +26,7 @@ interface LabelOptionsCardProps {
   onExpandedChange: (v: boolean) => void;
 }
 
-export function LabelOptionsCard({ filling, labelOptions, onUpdateOption, copies, onUpdateCopies, expanded, onExpandedChange }: LabelOptionsCardProps) {
+export function LabelOptionsCard({ optimized, filling, labelOptions, onUpdateOption, copies, onUpdateCopies, expanded, onExpandedChange }: LabelOptionsCardProps) {
   const t = useTerminology();
 
   return (
@@ -94,7 +95,7 @@ export function LabelOptionsCard({ filling, labelOptions, onUpdateOption, copies
                 { key: 'showIcon' as const, label: `${t.Bin} Icon`, icon: Smile },
                 { key: 'showBinCode' as const, label: `${t.Bin} Code`, icon: Hash },
                 { key: 'showColorSwatch' as const, label: 'Color Background', icon: Palette },
-              ] as const).map(({ key, label, icon: Icon }) => (
+              ] as const).filter(({key})=>!optimized||!labelOptions.showQrCode||(key!=='showIcon'&&key!=='showColorSwatch')).map(({ key, label, icon: Icon }) => (
                 <label key={key} htmlFor={`label-opt-${key}`} className="flex items-center gap-3 px-2 py-1.5 cursor-pointer rounded-[var(--radius-sm)] hover:bg-[var(--bg-hover)] transition-colors">
                   <Checkbox
                     id={`label-opt-${key}`}

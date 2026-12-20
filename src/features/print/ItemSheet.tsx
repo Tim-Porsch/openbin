@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAreaPath } from '@/features/areas/useAreas';
 import { resolveColor } from '@/lib/colorPalette';
+import {binQrKey} from '@/lib/constants';
 import { resolveIcon } from '@/lib/iconMap';
 import { cn } from '@/lib/utils';
 import type { Area, Bin } from '@/types';
@@ -13,7 +14,7 @@ interface ItemSheetProps extends ItemListOptions {
   qrStyle: QrStyleOptions;
 }
 
-const QR_PIXEL_SIZE = 192; // 2x the ~1in display target for crispness
+const QR_PIXEL_SIZE = 320;
 
 export function ItemSheet({
   bins,
@@ -35,7 +36,7 @@ export function ItemSheet({
   const [loading, setLoading] = useState(false);
 
   const qrStyleKey = JSON.stringify(qrStyle);
-  const binIdsKey = bins.map((b) => b.id).join(',');
+  const binIdsKey = bins.map(binQrKey).join(',');
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: binIdsKey/qrStyleKey are stable string digests of bins/qrStyle — using the primitives avoids array/object identity churn
   useEffect(() => {
@@ -46,7 +47,7 @@ export function ItemSheet({
     }
     let cancelled = false;
     setLoading(true);
-    generateItemSheetQrMap(bins.map((b) => b.id), QR_PIXEL_SIZE, qrStyle)
+    generateItemSheetQrMap(bins.map(binQrKey), QR_PIXEL_SIZE, qrStyle)
       .then((result) => {
         if (!cancelled) {
           setQrMap(result);
@@ -87,7 +88,7 @@ export function ItemSheet({
           key={bin.id}
           bin={bin}
           areas={areas}
-          qrDataUrl={qrMap.get(bin.id) ?? ''}
+          qrDataUrl={qrMap.get(binQrKey(bin)) ?? ''}
           showQrCode={showQrCode}
           showIcon={showIcon}
           showAreaPath={showAreaPath}

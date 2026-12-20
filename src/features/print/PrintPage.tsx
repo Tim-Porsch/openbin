@@ -25,7 +25,7 @@ export function PrintPage() {
     selection,
     format,
     labelOptions, handleUpdateLabelOption,
-    qrStyle, handleUpdateQrStyle,
+    qrStyle, handleUpdateQrStyle,qrProfile,setQrProfile,
     printMode, handlePrintModeChange,
     itemListOptions, handleUpdateItemListOption,
     itemSheetProps,
@@ -144,8 +144,16 @@ export function PrintPage() {
             />
           )}
 
+          {printMode !== 'names' && (
+            <Card><CardContent>
+              <h3 className="font-semibold text-[15px] mb-3">QR profile</h3>
+              <OptionGroup options={[{key:'scan' as const,label:'Easy scan'},{key:'custom' as const,label:'Custom design'}]} value={qrProfile} onChange={setQrProfile}/>
+              <p className="text-[13px] mt-2 text-[var(--text-secondary)]">{qrProfile==='scan'?'Black on white, no logo, automatic error correction.':'Choose your own colors, shapes and error correction.'}</p>
+            </CardContent></Card>
+          )}
           {printMode === 'labels' && (
             <LabelOptionsCard
+              optimized={qrProfile==='scan'}
               filling={format.fill}
               labelOptions={labelOptions}
               onUpdateOption={handleUpdateLabelOption}
@@ -176,7 +184,7 @@ export function PrintPage() {
             />
           )}
 
-          {(printMode === 'labels' || printMode === 'items') && (
+          {qrProfile==='custom' && printMode!=='names' && (
             <QrStyleCard
               qrStyle={qrStyle}
               onUpdateStyle={handleUpdateQrStyle}

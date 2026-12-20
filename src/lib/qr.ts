@@ -1,4 +1,5 @@
 import { getBinQrPayload } from './constants';
+import {qrGeometry} from './qrGeometry';
 
 export const BIN_URL_REGEX = /(?:openbin:\/\/bin\/|https?:\/\/[^/]+(?:\/[^/]+)*\/bin\/)([\w-]{4,36})(?:[/?#]|$)/i;
 
@@ -62,18 +63,17 @@ export async function generateQRDataURL(
 ): Promise<string> {
   const dark = colors?.dark ?? '#000000';
   const light = colors?.light ?? '#ffffff';
-  const key = `${binId}:${size}:${dark}:${light}`;
+  const payload = getBinQrPayload(binId);
+  const key = `${payload}:${size}:${dark}:${light}`;
   const cached = cache.get(key);
   if (cached) return cached;
 
   const Ctor = await getQRCodeStyling();
-  const payload = getBinQrPayload(binId);
+
   const qr = new Ctor({
-    width: size,
-    height: size,
+    ...qrGeometry(payload,size),
     type: 'canvas',
     data: payload,
-    margin: 1,
     dotsOptions: { type: 'square', color: dark },
     backgroundOptions: { color: light },
   });

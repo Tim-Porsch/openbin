@@ -110,6 +110,7 @@ export interface CustomState {
 export type DisplayUnit = 'in' | 'mm';
 
 export interface PrintSettings {
+  qrProfile?: 'scan' | 'custom';
   paper?: import('./paper').PaperGrid;
   cutLines?: boolean;
   stickerCuts?: boolean;

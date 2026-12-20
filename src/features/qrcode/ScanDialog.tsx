@@ -11,6 +11,7 @@ import { lookupBinByCodeSafe } from '@/features/bins/useBins';
 import { recordScan } from '@/features/dashboard/scanHistory';
 import { recordBinUsage } from '@/features/usage/recordBinUsage';
 import { ApiError, apiFetch } from '@/lib/api';
+import {compactQrPattern} from '@/lib/constants';
 import { BIN_URL_REGEX } from '@/lib/qr';
 import { useTerminology } from '@/lib/terminology';
 import { haptic } from '@/lib/utils';
@@ -31,7 +32,7 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
   const [manualCode, setManualCode] = useState('');
   const [manualError, setManualError] = useState('');
   const [manualLoading, setManualLoading] = useState(false);
-  const [scanErrorType, setScanErrorType] = useState<'deleted' | 'forbidden' | null>(null);
+  const [scanErrorType, setScanErrorType] = useState<'deleted' | 'forbidden' | 'unavailable' | null>(null);
 
   // Reset all state when dialog opens
   useEffect(() => {
@@ -80,12 +81,14 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
   const handleScan = useCallback(
     async (decodedText: string) => {
       const match = decodedText.match(BIN_URL_REGEX);
-      if (match) {
-        const binId = match[1];
+      const token=decodedText.match(compactQrPattern)?.[1];
+      if (match||token) {
+        let binId = match?.[1]??'';
         haptic();
         setScanning(false);
         try {
-          await apiFetch(`/api/bins/${binId}`);
+          if(token)binId=(await apiFetch<{id:string}>(`/api/bins/qr/${token}`)).id;
+          else await apiFetch(`/api/bins/${binId}`);
           recordScan(binId);
           recordBinUsage(binId, 'scan');
           onOpenChange(false);
@@ -97,7 +100,11 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
           } else if (status === 403) {
             setScanErrorType('forbidden');
           } else {
-            setUnknownId(binId);
+            if(token){
+              setScanErrorType('unavailable');
+              setError('Check your connection and access to this bin.');
+            }
+            else setUnknownId(binId);
           }
         }
       } else {
@@ -131,7 +138,7 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
                     <AlertCircle className="h-7 w-7 text-[var(--destructive)]" />
                   </div>
                   <div className="space-y-1.5">
-                    <p className="text-[17px] font-semibold text-[var(--text-primary)]">Not a {t.Bin} QR Code</p>
+                    <p className="text-[17px] font-semibold text-[var(--text-primary)]">{scanErrorType==='unavailable'?'Could not open this label':`Not a ${t.Bin} QR Code`}</p>
                     <p className="text-[13px] text-[var(--text-tertiary)] break-all max-w-xs mx-auto leading-relaxed">{error}</p>
                   </div>
                   <Button variant="outline" onClick={handleRetry} className="mt-1">

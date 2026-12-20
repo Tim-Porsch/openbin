@@ -6,6 +6,7 @@ import { ToastProvider, useToast } from '@/components/ui/toast';
 import { AuthGuard } from '@/features/auth/AuthGuard';
 import { AppLayout } from '@/features/layout/AppLayout';
 import { LocationProvider } from '@/features/locations/useLocations';
+import {QrLink} from '@/features/qrcode/QrLink';
 import { useScanDialog } from '@/features/qrcode/ScanDialogContext';
 import { AuthProvider } from '@/lib/auth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -415,6 +416,7 @@ export default function App() {
               >
                 <Route path="/" element={<RouteWithBoundary><DashboardPage /></RouteWithBoundary>} />
                 <Route path="/bins" element={<RouteWithBoundary><BinListPage /></RouteWithBoundary>} />
+                <Route path="/Q/:token" element={<RouteWithBoundary><QrLink /></RouteWithBoundary>} />
                 <Route path="/bin/:id" element={<RouteWithBoundary><BinDetailPage /></RouteWithBoundary>} />
                 <Route path="/scan" element={<ScanRedirect />} />
                 <Route path="/print" element={<RouteWithBoundary><PrintPage /></RouteWithBoundary>} />

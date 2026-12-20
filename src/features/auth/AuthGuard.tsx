@@ -16,7 +16,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{returnPath:location.pathname}} replace />;
   }
 
   // Cloud-only: redirect users with stale or missing consent to the

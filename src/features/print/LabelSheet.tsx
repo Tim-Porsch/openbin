@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import {binQrKey} from '@/lib/constants';
 import { batchGenerateQRDataURLs } from '@/lib/qr';
 import type { Bin } from '@/types';
 import { LabelCell } from './LabelCell';
 import type { LabelFormat } from './labelFormats';
 import { buildColorMap, computeCellBleed, computeLabelsPerPage, computePageSize, computeRowsPerPage, DEFAULT_LABEL_FORMAT, getLabelFormat } from './labelFormats';
+import {labelQrPixels} from './labelLayout';
 import {sheetPages} from './paper';
 import type { LabelDirection, QrStyleOptions } from './usePrintSettings';
 import { isDefaultQrStyle } from './usePrintSettings';
@@ -24,7 +26,7 @@ interface LabelSheetProps {
 
 export function LabelSheet({ bins, format, labelDirection, showColorSwatch, iconSize, showQrCode, showBinName, showIcon, showBinCode, textAlign, qrStyle }: LabelSheetProps) {
   const labelFormat = format ?? getLabelFormat(DEFAULT_LABEL_FORMAT);
-  const qrPixelSize = Math.round(parseFloat(labelFormat.qrSize) * 150);
+  const qrPixelSize = labelQrPixels(labelFormat,{labelDirection,showBinName,showBinCode});
   const [qrMap, setQrMap] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(false);
 
@@ -42,7 +44,7 @@ export function LabelSheet({ bins, format, labelDirection, showColorSwatch, icon
     let cancelled = false;
     setLoading(true);
 
-    const binIds = [...new Set(bins.map((b) => b.id))];
+    const binIds = [...new Set(bins.map(binQrKey))];
     const colorMap = buildColorMap(bins, !!showColorSwatch);
 
     const generate = useStyled
@@ -117,7 +119,7 @@ export function LabelSheet({ bins, format, labelDirection, showColorSwatch, icon
                 <LabelCell
                   key={`${bin.id}-${binIdx}`}
                   bin={bin}
-                  qrDataUrl={qrMap.get(bin.id) ?? ''}
+                  qrDataUrl={qrMap.get(binQrKey(bin)) ?? ''}
                   format={labelFormat}
                   labelDirection={labelDirection}
                   showColorSwatch={showColorSwatch}

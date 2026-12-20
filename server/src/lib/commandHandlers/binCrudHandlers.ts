@@ -1,6 +1,7 @@
 import type { TxQueryFn } from '../../db.js';
 import { d, generateUuid, isUniqueViolation } from '../../db.js';
 import { requireAdmin } from '../binAccess.js';
+import { assignBinQr } from '../binQr.js';
 import type { ActionResult } from '../commandExecutor.js';
 import type { CommandAction } from '../commandParser.js';
 import { replaceCustomFieldValues } from '../customFieldHelpers.js';
@@ -50,6 +51,7 @@ export async function handleCreateBin(action: Extract<CommandAction, { type: 'cr
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [binId, code, ctx.locationId, action.name, areaId, action.notes || '', action.tags || [], action.icon || '', action.color || '', action.card_style || '', ctx.userId]
       );
+      await assignBinQr(tx,binId);
       shortCode = code;
       break;
     } catch (err: unknown) {
@@ -130,6 +132,7 @@ export async function handleDuplicateBin(action: Extract<CommandAction, { type: 
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
         [binId, code, ctx.locationId, newName, s.area_id, s.notes, s.tags, s.icon, s.color, s.card_style, s.visibility, ctx.userId]
       );
+      await assignBinQr(tx,binId);
       shortCode = code;
       break;
     } catch (err: unknown) {

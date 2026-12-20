@@ -181,13 +181,16 @@ export function usePrintPageActions() {
   const {
     formatKey,
     customState,
-    labelOptions,
+    labelOptions:savedOptions,
     presets: savedPresets,
     qrStyle: savedQrStyle,
     printMode: savedPrintMode,
     itemListOptions: savedItemListOptions,
   } = settings;
-  const qrStyle = savedQrStyle ?? DEFAULT_QR_STYLE;
+  const qrProfile=settings.qrProfile??'scan';
+  const optimized=qrProfile==='scan';
+  const labelOptions=optimized&&savedOptions.showQrCode?{...savedOptions,showIcon:false,showColorSwatch:false}:savedOptions;
+  const qrStyle = optimized?DEFAULT_QR_STYLE:savedQrStyle ?? DEFAULT_QR_STYLE;
   const displayUnit: DisplayUnit = settings.displayUnit ?? 'in';
   const printMode: PrintMode = savedPrintMode ?? 'labels';
   const itemListOptions = savedItemListOptions ?? DEFAULT_ITEM_LIST_OPTIONS;
@@ -355,7 +358,7 @@ export function usePrintPageActions() {
   }
 
   function handleUpdateLabelOption<K extends keyof LabelOptions>(key: K, value: LabelOptions[K]) {
-    updateLabelOptions({ ...labelOptions, [key]: value });
+    updateLabelOptions({ ...savedOptions, [key]: value });
   }
 
   function handleUpdateQrStyle(style: QrStyleOptions) {
@@ -456,6 +459,8 @@ export function usePrintPageActions() {
     handleUpdateLabelOption,
     qrStyle,
     handleUpdateQrStyle,
+    qrProfile,
+    setQrProfile:(profile:'scan'|'custom')=>update({qrProfile:profile}),
     printMode,
     handlePrintModeChange: setPrintMode,
     itemListOptions,

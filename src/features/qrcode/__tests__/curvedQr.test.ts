@@ -31,13 +31,16 @@ it.each([
 // Render by intersecting camera rays with a cylinder, independently of
 // the scanner's marker detection and projection fit.
 it.each([
+  { arc: 0.9, yaw: 0.25, tilt: -0.3, compact:true },
+  { arc: 1.15, yaw: -0.2, tilt: 0.35, compact:true },
+  { arc: 1.3, yaw: 0.12, tilt: 0.22, compact:true },
   { arc: 0.9, yaw: 0.25, tilt: -0.3 },
   { arc: 1.15, yaw: -0.2, tilt: 0.35 },
   { arc: 1.3, yaw: 0.12, tilt: 0.22 },
-])('reads an oblique cylindrical label at $arc radians', ({ arc, yaw, tilt }) => {
-  const payload = 'https://inventory.example.org/bin/89a1bc23-0123-4567-89ab-0123456789ab';
+])('reads an oblique cylindrical label at $arc radians', ({ arc, yaw, tilt, compact=false }) => {
+  const payload = compact?'HTTPS://INVENTORY.EXAMPLE.ORG:8444/Q/7KF9MX2BWP':'https://inventory.example.org/bin/89a1bc23-0123-4567-89ab-0123456789ab';
   const qr = qrcode(0, 'Q');
-  qr.addData(payload);
+  qr.addData(payload,compact?'Alphanumeric':'Byte');
   qr.make();
   const size = qr.getModuleCount();
   const width = 480;

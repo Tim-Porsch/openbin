@@ -1,5 +1,6 @@
 import { d, generateUuid, isUniqueViolation, query, withTransaction } from '../db.js';
 import { computeChanges } from './activityLog.js';
+import { assignBinQr } from './binQr.js';
 import { fetchBinById } from './binQueries.js';
 import { replaceCustomFieldValues } from './customFieldHelpers.js';
 import { assertBinCreationAllowedTx } from './planGate.js';
@@ -187,6 +188,7 @@ export async function insertBinWithItems(fields: InsertBinFields, assertLimitUse
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
           [binId, shortCode, fields.locationId, fields.name.trim(), fields.areaId, fields.notes, fields.tags, fields.icon, fields.color, fields.cardStyle, fields.createdBy, fields.visibility]
         );
+        await assignBinQr(tx,binId);
 
         // Insert items
         for (let i = 0; i < fields.items.length; i++) {

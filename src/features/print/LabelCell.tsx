@@ -57,7 +57,7 @@ export function LabelCell({ bin, qrDataUrl, format, labelDirection, showColorSwa
         {showIcon && (
           <div
             className="qr-icon-overlay"
-            style={{ width: '30%', height: '30%', ...(layout.useColoredCell ? { backgroundColor: colorPreset?.bg } : {}) }}
+            style={{ width: '22%', height: '22%', ...(layout.useColoredCell ? { backgroundColor: colorPreset?.bg } : {}) }}
           >
             <Icon style={{ width: '100%', height: '100%' }} />
           </div>

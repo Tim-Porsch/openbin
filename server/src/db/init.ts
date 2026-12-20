@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcrypt';
+import { backfillBinQr } from '../lib/binQr.js';
 import { config } from '../lib/config.js';
 import { createLogger } from '../lib/logger.js';
 import { setDialect } from './dialect.js';
@@ -212,6 +213,7 @@ async function runSqliteInit(): Promise<DatabaseEngine> {
   const sqliteEngine = createSqliteEngine();
   await seedAdminUser(sqliteEngine);
   await seedSystemUser(sqliteEngine);
+  await backfillBinQr(sqliteEngine);
   return sqliteEngine;
 }
 
@@ -265,6 +267,7 @@ async function runPostgresInit(): Promise<DatabaseEngine> {
   const pgEngine = createPostgresEngine();
   await seedAdminUser(pgEngine);
   await seedSystemUser(pgEngine);
+  await backfillBinQr(pgEngine);
   return pgEngine;
 }
 

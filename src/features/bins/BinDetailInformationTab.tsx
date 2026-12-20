@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useScanHistory } from '@/features/dashboard/scanHistory';
 import { BinUsageSection } from '@/features/usage/BinUsageSection';
 import { resolveColor } from '@/lib/colorPalette';
-import { resolveIcon } from '@/lib/iconMap';
+import {binQrKey} from '@/lib/constants';
 import { generateQRDataURL } from '@/lib/qr';
 import { relativeTime, sectionHeader, sectionHeaderRow } from '@/lib/utils';
 import type { Bin } from '@/types';
@@ -12,14 +12,14 @@ interface BinDetailInformationTabProps {
   bin: Bin;
 }
 
-const QR_FG = '#000';
+
 const QR_BG_FALLBACK = '#fff';
 // Render QR at a high resolution and let CSS downscale; keeps dots crisp and
 // makes the library's integer-rounding leftover (proportional margin) negligible.
 const QR_GEN_SIZE = 540;
 
 export function BinDetailInformationTab({ bin }: BinDetailInformationTabProps) {
-  const Icon = resolveIcon(bin.icon);
+  const qrKey=binQrKey(bin);
   const colorPreset = useMemo(
     () => (bin.color ? resolveColor(bin.color) : null),
     [bin.color],
@@ -34,13 +34,13 @@ export function BinDetailInformationTab({ bin }: BinDetailInformationTabProps) {
 
   useEffect(() => {
     let cancelled = false;
-    generateQRDataURL(bin.id, QR_GEN_SIZE, { dark: QR_FG, light: cardBg }).then((url) => {
+    generateQRDataURL(qrKey, QR_GEN_SIZE).then((url) => {
       if (!cancelled) setQrUrl(url);
     });
     return () => {
       cancelled = true;
     };
-  }, [bin.id, cardBg]);
+  }, [qrKey]);
 
   const createdAbsolute = useMemo(
     () =>
@@ -95,22 +95,7 @@ export function BinDetailInformationTab({ bin }: BinDetailInformationTabProps) {
                   className="w-full h-full block"
                 />
               )}
-              {bin.icon && (
-                <div
-                  className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
-                  style={{
-                    width: '30%',
-                    height: '30%',
-                    backgroundColor: cardBg,
-                    padding: '4px',
-                  }}
-                >
-                  <Icon
-                    style={{ width: '100%', height: '100%', color: QR_FG }}
-                    strokeWidth={2.5}
-                  />
-                </div>
-              )}
+
             </div>
           </div>
         </div>

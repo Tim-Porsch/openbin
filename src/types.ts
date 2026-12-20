@@ -122,6 +122,7 @@ export interface Bin {
   pinned_photo_id?: string | null;
   id: string;
   short_code: string;
+  qr_id?: string | null;
   location_id: string;
   name: string;
   area_id: string | null;

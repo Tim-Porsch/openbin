@@ -1,6 +1,7 @@
 import type { QrStyleOptions } from '@/features/print/usePrintSettings';
 import { getBinQrPayload } from './constants';
 import { getQRCodeStyling, makeLruCache, type QRColorOptions, rawQrToDataURL } from './qr';
+import {qrGeometry} from './qrGeometry';
 
 const cache = makeLruCache();
 
@@ -14,25 +15,21 @@ export async function generateStyledQRDataURL(
   style: QrStyleOptions,
   colorOverride?: QRColorOptions,
 ): Promise<string> {
-  const key = `${binId}:${size}:${styleHash(style, colorOverride)}`;
+  const payload = getBinQrPayload(binId);
+  const key = `${payload}:${size}:${styleHash(style, colorOverride)}`;
   const cached = cache.get(key);
   if (cached) return cached;
 
   const Ctor = await getQRCodeStyling();
-  const payload = getBinQrPayload(binId);
+
 
   const bgColor = colorOverride?.light ?? '#ffffff';
   const errorCorrectionLevel = style.errorCorrection;
 
   const options: ConstructorParameters<typeof Ctor>[0] = {
-    width: size,
-    height: size,
+    ...qrGeometry(payload,size,errorCorrectionLevel),
     type: 'canvas',
     data: payload,
-    margin: 1,
-    qrOptions: {
-      errorCorrectionLevel,
-    },
     dotsOptions: style.useGradient
       ? {
           type: style.dotType,

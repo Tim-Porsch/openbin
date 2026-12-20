@@ -1,6 +1,6 @@
 import { LogIn, Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BrandIcon } from '@/components/BrandIcon';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,6 +20,8 @@ import { SocialButtons, SocialDivider } from './SocialButtons';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const returnPath=useLocation().state?.returnPath;
+  const destination=typeof returnPath==='string' && /^\/(?:Q\/[A-Z0-9]{10}|bin\/[\w-]{4,36})\/?$/i.test(returnPath)?returnPath:'/';
   const { login, refreshSession } = useAuth();
   const { showToast } = useToast();
   const { settings } = useAppSettings();
@@ -53,7 +55,7 @@ export function LoginPage() {
           document.documentElement.classList.remove('dark');
           document.documentElement.classList.add('light');
           await refreshSession();
-          navigate('/');
+          navigate(destination);
         }
       })
       .catch(() => {
@@ -80,7 +82,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       await login(email.trim(), password);
-      navigate('/');
+      navigate(destination);
     } catch (err) {
       if (
         err instanceof ApiError &&
@@ -202,7 +204,7 @@ export function LoginPage() {
         onRecovered={async () => {
           try {
             await login(email.trim(), password);
-            navigate('/');
+            navigate(destination);
           } catch (err) {
             setFormError(getErrorMessage(err, 'Login failed after recovery'));
           }

@@ -1,9 +1,11 @@
+import {binQrKey} from '@/lib/constants';
 import { batchGenerateQRDataURLs } from '@/lib/qr';
 import type { Bin } from '@/types';
 import { generateLabelPDF } from './generateLabelPDF';
 import { batchRenderIconDataURLs } from './iconToDataUrl';
 import type { LabelFormat } from './labelFormats';
 import { buildColorMap } from './labelFormats';
+import {labelQrPixels} from './labelLayout';
 import type { LabelOptions, QrStyleOptions } from './usePrintSettings';
 import { isDefaultQrStyle } from './usePrintSettings';
 
@@ -19,9 +21,9 @@ export async function downloadLabelPDF(params: DownloadLabelPDFParams): Promise<
   const { bins, format, labelOptions, iconSize, qrStyle } = params;
 
   // 1. Generate QR data URLs (cache-hit from LRU cache since LabelSheet already generated them)
-  const qrPixelSize = Math.round(parseFloat(format.qrSize) * 150);
+  const qrPixelSize = labelQrPixels(format,labelOptions);
   const colorMap = buildColorMap(bins, labelOptions.showColorSwatch);
-  const ids = [...new Set(bins.map(b=>b.id))];
+  const ids = [...new Set(bins.map(binQrKey))];
   let qrMap: Map<string, string>;
   if (!labelOptions.showQrCode) {
     qrMap = new Map();

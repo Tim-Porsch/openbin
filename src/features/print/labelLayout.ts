@@ -168,3 +168,13 @@ export function computeLabelLayout(input: LabelLayoutInput): LabelLayoutResult {
     nameFontSizePt,
   };
 }
+
+// Size the raster from the actual printed square, including dynamic growth.
+export function labelQrPixels(format: LabelFormat, options: Partial<LabelLayoutInput>) {
+  const { qrSizePt } = computeLabelLayout({
+    format, hasQrData:true,hasCode:true,hasColor:false,hasIcon:false,showIcon:false,showColorSwatch:false,
+    showQrCode:true,showBinName:options.showBinName??true,showBinCode:options.showBinCode??true,
+    labelDirection:options.labelDirection,
+  });
+  return Math.max(128,Math.ceil(qrSizePt*300/72));
+}

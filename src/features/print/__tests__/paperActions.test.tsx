@@ -31,3 +31,16 @@ it('fills only the available positions and switches back to the stored sticker t
   act(() => result.current.format.chooseMode('paper'));
   expect(result.current.labelSheetProps.format.columns).toBe(5);
 });
+
+it('keeps design choices when switching QR profiles', async () => {
+  const { result } = renderHook(() => usePrintPageActions(), { wrapper: MemoryRouter });
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
+  expect(result.current.labelSheetProps).toMatchObject({ showIcon: false, showColorSwatch: false });
+  act(() => result.current.handleUpdateLabelOption('showBinName', false));
+  act(() => result.current.setQrProfile('custom'));
+  expect(result.current.labelSheetProps).toMatchObject({
+    showIcon: true,
+    showColorSwatch: true,
+    showBinName: false,
+  });
+});

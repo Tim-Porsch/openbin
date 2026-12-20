@@ -5,6 +5,7 @@ export function BIN_SELECT_COLS(): string {
   // SQLite timestamps can tie within one second. Row order preserves the initial upload.
   const first = getDialect() === 'sqlite' ? 'p.rowid' : 'p.created_at, p.id';
   return `b.id, b.short_code,
+    (SELECT qr_id FROM bin_qr_ids WHERE bin_id=b.id) AS qr_id,
     (SELECT CAST(COUNT(*) AS INTEGER) FROM photos p WHERE p.bin_id=b.id) AS photo_count,
     (SELECT c.photo_id FROM bin_covers c WHERE c.bin_id=b.id) AS pinned_photo_id,
     COALESCE(

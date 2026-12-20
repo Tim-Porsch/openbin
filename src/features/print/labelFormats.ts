@@ -1,4 +1,5 @@
 import { resolveColor } from '@/lib/colorPalette';
+import {binQrKey} from '@/lib/constants';
 import type { QRColorOptions } from '@/lib/qr';
 import type { Bin } from '@/types';
 import { MONO_CODE_WIDTH_EMS } from './pdfConstants';
@@ -406,7 +407,7 @@ export function buildColorMap(bins: Bin[], showColorSwatch: boolean): Map<string
     if (bin.color) {
       const preset = resolveColor(bin.color);
       if (preset) {
-        map.set(bin.id, { dark: '#000000', light: preset.bg });
+        map.set(binQrKey(bin), { dark: '#000000', light: preset.bg });
       }
     }
   }

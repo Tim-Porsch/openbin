@@ -10,6 +10,15 @@ import { logRouteActivity } from '../../lib/routeHelpers.js';
 
 const router = Router();
 
+router.get('/qr/:token', asyncHandler(async (req, res) => {
+  const token = req.params.token.toUpperCase();
+  if (!/^[A-Z0-9]{10}$/.test(token)) throw new NotFoundError('Bin not found');
+  const result = await query<{bin_id:string|null}>('SELECT bin_id FROM bin_qr_ids WHERE qr_id=$1', [token]);
+  const id = result.rows[0]?.bin_id;
+  if (!id || !(await verifyBinAccess(id, req.user!.id))) throw new NotFoundError('Bin not found');
+  res.json({ id });
+}));
+
 // GET /api/bins/lookup/:shortCode — lookup bin by short code
 router.get('/lookup/:shortCode', asyncHandler(async (req, res) => {
   const code = req.params.shortCode.toUpperCase();

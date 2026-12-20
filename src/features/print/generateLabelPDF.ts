@@ -1,4 +1,5 @@
 import { resolveColor } from '@/lib/colorPalette';
+import {binQrKey} from '@/lib/constants';
 import type { Bin } from '@/types';
 import type { LabelFormat } from './labelFormats';
 import { computeCellBleed, computeLabelsPerPage, computePageSize, computeRowsPerPage, getColumnGap, getRowGap } from './labelFormats';
@@ -39,7 +40,7 @@ function drawIconOverlay(
   qrSize: number,
   bgColor?: string,
 ): void {
-  const halfSide = qrSize * 0.15;
+  const halfSide = qrSize * 0.11;
   const cx = qrX + qrSize / 2;
   const cy = qrY + qrSize / 2;
   if (bgColor) {
@@ -122,7 +123,7 @@ export async function generateLabelPDF(params: GenerateLabelPDFParams): Promise<
       const contentW = cellW - padIn.left - padIn.right;
       const contentH = cellH - padIn.top - padIn.bottom;
 
-      const qrDataUrl = qrMap.get(bin.id);
+      const qrDataUrl = qrMap.get(binQrKey(bin));
       const colorPreset = labelOptions.showColorSwatch && bin.color ? resolveColor(bin.color) : undefined;
 
       const layout = computeLabelLayout({

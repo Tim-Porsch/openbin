@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { TxQueryFn } from '../db.js';
 import { d, generateUuid, isUniqueViolation, query } from '../db.js';
 import { VALID_ROLES } from './adminHelpers.js';
+import { assignBinQr } from './binQr.js';
 import { BIN_SELECT_COLS } from './binQueries.js';
 import { config } from './config.js';
 import { replaceCustomFieldValues } from './customFieldHelpers.js';
@@ -271,6 +272,7 @@ export async function insertBinWithShortCode(
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
         [id, shortCode, locationId, bin.name, areaId, bin.notes, bin.tags, bin.icon, bin.color, bin.cardStyle || '', bin.visibility || 'location', userId, bin.createdAt, bin.updatedAt, bin.deletedAt || null]
       );
+      await assignBinQr(q,id);
       if (bin.customFields && Object.keys(bin.customFields).length > 0) {
         await replaceCustomFieldValues(id, bin.customFields, locationId, tx);
       }
