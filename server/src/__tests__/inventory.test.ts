@@ -216,3 +216,41 @@ it('selects inventory photos automatically and protects a pinned cover across re
   await request(app).delete(`/api/photos/${manual}`).set('Authorization', auth).expect(200);
   expect(await get()).toMatchObject({ photo_count: 2, pinned_photo_id: null });
 });
+
+it('retains existing inventory photos and evidence through text-only changes and undo', async () => {
+  const { app, auth, url, get, save, items, bin, undo } = await fixture();
+  await save({
+    items,
+    photoIds: [],
+    changes: [],
+    add: [],
+    review: { coverage: 'full', confirmed: [], missing: [items[1].id] },
+  }).expect(200);
+  const photos = async () =>
+    (
+      await request(app)
+        .get(`/api/photos?bin_id=${bin.id}`)
+        .set('Authorization', auth)
+        .expect(200)
+    ).body.results.map((p: { id: string }) => p.id);
+  const photoIds = await photos();
+  const before = (await get()).items;
+  const result = await request(app)
+    .post(`${url}/inventory`)
+    .set('Authorization', auth)
+    .field(
+      'patch',
+      JSON.stringify({
+        items: before,
+        photoIds,
+        changes: [{ id: items[0].id, quantity: null }],
+        add: [{ name: 'Roll', quantity: 2 }],
+      }),
+    )
+    .expect(200);
+  expect(await photos()).toEqual(photoIds);
+  expect((await get()).items).toEqual([before[1], expect.objectContaining({ name: 'Roll', quantity: 2 })]);
+  await undo(result.body.undo).expect(200);
+  expect(await photos()).toEqual(photoIds);
+  expect((await get()).items).toEqual(before);
+});

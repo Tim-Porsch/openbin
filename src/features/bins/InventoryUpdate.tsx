@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   CircleHelp,
   Loader2,
+  TextCursorInput,
+  Minus,
   Plus,
   ScanEye,
 } from 'lucide-react';
@@ -30,22 +32,48 @@ function refresh() {
 }
 
 export function InventoryUpdate(props: Props) {
-  const [snapshot, setSnapshot] = useState<Props | null>(null);
+  const [snapshot, setSnapshot] = useState<(Props & { describe: boolean }) | null>(null);
   return (
     <>
-      <Button className="mb-3 gap-2" variant="outline" onClick={() => setSnapshot(props)}>
-        <Camera className="size-4" />
-        Update inventory
-      </Button>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <Button
+          className="gap-2 flex-auto"
+          variant="outline"
+          onClick={() => setSnapshot({ ...props, describe: false })}
+        >
+          <Camera className="size-4" />
+          Update inventory
+        </Button>
+        <Button
+          className="gap-2 flex-auto"
+          variant="outline"
+          onClick={() => setSnapshot({ ...props, describe: true })}
+        >
+          <TextCursorInput className="size-4" /> Describe changes
+        </Button>
+      </div>
       {snapshot && <InventorySession {...snapshot} close={() => setSnapshot(null)} />}
     </>
   );
 }
 
-function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: () => void }) {
+function InventorySession({
+  bin,
+  photoIds,
+  checkouts,
+  describe,
+  close,
+}: Props & { describe: boolean; close: () => void }) {
   const { showToast } = useToast();
   const { stream, error, clear } = useAiStream<Comparison>('/api/ai/inventory/stream', 'Comparison failed');
-  const [adding, setAdding] = useState(false);
+  const [camera, setCamera] = useState(!describe);
+  const [editing, setEditing] = useState(describe);
+  const [description, setDescription] = useState('');
+  const [lastDescription, setLastDescription] = useState('');
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (editing && !camera) field.current?.focus();
+  }, [editing, camera]);
   const [photos, setPhotos] = useState<File[]>([]);
   const [review, setReview] = useState<ReturnType<typeof inventoryDiff>>();
   const [message, setMessage] = useState('');
@@ -60,7 +88,8 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
   const endpoint = `/api/bins/${bin.id}/inventory`;
 
   async function analyze(files: File[]) {
-    setAdding(false);
+    setCamera(false);
+    setEditing(false);
     setReview(undefined);
     clear();
     setPhotos(files);
@@ -69,28 +98,30 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
       const compressed = await compressPhotosForAi(files);
       if (!mounted.current) return;
 
-      const result = await stream(
-        buildAiPhotoFormData({
-          photos: compressed,
-          locationId: bin.location_id,
-          previousResult: {
-            name: bin.name,
-            items: bin.items.map(({ name, quantity }) => ({ name, quantity })),
-          },
-        }),
-      );
+      const form = buildAiPhotoFormData({
+        photos: compressed,
+        locationId: bin.location_id,
+        previousResult: {
+          name: bin.name,
+          items: bin.items.map(({ name, quantity }) => ({ name, quantity })),
+        },
+      });
+      if (description.trim()) form.append('description', description.trim());
+      const result = await stream(form);
       if (!result) {
-        setMessage('Could not compare the photos.');
+        setMessage('Could not review inventory.');
         return;
       }
       const busy = new Set(checkouts?.filter((c) => !c.returned_at).map((c) => c.item_id));
-      const next = inventoryDiff(bin.items, result, busy);
+      const next = inventoryDiff(bin.items, result, busy, !files.length);
       for (const choice of next.choices) {
         const prior = review?.choices.find(
           (c) => c.id === choice.id && c.name === choice.name && c.quantity === choice.quantity,
         );
-        if (prior) choice.selected = prior.selected;
+        if (prior && description === lastDescription && prior.removal === choice.removal)
+          choice.selected = prior.selected;
       }
+      setLastDescription(description);
       setReview(next);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Could not prepare photos.');
@@ -117,7 +148,7 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
       JSON.stringify({
         items: bin.items,
         photoIds,
-        review: review.evidence,
+        review: photos.length ? review.evidence : undefined,
         changes: selected.filter((c) => c.id).map(({ id, quantity }) => ({ id, quantity })),
         add: selected.filter((c) => !c.id).map(({ name, quantity }) => ({ name, quantity })),
       }),
@@ -148,13 +179,18 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
       setMessage(err instanceof Error ? err.message : 'Failed to save inventory');
     }
   }
-  if (!photos.length || adding)
+  if (camera)
     return createPortal(
       <CapturePageBulkGroup
         inventory={{
           existing: photos.length,
-          onDone: (files) => analyze([...photos, ...files]),
-          onCancel: adding ? () => setAdding(false) : close,
+          onDone: (files) => {
+            const all = [...photos, ...files];
+            if (!editing) return analyze(all);
+            setPhotos(all);
+            setCamera(false);
+          },
+          onCancel: editing || photos.length ? () => setCamera(false) : close,
         }}
       />,
       document.body,
@@ -178,6 +214,12 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
       choices: review?.choices.filter((c) => c.id && c.quantity !== null),
     },
     {
+      title: 'Suggested removals',
+      icon: Minus,
+      options: ['Keep', 'Remove'],
+      choices: review?.choices.filter((c) => c.removal),
+    },
+    {
       title: 'Likely matches',
       icon: ScanEye,
       options: ['Keep', 'Remove'],
@@ -193,7 +235,7 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
       title: 'Not confirmed',
       icon: CircleHelp,
       options: ['Keep', 'Remove'],
-      choices: review?.choices.filter((c) => c.id && c.quantity === null && !c.likelihood),
+      choices: review?.choices.filter((c) => c.id && c.quantity === null && !c.likelihood && !c.removal),
     },
   ];
   return (
@@ -205,45 +247,84 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
     >
       <DialogContent flush className="!max-h-[90dvh] sm:!max-h-[85vh]">
         <div className="shrink-0 px-5 pt-5 pb-3 pr-14">
-          <DialogTitle>Inventory review</DialogTitle>
+          <DialogTitle>{editing ? 'Describe changes' : 'Inventory review'}</DialogTitle>
           <DialogDescription className="truncate">{bin.name}</DialogDescription>
         </div>
         <div className="overflow-y-auto min-h-0 px-5 pb-4">
-          <div className="flex items-center gap-2 overflow-x-auto py-1">
+          {editing && (
+            <label className="block text-sm">
+              Type or use your keyboard’s microphone. You can also add photos.
+              <textarea
+                data-initial-focus
+                ref={field}
+                aria-label="Inventory changes"
+                rows={5}
+                maxLength={4000}
+                className="mt-3 mb-2 w-full resize-y rounded-[var(--radius-sm)] bg-[var(--bg-input)] p-3 text-base focus:ring-2 focus:ring-[var(--accent)]"
+                placeholder="I used up the plaster and added two rolls of tape."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+          )}
+          <div className="flex flex-wrap items-center gap-2 py-1">
             {photos.map((file) => (
               <Preview key={file.name + photos.indexOf(file)} file={file} />
             ))}
-            {photos.length < 5 && (review || failure) && (
+            {photos.length < 5 && (editing || review || failure) && (
               <Button
                 disabled={saving}
                 variant="outline"
                 className="shrink-0 gap-2"
-                onClick={() => setAdding(true)}
+                onClick={() => setCamera(true)}
               >
                 <Camera className="size-4" />
                 Add photo
               </Button>
             )}
           </div>
-          {!review && !failure && (
+          {!editing && (review || failure) && (
+            <Button
+              variant="outline"
+              className="mt-1 gap-2"
+              disabled={saving}
+              onClick={() => {
+                clear();
+                setMessage('');
+                setEditing(true);
+              }}
+            >
+              <TextCursorInput className="size-4" />
+              {description.trim() ? 'Edit description' : 'Describe changes'}
+            </Button>
+          )}
+          {!editing && description.trim() && (
+            <p className="mt-2 text-sm break-words whitespace-pre-wrap">{description}</p>
+          )}
+          {!editing && !review && !failure && (
             <output className="flex items-center gap-3 py-5">
               <Loader2 className="size-5 animate-spin" />
               Identifying contents and comparing items…
             </output>
           )}
-          {review && (
+          {!editing && review && (
             <>
-              <div className="mt-3 flex items-start gap-2.5 rounded-[var(--radius-sm)] p-3 bg-[var(--bg-input)] text-sm">
-                <ScanEye className="size-5 shrink-0 text-[var(--accent)]" />
-                <div>
-                  <strong>{partial ? 'Partial view' : 'Full view'}</strong>
-                  <p className="mt-1 text-[var(--text-secondary)]">
-                    {partial
-                      ? 'Unseen items get ½ point for this review. At 3 points they move to Possibly missing.'
-                      : 'Unseen items get 1 point for this review. At 3 points they move to Possibly missing.'}
-                  </p>
+              {photos.length > 0 && (
+                <div className="mt-3 flex items-start gap-2.5 rounded-[var(--radius-sm)] p-3 bg-[var(--bg-input)] text-sm">
+                  <ScanEye className="size-5 shrink-0 text-[var(--accent)]" />
+                  <div>
+                    <strong>{partial ? 'Partial view' : 'Full view'}</strong>
+                    <p className="mt-1 text-[var(--text-secondary)]">
+                      {partial
+                        ? 'Unseen items get ½ point for this review. At 3 points they move to Possibly missing.'
+                        : 'Unseen items get 1 point for this review. At 3 points they move to Possibly missing.'}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
+              {!photos.length && !review.choices.length && (
+                <p className="mt-3">No changes found. Edit your description to try again.</p>
+              )}
               {groups.map(({ title, icon: Icon, choices, options }) =>
                 choices?.length ? (
                   <section key={title} className="mt-5">
@@ -337,7 +418,7 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
               {!!review.checked.length && (
                 <p className="text-sm mt-4">Checked out · {review.checked.join(', ')}</p>
               )}
-              {!bin.items.length && !review.choices.length && (
+              {photos.length > 0 && !bin.items.length && !review.choices.length && (
                 <p className="mt-4">No items identified. Try another angle.</p>
               )}
             </>
@@ -349,7 +430,7 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
           )}
         </div>
         <div className="shrink-0 border-t border-[var(--border-flat)] px-5 pt-3 pb-[calc(16px+var(--safe-bottom))]">
-          {review && (
+          {!editing && review && (
             <div aria-live="polite" className="text-center text-sm mb-3">
               <strong>
                 {bin.items.length} {bin.items.length === 1 ? 'item' : 'items'} before →{' '}
@@ -366,8 +447,20 @@ function InventorySession({ bin, photoIds, checkouts, close }: Props & { close: 
             <Button variant="outline" disabled={saving} onClick={close}>
               Cancel
             </Button>
-            {review ? (
-              <Button className="flex-1" disabled={saving} onClick={apply}>
+            {editing ? (
+              <Button
+                className="flex-1"
+                disabled={!description.trim() && !photos.length}
+                onClick={() => analyze(photos)}
+              >
+                Review changes
+              </Button>
+            ) : review ? (
+              <Button
+                className="flex-1"
+                disabled={saving || (!photos.length && !selected.length)}
+                onClick={apply}
+              >
                 {saving ? 'Saving…' : 'Save inventory'}
               </Button>
             ) : (

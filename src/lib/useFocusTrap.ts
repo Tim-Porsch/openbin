@@ -14,7 +14,9 @@ export function useFocusTrap({ active, containerRef }: UseFocusTrapOptions) {
     const el = containerRef.current;
     const previouslyFocused = document.activeElement as HTMLElement | null;
 
-    const firstFocusable = el.querySelector<HTMLElement>(focusableSelector);
+    const firstFocusable =
+      el.querySelector<HTMLElement>('[data-initial-focus]') ??
+      el.querySelector<HTMLElement>(focusableSelector);
     firstFocusable?.focus();
 
     function trapFocus(e: KeyboardEvent) {

@@ -55,6 +55,7 @@ type Check = {
   missed: number;
 };
 type Undo = {
+  replacePhotos: boolean;
   protectedIds: string;
   checks: Check[];
   user: string;
@@ -160,13 +161,15 @@ router.post(
     const files = (req.files ?? []) as Express.Multer.File[];
     let input: z.infer<typeof patch> | undefined;
     if (!undo) {
-      if (!files.length) throw new ValidationError('Photos required');
       try {
         input = patch.parse(JSON.parse(req.body.patch));
       } catch {
         throw new ValidationError('Invalid inventory changes');
       }
     }
+    const replacePhotos = undo?.replacePhotos ?? files.length > 0;
+    if (input && !replacePhotos && (input.review || (!input.changes.length && !input.add.length)))
+      throw new ValidationError('Expected item changes without a photo review');
     const expected = undo?.expected ?? input!;
     if (input?.changes.some((c) => !input.items.some((i) => i.id === c.id)))
       throw new ValidationError('Unknown item');
@@ -231,10 +234,14 @@ router.post(
         }
         const protectedIds = JSON.stringify([cover.photo_id, background]);
         if (undo && protectedIds !== undo.protectedIds) conflict();
-        const managed = old.filter(
-          (p) =>
-            p.id !== cover.photo_id && p.id !== background && p.storage_path.startsWith(`${bin}/inventory-`),
-        );
+        const managed = !replacePhotos
+          ? []
+          : old.filter(
+              (p) =>
+                p.id !== cover.photo_id &&
+                p.id !== background &&
+                p.storage_path.startsWith(`${bin}/inventory-`),
+            );
         if (old.length - managed.length + photos.length > config.maxPhotosPerBin)
           throw new ValidationError('Photo limit reached. Make room in Files and retry.');
         const busy = (
@@ -278,7 +285,7 @@ router.post(
           );
         }
         // Update once per saved photo set, including when multiple angles show the same item.
-        if (undo || input?.review) {
+        if ((undo && replacePhotos) || input?.review) {
           const seenAt = new Date().toISOString();
           const review = input?.review;
           for (const row of await current(tx, bin)) {
@@ -360,6 +367,7 @@ router.post(
           items,
           checks,
           protectedIds,
+          replacePhotos,
           photos: managed,
           expected: { items: await current(tx, bin), photoIds },
         };

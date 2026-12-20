@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { visionWeight } from '../../lib/aiCreditWeights.js';
+import { AI_CREDIT_WEIGHTS, visionWeight } from '../../lib/aiCreditWeights.js';
 import { buildMockAnalysisResult, loadPhotosForAnalysis } from '../../lib/aiPhotoLoader.js';
 import { buildReanalysisPrompt, buildReanalysisUserContent } from '../../lib/aiProviders.js';
-import { extractPhotoIds, extractUploadedFiles, sanitizePreviousResult, validatePreviousResult } from '../../lib/aiRequestHelpers.js';
+import { countUploadedFiles, extractPhotoIds, extractUploadedFiles, sanitizePreviousResult, validatePreviousResult } from '../../lib/aiRequestHelpers.js';
 import { aiRouteHandler } from '../../lib/aiRouteHandler.js';
 import { defaultAnalysisSystem, defaultAnalysisUserContent, runAnalysisStream } from '../../lib/aiStreamHandler.js';
 import { config, isDemoUser } from '../../lib/config.js';
@@ -101,8 +101,12 @@ function previousItems(value: unknown, maxItems = 100) {
   return sanitizePreviousResult(validatePreviousResult(parsed), maxItems);
 }
 
-router.post('/inventory/stream', memoryPhotoUpload.fields(analyzeImageFields), ...aiRateLimiters, requirePlusOrAbove(), requireAiAccess(), checkAiCredits((req) => visionWeight(imageCountFromReq(req))), aiRouteHandler('inventory comparison', async (req, res) => {
-  const files = extractUploadedFiles(req);
+router.post('/inventory/stream', memoryPhotoUpload.fields(analyzeImageFields), ...aiRateLimiters, requirePlusOrAbove(), requireAiAccess(), checkAiCredits((req) => countUploadedFiles(req) ? visionWeight(countUploadedFiles(req)) : AI_CREDIT_WEIGHTS.quickText), aiRouteHandler('inventory comparison', async (req, res) => {
+  const raw = req.body?.description ?? '';
+  if (typeof raw !== 'string' || raw.length > 4000) throw new ValidationError('Invalid inventory description');
+  const description = raw.trim();
+  const files = countUploadedFiles(req) ? extractUploadedFiles(req) : [];
+  if (!files.length && !description) throw new ValidationError('Describe changes or add a photo');
   const previous = previousItems(req.body?.previousResult, 500);
   if (config.aiMock) {
     await sendMockJsonStream(res, { coverage:'partial', observations: [] });
@@ -115,7 +119,7 @@ router.post('/inventory/stream', memoryPhotoUpload.fields(analyzeImageFields), .
     maxTokens: 8192,
     buildSystem: () => visionPrompt,
     buildUserContent: ({ imageParts }) => [...imageParts,{type:'text',text:'Identify visible contents and assess coverage.'}],
-    respond: (response,model,options)=>compareInventory(response,model,options,previous.items,previous.name),
+    respond: (response,model,options)=>compareInventory(response,model,options,previous.items,previous.name,description),
   });
 }));
 

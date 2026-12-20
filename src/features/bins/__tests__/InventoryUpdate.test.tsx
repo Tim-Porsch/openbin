@@ -62,3 +62,68 @@ it('reviews only fresh photos and waits for explicit removal before saving', asy
     body: { undo: 'restore' },
   });
 });
+
+it('focuses dictation, reviews only stated changes and preserves the photo set', async () => {
+  vi.clearAllMocks();
+  const bin = {
+    id: 'a',
+    name: 'Tools',
+    location_id: 'loc',
+    items: [
+      { id: 'p', name: 'Plaster', quantity: null },
+      { id: 'k', name: 'Knife', quantity: 1 },
+    ],
+  } as Bin;
+  mocks.stream.mockResolvedValue({
+    observations: [
+      { index: 0, name: 'Plaster', status: 'removed', quantity: null, evidence: 'aufgebraucht' },
+      { index: 1, name: 'Knife', status: 'uncertain', quantity: null },
+      { index: -1, name: 'Tape', status: 'new', quantity: 2 },
+    ],
+  });
+  render(
+    <MemoryRouter>
+      <InventoryUpdate bin={bin} photoIds={['old']} />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByText('Describe changes'));
+  const field = await screen.findByRole('textbox');
+  expect(document.activeElement).toBe(field);
+  const description = 'Spachtelmasse aufgebraucht, zwei Rollen Klebeband dazu.';
+  fireEvent.change(field, { target: { value: description } });
+  fireEvent.click(screen.getByText('Review changes'));
+  await screen.findByText('Suggested removals (1)');
+  expect(screen.queryByText('Knife')).toBeNull();
+  expect(mocks.stream.mock.calls[0][0].get('description')).toBe(description);
+  expect(apiFetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Save inventory'));
+  await waitFor(() => expect(apiFetch).toHaveBeenCalled());
+  const form = vi.mocked(apiFetch).mock.calls[0][1]?.body as FormData;
+  const patch = JSON.parse(String(form.get('patch')));
+  expect(patch.review).toBeUndefined();
+  expect(patch.changes).toEqual([{ id: 'p', quantity: null }]);
+  expect(patch.add).toEqual([{ name: 'Tape', quantity: 2 }]);
+});
+
+it('combines a typed note and a photo, then allows a correction before saving', async () => {
+  vi.clearAllMocks();
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
+  mocks.stream.mockResolvedValue({ coverage: 'partial', observations: [] });
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  const description = 'Der Handschuh gehört nicht dazu.';
+  fireEvent.change(await screen.findByRole('textbox'), { target: { value: description } });
+  fireEvent.click(screen.getByText('Add photo'));
+  fireEvent.change(document.querySelector('input[type=file]')!, {
+    target: { files: [new File(['a'], 'one.jpg', { type: 'image/jpeg' })] },
+  });
+  fireEvent.click(await screen.findByText('Review changes'));
+  await screen.findByText('Partial view');
+  const body = mocks.stream.mock.calls[0][0];
+  expect(body.get('description')).toBe(description);
+  expect(body.has('photo')).toBe(true);
+  fireEvent.click(screen.getByText('Edit description'));
+  expect((await screen.findByRole('textbox') as HTMLTextAreaElement).value).toBe(description);
+  expect(screen.queryByText('Save inventory')).toBeNull();
+  expect(apiFetch).not.toHaveBeenCalled();
+});

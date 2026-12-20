@@ -4,11 +4,21 @@ type Observation = {
   index: number;
   name: string;
   evidence?: string;
-  status: 'probable' | 'possible' | 'visible' | 'new' | 'missing' | 'empty' | 'uncertain';
+  status:
+    | 'stated'
+    | 'removed'
+    | 'probable'
+    | 'possible'
+    | 'visible'
+    | 'new'
+    | 'missing'
+    | 'empty'
+    | 'uncertain';
   quantity: number | null;
 };
 export type Comparison = { coverage?: 'partial' | 'full'; observations: Observation[] };
 type Choice = {
+  removal?: boolean;
   likelihood?: 'probable' | 'possible';
   evidence?: string;
   id?: string;
@@ -20,7 +30,12 @@ type Choice = {
 const key = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 const count = (n: number | null) => (n !== null && Number.isInteger(n) && n > 0 && n <= 999999 ? n : null);
 
-export function inventoryDiff(items: BinItem[], result: Comparison, checkedOut: Set<string>) {
+export function inventoryDiff(
+  items: BinItem[],
+  result: Comparison,
+  checkedOut: Set<string>,
+  textOnly = false,
+) {
   const rows = result.observations;
   if (
     !Array.isArray(rows) ||
@@ -51,10 +66,20 @@ export function inventoryDiff(items: BinItem[], result: Comparison, checkedOut: 
   items.forEach((item, index) => {
     const matches = rows.filter((r) => r.index === index);
     const r = matches[0];
+    if (textOnly && !['stated', 'removed'].includes(r?.status)) return;
     if (checkedOut.has(item.id)) {
       checked.push(item.name);
     } else if (matches.length !== 1 || key(r.name) !== key(item.name)) {
       choices.push({ ...item, label: '', quantity: null, selected: false });
+    } else if (r.status === 'removed') {
+      choices.push({
+        ...item,
+        removal: true,
+        label: '',
+        evidence: r.evidence,
+        quantity: null,
+        selected: true,
+      });
     } else if (r.status === 'probable' || r.status === 'possible') {
       (r.status === 'probable' ? probable : possible).push(item.id);
       choices.push({
@@ -74,10 +99,14 @@ export function inventoryDiff(items: BinItem[], result: Comparison, checkedOut: 
         quantity: null,
         selected: false,
       });
-    } else if (r.status === 'visible') {
+    } else if (r.status === 'visible' || r.status === 'stated') {
       confirmed.push(item.id);
       const quantity = count(r.quantity);
-      if (quantity !== null && quantity !== item.quantity && !(quantity === 1 && item.quantity === null)) {
+      if (
+        quantity !== null &&
+        quantity !== item.quantity &&
+        !(r.status === 'visible' && quantity === 1 && item.quantity === null)
+      ) {
         choices.push({
           ...item,
           quantity,
