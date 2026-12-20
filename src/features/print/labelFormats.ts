@@ -5,6 +5,8 @@ import { MONO_CODE_WIDTH_EMS } from './pdfConstants';
 import type { LabelDirection } from './usePrintSettings';
 
 export interface LabelFormat {
+  startOffset?: number;
+  cutLines?: boolean;
   key: string;
   name: string;
   columns: number;
@@ -62,6 +64,7 @@ export function computeCellBleed(
   col: number,
   rowsPerPage: number,
 ): CellBleed {
+  if (format.key === 'paper') return ZERO_BLEED;
   const colGap = getColumnGap(format);
   const rowGap = getRowGap(format);
   return {
@@ -80,6 +83,7 @@ export function getOrientation(fmt: LabelFormat): 'landscape' | 'portrait' {
  *  When `labelDirection` is `'auto'` or `undefined`, delegates to page orientation.
  *  Otherwise uses the explicit override: `'vertical'` → true, `'horizontal'` → false. */
 export function isVerticalLayout(format: LabelFormat, labelDirection?: LabelDirection): boolean {
+  if (format.key === 'paper' && (!labelDirection || labelDirection === 'auto')) return parseFloat(format.cellWidth) <= 1.25 * parseFloat(format.cellHeight);
   if (!labelDirection || labelDirection === 'auto') return getOrientation(format) === 'portrait';
   return labelDirection === 'vertical';
 }

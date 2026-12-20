@@ -4,6 +4,7 @@ import type { Bin } from '@/types';
 import { LabelCell } from './LabelCell';
 import type { LabelFormat } from './labelFormats';
 import { buildColorMap, computeCellBleed, computeLabelsPerPage, computePageSize, computeRowsPerPage, DEFAULT_LABEL_FORMAT, getLabelFormat } from './labelFormats';
+import {sheetPages} from './paper';
 import type { LabelDirection, QrStyleOptions } from './usePrintSettings';
 import { isDefaultQrStyle } from './usePrintSettings';
 
@@ -41,7 +42,7 @@ export function LabelSheet({ bins, format, labelDirection, showColorSwatch, icon
     let cancelled = false;
     setLoading(true);
 
-    const binIds = bins.map((b) => b.id);
+    const binIds = [...new Set(bins.map((b) => b.id))];
     const colorMap = buildColorMap(bins, !!showColorSwatch);
 
     const generate = useStyled
@@ -75,10 +76,7 @@ export function LabelSheet({ bins, format, labelDirection, showColorSwatch, icon
 
   const perPage = computeLabelsPerPage(labelFormat);
   const rowsPerPage = computeRowsPerPage(labelFormat);
-  const pages: Bin[][] = [];
-  for (let i = 0; i < bins.length; i += perPage) {
-    pages.push(bins.slice(i, i + perPage));
-  }
+  const pages = sheetPages(bins, perPage, labelFormat.startOffset);
 
   const { width: pageWidth, height: pageHeight } = computePageSize(labelFormat);
 
@@ -101,7 +99,7 @@ export function LabelSheet({ bins, format, labelDirection, showColorSwatch, icon
           }}
         >
           <div
-            className="label-sheet"
+            className={`label-sheet${labelFormat.cutLines ? " with-cuts" : ""}${labelFormat.key==="paper" ? " standard-paper" : ""}`}
             style={{
               gridTemplateColumns: `repeat(${labelFormat.columns}, ${labelFormat.cellWidth})`,
               gridAutoRows: labelFormat.cellHeight,
@@ -110,12 +108,14 @@ export function LabelSheet({ bins, format, labelDirection, showColorSwatch, icon
             }}
           >
             {pageBins.map((bin, binIdx) => {
+              // biome-ignore lint/suspicious/noArrayIndexKey: empty slots are identified by their position
+              if (!bin) return <div key={`skip-${binIdx}`} aria-hidden="true" />;
               const row = Math.floor(binIdx / labelFormat.columns);
               const col = binIdx % labelFormat.columns;
               const bleed = computeCellBleed(labelFormat, row, col, rowsPerPage);
               return (
                 <LabelCell
-                  key={bin.id}
+                  key={`${bin.id}-${binIdx}`}
                   bin={bin}
                   qrDataUrl={qrMap.get(bin.id) ?? ''}
                   format={labelFormat}

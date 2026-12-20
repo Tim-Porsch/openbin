@@ -144,7 +144,7 @@ export function computeLabelLayout(input: LabelLayoutInput): LabelLayoutResult {
     }
 
     const optimalQrSizePt = Math.max(0, Math.min(heightQr, widthQr));
-    qrSizePt = Math.max(staticQrSizePt, optimalQrSizePt);
+    qrSizePt = format.key === 'paper' ? optimalQrSizePt : Math.max(staticQrSizePt, optimalQrSizePt);
   }
 
   // Scale name font proportionally to QR growth, capped at MAX_NAME_SCALE

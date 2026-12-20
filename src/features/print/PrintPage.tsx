@@ -146,6 +146,7 @@ export function PrintPage() {
 
           {printMode === 'labels' && (
             <LabelOptionsCard
+              filling={format.fill}
               labelOptions={labelOptions}
               onUpdateOption={handleUpdateLabelOption}
               copies={copies}

@@ -20,11 +20,12 @@ interface LabelOptionsCardProps {
   onUpdateOption: <K extends keyof LabelOptions>(key: K, value: LabelOptions[K]) => void;
   copies: number;
   onUpdateCopies: (copies: number) => void;
+  filling?:boolean;
   expanded: boolean;
   onExpandedChange: (v: boolean) => void;
 }
 
-export function LabelOptionsCard({ labelOptions, onUpdateOption, copies, onUpdateCopies, expanded, onExpandedChange }: LabelOptionsCardProps) {
+export function LabelOptionsCard({ filling, labelOptions, onUpdateOption, copies, onUpdateCopies, expanded, onExpandedChange }: LabelOptionsCardProps) {
   const t = useTerminology();
 
   return (
@@ -106,7 +107,7 @@ export function LabelOptionsCard({ labelOptions, onUpdateOption, copies, onUpdat
               ))}
             </div>
 
-            <CopiesStepper label="Copies per label" value={copies} onChange={onUpdateCopies} />
+            {filling ? <p className="text-sm">Fill sheet is on. Turn it off in Label Format to set copies.</p> : <CopiesStepper label="Copies per label" value={copies} onChange={onUpdateCopies} />}
           </div>
         )}
       </CardContent>

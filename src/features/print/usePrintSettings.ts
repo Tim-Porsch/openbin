@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 import type { LabelFormat } from './labelFormats';
+import {defaultGrid} from './paper';
 
 export type LabelDirection = 'auto' | 'horizontal' | 'vertical';
 
@@ -109,6 +110,10 @@ export interface CustomState {
 export type DisplayUnit = 'in' | 'mm';
 
 export interface PrintSettings {
+  paper?: import('./paper').PaperGrid;
+  cutLines?: boolean;
+  stickerCuts?: boolean;
+  stickerKey?:string;
   formatKey: string;
   customState: CustomState;
   labelOptions: LabelOptions;
@@ -136,7 +141,9 @@ export const DEFAULT_LABEL_OPTIONS: LabelOptions = {
 const DEFAULT_CUSTOM_STATE: CustomState = { customizing: false, overrides: {} };
 
 export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
-  formatKey: 'avery-5160',
+  formatKey: 'paper',
+  paper:defaultGrid,
+  displayUnit: 'mm',
   customState: DEFAULT_CUSTOM_STATE,
   labelOptions: DEFAULT_LABEL_OPTIONS,
   presets: [],
@@ -150,9 +157,12 @@ export async function savePrintSettings(settings: PrintSettings): Promise<void> 
 }
 
 export function mergeLoadedSettings(data: Partial<PrintSettings>): PrintSettings {
+  // Older accounts start on A4 while retaining the last sticker template.
+  const legacySheet = !data.paper && data.formatKey?.startsWith('avery-') && !data.customState?.customizing && (!data.printMode || data.printMode==='labels');
   return {
     ...DEFAULT_PRINT_SETTINGS,
     ...data,
+    ...(legacySheet?{formatKey:'paper',stickerKey:data.formatKey,orientation:undefined}:{}),
     itemListOptions: { ...DEFAULT_ITEM_LIST_OPTIONS, ...(data.itemListOptions ?? {}) },
     nameCardOptions: { ...DEFAULT_NAME_CARD_OPTIONS, ...(data.nameCardOptions ?? {}) },
   };
@@ -170,6 +180,7 @@ export function usePrintSettings() {
   const debouncedSave = useCallback((next: PrintSettings) => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = undefined;
       savePrintSettings(next).catch((err) => console.error('Failed to save print settings:', err));
     }, 500);
   }, []);
@@ -203,7 +214,11 @@ export function usePrintSettings() {
     return () => {
       cancelled = true;
       window.removeEventListener('print-settings-changed', onChanged);
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = undefined;
+        savePrintSettings(latestRef.current).catch(console.error);
+      }
     };
   }, []);
 
@@ -267,6 +282,7 @@ export function usePrintSettings() {
   return {
     settings,
     isLoading,
+    update,
     updateFormatKey,
     updateCustomState,
     updateLabelOptions,

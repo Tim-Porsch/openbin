@@ -131,7 +131,7 @@ export function LabelCell({ bin, qrDataUrl, format, labelDirection, showColorSwa
               className={cn('label-name font-semibold', layout.isPortrait && textAlign === 'center' && 'text-center')}
               style={{ fontSize: `${layout.nameFontSizePt.toFixed(1).replace(/\.0$/, '')}pt` }}
             >
-              <span className={cn('min-w-0', layout.useColoredCell ? 'line-clamp-2' : 'line-clamp-1')}>{bin.name}</span>
+              <span className={cn('min-w-0', layout.useColoredCell && format.key !== 'paper' ? 'line-clamp-2' : 'line-clamp-1')}>{bin.name}</span>
             </div>
           )}
         </div>

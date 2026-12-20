@@ -10,6 +10,7 @@ import { ItemSheet } from './ItemSheet';
 import { LabelSheet } from './LabelSheet';
 import { computeLabelsPerPage, computePageSize, DEFAULT_LABEL_FORMAT, getLabelFormat } from './labelFormats';
 import { NameSheet } from './NameSheet';
+import {pageRange} from './paper';
 import type { PrintMode } from './usePrintSettings';
 
 interface PreviewPanelProps {
@@ -40,7 +41,8 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
     ? 1
     : computeLabelsPerPage(effectiveFormat);
   const totalCount = printMode === 'items' ? selectedBins.length : expandedBinCount;
-  const pageCount = hasSelection ? Math.ceil(totalCount / perPage) : 0;
+  const offset = printMode === 'labels' ? effectiveFormat.startOffset ?? 0 : 0;
+  const pageCount = hasSelection ? Math.ceil((totalCount + offset) / perPage) : 0;
 
   const [currentPage, setCurrentPage] = useState(0);
   useEffect(() => { setCurrentPage(0); }, [pageCount]);
@@ -50,9 +52,8 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
 
   const previewBins = useMemo(() => {
     const source = printMode === 'items' ? selectedBins : expandedBins;
-    const start = safePage * perPage;
-    return source.slice(start, start + perPage);
-  }, [selectedBins, expandedBins, safePage, perPage, printMode]);
+    return source.slice(...pageRange(safePage,perPage,offset));
+  }, [selectedBins, expandedBins, safePage, perPage, printMode, offset]);
 
   const previewRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -156,7 +157,7 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
                 ) : printMode === 'names' ? (
                   <NameSheet {...nameSheetProps} bins={previewBins} />
                 ) : (
-                  <LabelSheet {...labelSheetProps} bins={previewBins} />
+                  <LabelSheet {...labelSheetProps} format={{...effectiveFormat,startOffset:safePage===0?offset:0}} bins={previewBins} />
                 )}
               </div>
             </div>

@@ -4,6 +4,7 @@ import type { LabelFormat } from './labelFormats';
 import { computeCellBleed, computeLabelsPerPage, computePageSize, computeRowsPerPage, getColumnGap, getRowGap } from './labelFormats';
 import type { LabelLayoutResult } from './labelLayout';
 import { computeLabelLayout } from './labelLayout';
+import {sheetPages} from './paper';
 import { setFillHex } from './pdfColor';
 import { parsePaddingPt, toInches } from './pdfUnits';
 import type { LabelOptions } from './usePrintSettings';
@@ -79,7 +80,7 @@ function drawQrBlock(
 
 export async function generateLabelPDF(params: GenerateLabelPDFParams): Promise<Blob> {
   const { bins, format, labelOptions, qrMap, iconMap, iconSize } = params;
-  const { default: jsPDF } = await import('jspdf');
+  const { jsPDF } = await import('jspdf');
 
   const perPage = computeLabelsPerPage(format);
   const { width: pageWidth, height: pageHeight } = computePageSize(format);
@@ -90,10 +91,7 @@ export async function generateLabelPDF(params: GenerateLabelPDFParams): Promise<
     format: [pageWidth, pageHeight],
   });
 
-  const pages: Bin[][] = [];
-  for (let i = 0; i < bins.length; i += perPage) {
-    pages.push(bins.slice(i, i + perPage));
-  }
+  const pages = sheetPages(bins, perPage, format.startOffset);
 
   const marginTop = parseFloat(format.pageMarginTop);
   const marginLeft = parseFloat(format.pageMarginLeft);
@@ -113,6 +111,7 @@ export async function generateLabelPDF(params: GenerateLabelPDFParams): Promise<
     const pageBins = pages[pageIdx];
     for (let binIdx = 0; binIdx < pageBins.length; binIdx++) {
       const bin = pageBins[binIdx];
+      if(!bin) continue;
       const col = binIdx % format.columns;
       const row = Math.floor(binIdx / format.columns);
 
@@ -163,6 +162,11 @@ export async function generateLabelPDF(params: GenerateLabelPDFParams): Promise<
         drawPortraitLabel(doc, p, layout);
       } else {
         drawLandscapeLabel(doc, p, layout);
+      }
+      if(format.cutLines){
+        doc.setDrawColor(152);
+        doc.setLineWidth(0.35/72);
+        doc.rect(cellX,cellY,cellW,cellH,'S');
       }
     }
   }

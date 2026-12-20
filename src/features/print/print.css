@@ -520,3 +520,24 @@
     break-inside: avoid;
   }
 }
+
+.with-cuts .label-cell-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0.35pt solid #989898;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.label-sheet .label-cell {
+  border: none;
+  border-radius: 0;
+}
+.standard-paper .label-name,
+.standard-paper .label-code {
+  line-height: 1;
+}
+.standard-paper .label-name {
+  max-width: 100%;
+}
