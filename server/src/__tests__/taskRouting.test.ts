@@ -50,6 +50,7 @@ vi.mock('../lib/aiSettings.js', () => ({
 import { query } from '../db.js';
 import { getEnvGroupOverride } from '../lib/config.js';
 import { decryptApiKey } from '../lib/crypto.js';
+import { deriveOpenCodeGoSessionId } from '../lib/opencodeGo.js';
 import { resolveTaskConfig, TASK_GROUP_MAP } from '../lib/taskRouting.js';
 
 // ---- Helpers ----
@@ -209,11 +210,41 @@ describe('resolveTaskConfig()', () => {
     });
   });
 
+  it('does not apply env group api key/endpoint to a user openai-compatible provider override', async () => {
+    // Env group has admin secrets but no provider, so it only cascades with the
+    // env-default provider (openai), never with a user DB override provider.
+    mockGetEnvGroupOverride.mockReturnValue({
+      provider: null,
+      apiKey: 'sk-admin-secret',
+      model: null,
+      endpointUrl: 'https://admin-secret.example/v1',
+    });
+
+    mockQuery.mockResolvedValueOnce({
+      rows: [{
+        provider: 'openai-compatible',
+        api_key: 'enc:sk-user-compatible',
+        model: 'llama3',
+        endpoint_url: 'https://user-compatible.example/v1',
+      }],
+      rowCount: 1,
+    });
+
+    const result = await resolveTaskConfig('user-1', 'quickText');
+
+    expect(result).toEqual({
+      provider: 'openai-compatible',
+      apiKey: 'sk-user-compatible',
+      model: 'llama3',
+      endpointUrl: 'https://user-compatible.example/v1',
+    });
+    expect(decryptApiKey).toHaveBeenCalledWith('enc:sk-user-compatible');
+  });
+
   it('falls back to DB user default when no env default exists', async () => {
     // Override getEnvAiConfig to return null (no env AI config)
     const configMod = await import('../lib/config.js');
-    const origGetEnvAiConfig = configMod.getEnvAiConfig;
-    vi.spyOn(configMod, 'getEnvAiConfig').mockReturnValue(null);
+    const spy = vi.spyOn(configMod, 'getEnvAiConfig').mockReturnValue(null);
 
     // No DB task override
     mockQuery.mockResolvedValueOnce(emptyResult());
@@ -246,13 +277,12 @@ describe('resolveTaskConfig()', () => {
     );
 
     // Restore
-    vi.mocked(configMod.getEnvAiConfig).mockImplementation(origGetEnvAiConfig);
+    spy.mockRestore();
   });
 
   it('throws NoAiSettingsError when no config is available', async () => {
     const configMod = await import('../lib/config.js');
-    const origGetEnvAiConfig = configMod.getEnvAiConfig;
-    vi.spyOn(configMod, 'getEnvAiConfig').mockReturnValue(null);
+    const spy = vi.spyOn(configMod, 'getEnvAiConfig').mockReturnValue(null);
 
     // No DB task override
     mockQuery.mockResolvedValueOnce(emptyResult());
@@ -263,6 +293,145 @@ describe('resolveTaskConfig()', () => {
       'AI not configured. Set up your AI provider first.',
     );
 
-    vi.mocked(configMod.getEnvAiConfig).mockImplementation(origGetEnvAiConfig);
+    spy.mockRestore();
+  });
+
+  it('resolves a cross-provider opencode-go task override from its saved provider row', async () => {
+    // Task override selects opencode-go but only stores provider/model (no key).
+    mockQuery.mockResolvedValueOnce({
+      rows: [{
+        provider: 'opencode-go',
+        api_key: null,
+        model: 'deepseek-v4.1-flash',
+        endpoint_url: 'https://leaked.example/v1',
+      }],
+      rowCount: 1,
+    });
+    // Saved opencode-go settings row supplies the key/model.
+    mockQuery.mockResolvedValueOnce({
+      rows: [{
+        api_key: 'enc:oc_sk_saved',
+        model: 'deepseek-v4.1-flash',
+        endpoint_url: 'https://leaked.example/v1',
+      }],
+      rowCount: 1,
+    });
+
+    const result = await resolveTaskConfig(
+      'user-1',
+      'quickText',
+      { provider: 'openai', apiKey: 'sk-main', model: 'gpt-4o', endpointUrl: 'https://api.openai.com/v1' },
+      'conversation-session-1',
+    );
+
+    expect(result).toEqual({
+      provider: 'opencode-go',
+      apiKey: 'oc_sk_saved',
+      model: 'deepseek-v4.1-flash',
+      endpointUrl: null,
+      sessionId: 'conversation-session-1',
+    });
+    expect(decryptApiKey).toHaveBeenCalledWith('enc:oc_sk_saved');
+    expect(mockQuery).toHaveBeenCalledTimes(2);
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining('user_ai_settings'),
+      ['user-1', 'opencode-go'],
+    );
+  });
+
+  it('uses the per-user session id fallback for opencode-go when no client session is provided', async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{
+        provider: 'opencode-go',
+        api_key: null,
+        model: 'deepseek-v4.1-flash',
+        endpoint_url: null,
+      }],
+      rowCount: 1,
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{
+        api_key: 'enc:oc_sk_saved',
+        model: 'deepseek-v4.1-flash',
+        endpoint_url: null,
+      }],
+      rowCount: 1,
+    });
+
+    const result = await resolveTaskConfig(
+      'user-1',
+      'quickText',
+      { provider: 'openai', apiKey: 'sk-main', model: 'gpt-4o', endpointUrl: null },
+      'bad id',
+    );
+
+    expect(result.sessionId).toBe(deriveOpenCodeGoSessionId('user-1'));
+  });
+
+  it('does not leak an openai-compatible endpoint when a task override routes to opencode-go', async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{
+        provider: 'opencode-go',
+        api_key: null,
+        model: 'deepseek-v4.1-flash',
+        endpoint_url: null,
+      }],
+      rowCount: 1,
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{
+        api_key: 'enc:oc_sk_saved',
+        model: 'deepseek-v4.1-flash',
+        endpoint_url: 'https://leaked.example/v1',
+      }],
+      rowCount: 1,
+    });
+
+    const result = await resolveTaskConfig(
+      'user-1',
+      'quickText',
+      {
+        provider: 'openai-compatible',
+        apiKey: 'sk-compatible',
+        model: 'llama3',
+        endpointUrl: 'https://custom-endpoint.example/v1',
+      },
+    );
+
+    expect(result).toEqual({
+      provider: 'opencode-go',
+      apiKey: 'oc_sk_saved',
+      model: 'deepseek-v4.1-flash',
+      endpointUrl: null,
+      sessionId: deriveOpenCodeGoSessionId('user-1'),
+    });
+  });
+
+  it('throws NoAiSettingsError when the resolved provider row does not exist', async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{
+        provider: 'anthropic',
+        api_key: null,
+        model: 'claude-3-opus',
+        endpoint_url: null,
+      }],
+      rowCount: 1,
+    });
+    mockQuery.mockResolvedValueOnce(emptyResult());
+
+    await expect(
+      resolveTaskConfig(
+        'user-1',
+        'quickText',
+        { provider: 'openai', apiKey: 'sk-main', model: 'gpt-4o', endpointUrl: null },
+      ),
+    ).rejects.toThrow('AI not configured. Set up your AI provider first.');
+    expect(mockQuery).toHaveBeenCalledTimes(2);
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining('user_ai_settings'),
+      ['user-1', 'anthropic'],
+    );
   });
 });

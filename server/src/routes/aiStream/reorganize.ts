@@ -31,7 +31,7 @@ router.post('/reorganize/stream', ...aiRateLimiters, requirePlusOrAbove(), requi
   }
   await assertReorganizeBinLimit(req.user!.id, inputBins.length, res.locals.planInfo);
 
-  const { settings, model } = await resolveUserModel(req.user!.id, 'reorganization', isDemoUser(req));
+  const { settings, model } = await resolveUserModel(req.user!.id, 'reorganization', isDemoUser(req), req.body?.aiSessionId);
   const { system, userContent } = buildReorganizePrompt({
     inputBins, maxBins, areaName, userNotes, strictness, granularity, ambiguousPolicy,
     duplicates, outliers, minItemsPerBin, maxItemsPerBin,
@@ -129,7 +129,7 @@ router.post('/reorganize-tags/stream', ...aiRateLimiters, requirePlusOrAbove(), 
 
   const inputBinIds = new Set(bins.map((b) => b.id));
 
-  const { settings, model } = await resolveUserModel(req.user!.id, 'tagSuggestion', isDemoUser(req));
+  const { settings, model } = await resolveUserModel(req.user!.id, 'tagSuggestion', isDemoUser(req), req.body?.aiSessionId);
   const { system, userContent } = buildTagSuggestionPrompt({
     inputBins: bins,
     availableTags,

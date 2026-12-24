@@ -260,7 +260,23 @@ export interface ExportDataV2 {
 
 export type ExportData = ExportDataV2;
 
-export type AiProvider = 'openai' | 'anthropic' | 'gemini' | 'openai-compatible';
+export type AiProvider = 'openai' | 'anthropic' | 'gemini' | 'openai-compatible' | 'opencode-go';
+
+export interface OpenCodeGoModel {
+  id: string;
+  name: string;
+  description: string | null;
+  vision: boolean;
+  tools: boolean;
+  structuredOutput: boolean;
+  contextLimit: number | null;
+  outputLimit: number | null;
+  inputPrice: number | null;
+  outputPrice: number | null;
+  free: boolean;
+  temperature: boolean | null;
+  topP: boolean | null;
+}
 
 export type AiTaskGroup = 'vision' | 'quickText' | 'deepText';
 

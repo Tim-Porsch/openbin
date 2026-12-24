@@ -1,3 +1,4 @@
+import { settingsSupportsTranscription } from '@/features/ai/aiConstants';
 import { isRecordingSupported } from '@/lib/audioRecorder';
 import { useDictation } from '@/lib/useDictation';
 import type { AiSettings, BinItem } from '@/types';
@@ -15,9 +16,9 @@ interface UseItemEntryOptions {
 
 /**
  * Composes `useQuickAdd` + `useDictation` and derives `canTranscribe` — the
- * trio every bin item-entry surface needs together. Anthropic doesn't support
- * audio transcription, so dictation is gated on a non-Anthropic provider with
- * a working MediaRecorder.
+ * trio every bin item-entry surface needs together. Anthropic and OpenCode Go
+ * don't support audio transcription, so dictation is gated on a supported
+ * provider with a working MediaRecorder.
  */
 export function useItemEntry({
   binName,
@@ -45,7 +46,9 @@ export function useItemEntry({
   });
 
   const canTranscribe =
-    aiReady && !!aiSettings?.provider && aiSettings.provider !== 'anthropic' && isRecordingSupported();
+    aiReady &&
+    settingsSupportsTranscription(aiSettings) &&
+    isRecordingSupported();
 
   return { quickAdd, dictation, canTranscribe };
 }

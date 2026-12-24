@@ -13,11 +13,14 @@ import { usePlan } from '@/lib/usePlan';
 import { cn, getErrorMessage } from '@/lib/utils';
 import type { AiTaskGroup } from '@/types';
 import { AI_PROVIDERS, KEY_PLACEHOLDERS, MODEL_HINTS, TASK_GROUP_META } from './aiConstants';
+import { OpenCodeGoKeyHint, OpenCodeGoModelInfo, OpenCodeGoModelPicker } from './OpenCodeGoModelPicker';
+import { findOpenCodeGoModel } from './openCodeGoModels';
 import { PROMPT_HELP_TEXT, type PromptTab } from './promptHelpText';
 import { TaskRoutingSection } from './TaskRoutingSection';
 import { useAiProviderSetup } from './useAiProviderSetup';
-import { deleteAiSettings, deleteTaskOverride, saveAiSettings, saveTaskOverride, testAiConnection, useAiSettings } from './useAiSettings';
+import { deleteAiSettings, deleteTaskOverride, mergeSavedAiSettings, saveAiSettings, saveTaskOverride, testAiConnection, useAiSettings } from './useAiSettings';
 import { useDefaultPrompts } from './useDefaultPrompts';
+import { useOpenCodeGoModels } from './useOpenCodeGoModels';
 
 const PROMPT_TAB_META = [
   { key: 'analysis', label: 'Photo Analysis', shortLabel: 'Photos' },
@@ -76,6 +79,8 @@ export function AiSettingsSection({ aiEnabled, onToggle }: AiSettingsSectionProp
 
   const setup = useAiProviderSetup({ providerConfigs: settings?.providerConfigs });
   const { setProvider, setApiKey, setModel, setEndpointUrl } = setup;
+  const openCodeGoModels = useOpenCodeGoModels(setup.provider === 'opencode-go');
+  const selectedOpenCodeGoModel = findOpenCodeGoModel(openCodeGoModels.models, setup.model);
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [activePromptTab, setActivePromptTab] = useState<PromptTab>('analysis');
@@ -93,7 +98,7 @@ export function AiSettingsSection({ aiEnabled, onToggle }: AiSettingsSectionProp
       setProvider(settings.provider);
       setApiKey(settings.apiKey);
       setModel(settings.model);
-      setEndpointUrl(settings.endpointUrl || '');
+      setEndpointUrl(settings.provider === 'openai-compatible' ? settings.endpointUrl || '' : '');
       setForm({
         customPrompt: settings.customPrompt || '',
         commandPrompt: settings.commandPrompt || '',
@@ -106,13 +111,13 @@ export function AiSettingsSection({ aiEnabled, onToggle }: AiSettingsSectionProp
         topP: numberToString(settings.topP),
         requestTimeout: numberToString(settings.requestTimeout),
       });
-      setTaskOverrides(settings.taskOverrides
-        ? Object.fromEntries(
-            Object.entries(settings.taskOverrides)
-              .filter(([, v]) => v)
-              .map(([k, v]) => [k, { provider: v?.provider, model: v?.model, endpointUrl: v?.endpointUrl }])
-          )
-        : {});
+      if (settings.taskOverrides !== undefined) {
+        setTaskOverrides(Object.fromEntries(
+          Object.entries(settings.taskOverrides)
+            .filter(([, v]) => v)
+            .map(([k, v]) => [k, { provider: v?.provider, model: v?.model, endpointUrl: v?.endpointUrl }])
+        ));
+      }
     }
   }, [settings, setProvider, setApiKey, setModel, setEndpointUrl]);
 
@@ -124,7 +129,7 @@ export function AiSettingsSection({ aiEnabled, onToggle }: AiSettingsSectionProp
         provider: setup.provider,
         apiKey: setup.apiKey,
         model: setup.model,
-        endpointUrl: setup.endpointUrl || undefined,
+        endpointUrl: setup.provider === 'openai-compatible' ? setup.endpointUrl || undefined : undefined,
       });
       setup.setTestResult('success');
     } catch (err) {
@@ -140,7 +145,7 @@ export function AiSettingsSection({ aiEnabled, onToggle }: AiSettingsSectionProp
         provider: setup.provider,
         apiKey: setup.apiKey,
         model: setup.model,
-        endpointUrl: setup.endpointUrl || undefined,
+        endpointUrl: setup.provider === 'openai-compatible' ? setup.endpointUrl || undefined : undefined,
         customPrompt: form.customPrompt.trim() || null,
         commandPrompt: form.commandPrompt.trim() || null,
         queryPrompt: form.queryPrompt.trim() || null,
@@ -166,7 +171,7 @@ export function AiSettingsSection({ aiEnabled, onToggle }: AiSettingsSectionProp
         .filter(Boolean);
       if (overrideOps.length > 0) await Promise.all(overrideOps);
 
-      setSettings(saved);
+      setSettings(mergeSavedAiSettings(settings, saved));
       showToast({ message: 'AI settings saved', variant: 'success' });
     } catch (err) {
       showToast({ message: getErrorMessage(err, 'Failed to save'), variant: 'error' });
@@ -257,17 +262,35 @@ export function AiSettingsSection({ aiEnabled, onToggle }: AiSettingsSectionProp
                       {setup.showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  {setup.provider === 'opencode-go' && <OpenCodeGoKeyHint />}
                 </div>
 
                 {/* Model */}
                 <div className="space-y-1.5">
                   <label htmlFor="ai-model" className="text-[13px] text-[var(--text-secondary)]">Model</label>
-                  <Input
-                    id="ai-model"
-                    value={setup.model}
-                    onChange={(e) => { setup.setModel(e.target.value); setup.setTestResult(null); setTouched(true); }}
-                    placeholder={MODEL_HINTS[setup.provider]}
-                  />
+                  {setup.provider === 'opencode-go' ? (
+                    <>
+                      <OpenCodeGoModelPicker
+                        id="ai-model"
+                        ariaLabel="Model"
+                        value={setup.model}
+                        onChange={(modelId) => { setup.setModel(modelId); setup.setTestResult(null); setTouched(true); }}
+                        models={openCodeGoModels.models}
+                        isLoading={openCodeGoModels.isLoading}
+                        error={openCodeGoModels.error}
+                        onRetry={openCodeGoModels.retry}
+                        placeholder="Select a model"
+                      />
+                      <OpenCodeGoModelInfo model={selectedOpenCodeGoModel} />
+                    </>
+                  ) : (
+                    <Input
+                      id="ai-model"
+                      value={setup.model}
+                      onChange={(e) => { setup.setModel(e.target.value); setup.setTestResult(null); setTouched(true); }}
+                      placeholder={MODEL_HINTS[setup.provider]}
+                    />
+                  )}
                 </div>
 
                 {/* Endpoint URL — only for openai-compatible */}

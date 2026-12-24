@@ -29,7 +29,14 @@ vi.mock('@/lib/usePlan', () => ({
 
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { deleteAiSettings, saveAiSettings, testAiConnection, useAiSettings } from '../useAiSettings';
+import type { AiSettings } from '@/types';
+import {
+  deleteAiSettings,
+  mergeSavedAiSettings,
+  saveAiSettings,
+  testAiConnection,
+  useAiSettings,
+} from '../useAiSettings';
 
 const mockApiFetch = vi.mocked(apiFetch);
 const mockUseAuth = vi.mocked(useAuth);
@@ -128,5 +135,80 @@ describe('testAiConnection', () => {
       method: 'POST',
       body: opts,
     });
+  });
+});
+
+describe('mergeSavedAiSettings', () => {
+  const previous: AiSettings = {
+    id: 'ai-1',
+    provider: 'openai',
+    apiKey: 'sk-test',
+    model: 'gpt-4',
+    endpointUrl: null,
+    customPrompt: null,
+    commandPrompt: null,
+    queryPrompt: null,
+    structurePrompt: null,
+    reorganizationPrompt: null,
+    tagSuggestionPrompt: null,
+    temperature: null,
+    maxTokens: null,
+    topP: null,
+    requestTimeout: null,
+    providerConfigs: {
+      openai: { apiKey: 'sk-test', model: 'gpt-4', endpointUrl: null },
+    },
+    taskOverrides: {
+      quickText: { provider: 'opencode-go', model: null, endpointUrl: null, source: 'user' },
+    },
+    taskOverridesEnvLocked: ['vision'],
+  };
+
+  const savedWithoutRouting: AiSettings = {
+    id: 'ai-1',
+    provider: 'openai',
+    apiKey: 'sk-test',
+    model: 'gpt-5-mini',
+    endpointUrl: null,
+    customPrompt: null,
+    commandPrompt: null,
+    queryPrompt: null,
+    structurePrompt: null,
+    reorganizationPrompt: null,
+    tagSuggestionPrompt: null,
+    temperature: null,
+    maxTokens: null,
+    topP: null,
+    requestTimeout: null,
+    providerConfigs: {
+      openai: { apiKey: 'sk-test', model: 'gpt-5-mini', endpointUrl: null },
+    },
+  };
+
+  it('preserves task overrides and env locks when a save response omits them', () => {
+    const merged = mergeSavedAiSettings(previous, savedWithoutRouting);
+
+    expect(merged.model).toBe('gpt-5-mini');
+    expect(merged.taskOverrides).toEqual(previous.taskOverrides);
+    expect(merged.taskOverridesEnvLocked).toEqual(['vision']);
+  });
+
+  it('uses task routing from the save response when present', () => {
+    const saved: AiSettings = {
+      ...savedWithoutRouting,
+      taskOverrides: {},
+      taskOverridesEnvLocked: [],
+    };
+
+    const merged = mergeSavedAiSettings(previous, saved);
+
+    expect(merged.taskOverrides).toEqual({});
+    expect(merged.taskOverridesEnvLocked).toEqual([]);
+  });
+
+  it('handles a previous null settings value', () => {
+    const merged = mergeSavedAiSettings(null, savedWithoutRouting);
+
+    expect(merged).toEqual(savedWithoutRouting);
   });
 });

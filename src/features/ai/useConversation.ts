@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { useBinList } from '@/features/bins/useBins';
-import type { Turn } from './conversationTurns';
+import { createConversationSessionId, type Turn } from './conversationTurns';
 import { useAskFlow } from './useAskFlow';
 import { useCommandExecution } from './useCommandExecution';
 import { useScopeInfo } from './useScopeInfo';
@@ -46,6 +46,7 @@ export function useConversation({
   const [turns, setTurns] = useState<Turn[]>([]);
   const turnsRef = useRef<Turn[]>([]);
   turnsRef.current = turns;
+  const sessionIdRef = useRef(createConversationSessionId());
 
   const { scopeInfo, effectiveBinIds, resetScope } = useScopeInfo(initialSelectedBinIds);
 
@@ -56,6 +57,7 @@ export function useConversation({
     effectiveBinIds,
     locationId,
     showToast,
+    sessionIdRef,
   });
 
   const exec = useCommandExecution({ turnsRef, setTurns, locationId, showToast });
@@ -64,6 +66,7 @@ export function useConversation({
     askFlow.clear();
     setTurns([]);
     resetScope();
+    sessionIdRef.current = createConversationSessionId();
   }, [askFlow.clear, resetScope]);
 
   return {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { settingsSupportsTranscription } from '@/features/ai/aiConstants';
 import { isRecordingSupported } from '@/lib/audioRecorder';
 import { useAuth } from '@/lib/auth';
 import { useTerminology } from '@/lib/terminology';
@@ -65,7 +66,7 @@ export function ConversationUI({
     initialSelectedBinIds,
   });
 
-  const canTranscribe = !!settings && settings.provider !== 'anthropic' && isRecordingSupported();
+  const canTranscribe = settingsSupportsTranscription(settings) && isRecordingSupported();
   const isAiReady = settings !== null;
 
   const transcription = useTranscription({

@@ -7,6 +7,7 @@ import { resolvePrompt } from './aiSanitize.js';
 import { StructureTextSchema } from './aiSchemas.js';
 import { resolvePinnedFetch } from './aiSsrf.js';
 import { DEFAULT_STRUCTURE_PROMPT } from './defaultPrompts.js';
+import { waitForOpenCodeGoCatalog } from './opencodeGo.js';
 import { createSdkModel } from './sdkProviderFactory.js';
 
 export interface StructureTextRequest {
@@ -62,8 +63,14 @@ export async function structureText(
   overrides?: StructureTextOverrides,
   isDemoUser?: boolean
 ): Promise<StructureTextResult> {
-  const pinnedFetch = await resolvePinnedFetch(config.endpointUrl);
-  const model = createSdkModel(config, pinnedFetch);
+  if (config.provider === 'opencode-go') {
+    await waitForOpenCodeGoCatalog();
+  }
+  const pinnedFetch =
+    config.provider === 'opencode-go' ? undefined : await resolvePinnedFetch(config.endpointUrl);
+  const effectiveConfig =
+    config.provider === 'opencode-go' ? { ...config, endpointUrl: null } : config;
+  const model = createSdkModel(effectiveConfig, pinnedFetch);
 
   try {
     const result = await generateObject({

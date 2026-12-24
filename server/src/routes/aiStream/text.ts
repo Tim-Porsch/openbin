@@ -40,7 +40,7 @@ async function streamPlannedQuery(
 ): Promise<void> {
   const { question, locationId, scopedBinIds, scopeNote = '', priorMessages } = args;
   const [{ settings, model }, schemaCtx] = await Promise.all([
-    resolveUserModel(req.user!.id, 'query', isDemoUser(req)),
+    resolveUserModel(req.user!.id, 'query', isDemoUser(req), req.body?.aiSessionId),
     buildPlannerSchemaContext(locationId, req.user!.id),
   ]);
 
@@ -78,7 +78,7 @@ router.post('/query/stream', ...aiRateLimiters, requireAiAccess(), checkAiCredit
   }
 
   const [{ settings, model }, context] = await Promise.all([
-    resolveUserModel(req.user!.id, 'query', isDemoUser(req)),
+    resolveUserModel(req.user!.id, 'query', isDemoUser(req), req.body?.aiSessionId),
     buildInventoryContext(locationId, req.user!.id, undefined, question),
   ]);
 
@@ -98,7 +98,7 @@ router.post('/command/stream', ...aiRateLimiters, requireAiAccess(), checkAiCred
   const { locationId } = req.body;
   const priorMessages = parseHistoryFromBody(req.body);
   const [{ settings, model }, context] = await Promise.all([
-    resolveUserModel(req.user!.id, 'command', isDemoUser(req)),
+    resolveUserModel(req.user!.id, 'command', isDemoUser(req), req.body?.aiSessionId),
     buildCommandContext(locationId, req.user!.id, undefined, text),
   ]);
   const request: CommandRequest = { text, context };
@@ -154,7 +154,7 @@ router.post('/ask/stream', ...aiRateLimiters, requireAiAccess(), checkAiCredits(
     }
 
     const [{ settings, model }, queryContext] = await Promise.all([
-      resolveUserModel(req.user!.id, 'query', isDemoUser(req)),
+      resolveUserModel(req.user!.id, 'query', isDemoUser(req), req.body?.aiSessionId),
       buildInventoryContext(locationId, req.user!.id, binIds, text),
     ]);
     assertBinsFound(binIds, queryContext.bins);
@@ -169,7 +169,7 @@ router.post('/ask/stream', ...aiRateLimiters, requireAiAccess(), checkAiCredits(
     });
   } else {
     const [{ settings, model }, context] = await Promise.all([
-      resolveUserModel(req.user!.id, 'command', isDemoUser(req)),
+      resolveUserModel(req.user!.id, 'command', isDemoUser(req), req.body?.aiSessionId),
       buildCommandContext(locationId, req.user!.id, binIds, text),
     ]);
     assertBinsFound(binIds, context.bins);
@@ -192,7 +192,7 @@ router.post('/ask/stream', ...aiRateLimiters, requireAiAccess(), checkAiCredits(
 router.post('/structure-text/stream', ...aiRateLimiters, requireAiAccess(), checkAiCredits(), aiRouteHandler('stream structure-text', async (req, res) => {
   const text = validateTextInput(req.body.text, 'text');
   const { context } = req.body;
-  const { settings, model } = await resolveUserModel(req.user!.id, 'structure', isDemoUser(req));
+  const { settings, model } = await resolveUserModel(req.user!.id, 'structure', isDemoUser(req), req.body?.aiSessionId);
 
   await pipeAiStreamToResponse(res, model, {
     system: buildStructurePrompt({ text, mode: 'items', context }, settings.structure_prompt ?? undefined, isDemoUser(req)),
@@ -219,7 +219,7 @@ router.post('/correct/stream', ...aiRateLimiters, requireAiAccess(), checkAiCred
   if (!await verifyOptionalLocationMembership(locationId, req.user!.id)) {
     throw new ForbiddenError('Not a member of this location');
   }
-  const { settings, model } = await resolveUserModel(req.user!.id, 'analysis', isDemoUser(req));
+  const { settings, model } = await resolveUserModel(req.user!.id, 'analysis', isDemoUser(req), req.body?.aiSessionId);
 
   const sanitizedCorrection = sanitizeForPrompt(correctionText);
   const userMessage = `<previous_result>\n${JSON.stringify(safePrevious, null, 2)}\n</previous_result>\n\n<correction_feedback>\n${sanitizedCorrection}\n</correction_feedback>`;

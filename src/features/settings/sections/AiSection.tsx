@@ -8,18 +8,22 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { AI_PROVIDERS, KEY_PLACEHOLDERS, MODEL_HINTS, TASK_GROUP_META } from '@/features/ai/aiConstants';
+import { OpenCodeGoKeyHint, OpenCodeGoModelInfo, OpenCodeGoModelPicker } from '@/features/ai/OpenCodeGoModelPicker';
+import { findOpenCodeGoModel } from '@/features/ai/openCodeGoModels';
 import { PROMPT_HELP_TEXT, type PromptTab } from '@/features/ai/promptHelpText';
 import { TaskRoutingSection } from '@/features/ai/TaskRoutingSection';
 import { useAiProviderSetup } from '@/features/ai/useAiProviderSetup';
 import {
   deleteAiSettings,
   deleteTaskOverride,
+  mergeSavedAiSettings,
   saveAiSettings,
   saveTaskOverride,
   testAiConnection,
   useAiSettings,
 } from '@/features/ai/useAiSettings';
 import { useDefaultPrompts } from '@/features/ai/useDefaultPrompts';
+import { useOpenCodeGoModels } from '@/features/ai/useOpenCodeGoModels';
 import { useAiEnabled } from '@/lib/aiToggle';
 import { useAuth } from '@/lib/auth';
 import { usePlan } from '@/lib/usePlan';
@@ -108,6 +112,8 @@ export function AiSection() {
 
   const setup = useAiProviderSetup({ providerConfigs: settings?.providerConfigs });
   const { setProvider, setApiKey, setModel, setEndpointUrl } = setup;
+  const openCodeGoModels = useOpenCodeGoModels(setup.provider === 'opencode-go');
+  const selectedOpenCodeGoModel = findOpenCodeGoModel(openCodeGoModels.models, setup.model);
 
   const [customPrompt, setCustomPrompt] = useState('');
   const [commandPrompt, setCommandPrompt] = useState('');
@@ -130,20 +136,20 @@ export function AiSection() {
       setProvider(settings.provider);
       setApiKey(settings.apiKey);
       setModel(settings.model);
-      setEndpointUrl(settings.endpointUrl || '');
+      setEndpointUrl(settings.provider === 'openai-compatible' ? settings.endpointUrl || '' : '');
       setCustomPrompt(settings.customPrompt || '');
       setCommandPrompt(settings.commandPrompt || '');
       setQueryPrompt(settings.queryPrompt || '');
       setStructurePrompt(settings.structurePrompt || '');
       setReorganizationPrompt(settings.reorganizationPrompt || '');
       setTagSuggestionPrompt(settings.tagSuggestionPrompt || '');
-      setTaskOverrides(settings.taskOverrides
-        ? Object.fromEntries(
-            Object.entries(settings.taskOverrides)
-              .filter(([, v]) => v)
-              .map(([k, v]) => [k, { provider: v?.provider, model: v?.model, endpointUrl: v?.endpointUrl }])
-          )
-        : {});
+      if (settings.taskOverrides !== undefined) {
+        setTaskOverrides(Object.fromEntries(
+          Object.entries(settings.taskOverrides)
+            .filter(([, v]) => v)
+            .map(([k, v]) => [k, { provider: v?.provider, model: v?.model, endpointUrl: v?.endpointUrl }])
+        ));
+      }
       setTemperature(settings.temperature != null ? String(settings.temperature) : '');
       setMaxTokens(settings.maxTokens != null ? String(settings.maxTokens) : '');
       setTopP(settings.topP != null ? String(settings.topP) : '');
@@ -159,7 +165,7 @@ export function AiSection() {
         provider: setup.provider,
         apiKey: setup.apiKey,
         model: setup.model,
-        endpointUrl: setup.endpointUrl || undefined,
+        endpointUrl: setup.provider === 'openai-compatible' ? setup.endpointUrl || undefined : undefined,
       });
       setup.setTestResult('success');
     } catch (err) {
@@ -175,7 +181,7 @@ export function AiSection() {
         provider: setup.provider,
         apiKey: setup.apiKey,
         model: setup.model,
-        endpointUrl: setup.endpointUrl || undefined,
+        endpointUrl: setup.provider === 'openai-compatible' ? setup.endpointUrl || undefined : undefined,
         customPrompt: customPrompt.trim() || null,
         commandPrompt: commandPrompt.trim() || null,
         queryPrompt: queryPrompt.trim() || null,
@@ -201,7 +207,7 @@ export function AiSection() {
         .filter(Boolean);
       if (overrideOps.length > 0) await Promise.all(overrideOps);
 
-      setSettings(saved);
+      setSettings(mergeSavedAiSettings(settings, saved));
       showToast({ message: 'AI settings saved', variant: 'success' });
     } catch (err) {
       showToast({ message: getErrorMessage(err, 'Failed to save'), variant: 'error' });
@@ -314,43 +320,69 @@ export function AiSection() {
                         onChange={setup.handleProviderChange}
                       />
 
-                      <FormField
-                        label="API Key"
-                        htmlFor="ai-api-key"
-                        hint="Stored encrypted. Never sent to OpenBin."
-                      >
-                        <div className="relative">
-                          <Input
-                            id="ai-api-key"
-                            type={setup.showKey ? 'text' : 'password'}
-                            value={setup.apiKey}
-                            onChange={(e) => { setup.setApiKey(e.target.value); setup.setTestResult(null); setTouched(true); }}
-                            placeholder={KEY_PLACEHOLDERS[setup.provider]}
-                            className="pr-10"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setup.setShowKey(!setup.showKey)}
-                            aria-label={setup.showKey ? 'Hide API key' : 'Show API key'}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors"
-                          >
-                            {setup.showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </FormField>
+                      <div className="space-y-1.5">
+                        <FormField
+                          label="API Key"
+                          htmlFor="ai-api-key"
+                          hint="Stored encrypted. Never sent to OpenBin."
+                        >
+                          <div className="relative">
+                            <Input
+                              id="ai-api-key"
+                              type={setup.showKey ? 'text' : 'password'}
+                              value={setup.apiKey}
+                              onChange={(e) => { setup.setApiKey(e.target.value); setup.setTestResult(null); setTouched(true); }}
+                              placeholder={KEY_PLACEHOLDERS[setup.provider]}
+                              className="pr-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setup.setShowKey(!setup.showKey)}
+                              aria-label={setup.showKey ? 'Hide API key' : 'Show API key'}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors"
+                            >
+                              {setup.showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        </FormField>
+                        {setup.provider === 'opencode-go' && <OpenCodeGoKeyHint />}
+                      </div>
 
-                      <FormField
-                        label="Model"
-                        htmlFor="ai-model"
-                        hint="Exact model ID from your provider."
-                      >
-                        <Input
-                          id="ai-model"
-                          value={setup.model}
-                          onChange={(e) => { setup.setModel(e.target.value); setup.setTestResult(null); setTouched(true); }}
-                          placeholder={MODEL_HINTS[setup.provider]}
-                        />
-                      </FormField>
+                      {setup.provider === 'opencode-go' ? (
+                        <FormField
+                          label="Model"
+                          htmlFor="ai-model"
+                          hint="Choose an OpenCode Go model."
+                        >
+                          <div className="space-y-2">
+                            <OpenCodeGoModelPicker
+                              id="ai-model"
+                              ariaLabel="Model"
+                              value={setup.model}
+                              onChange={(modelId) => { setup.setModel(modelId); setup.setTestResult(null); setTouched(true); }}
+                              models={openCodeGoModels.models}
+                              isLoading={openCodeGoModels.isLoading}
+                              error={openCodeGoModels.error}
+                              onRetry={openCodeGoModels.retry}
+                              placeholder="Select a model"
+                            />
+                            <OpenCodeGoModelInfo model={selectedOpenCodeGoModel} />
+                          </div>
+                        </FormField>
+                      ) : (
+                        <FormField
+                          label="Model"
+                          htmlFor="ai-model"
+                          hint="Exact model ID from your provider."
+                        >
+                          <Input
+                            id="ai-model"
+                            value={setup.model}
+                            onChange={(e) => { setup.setModel(e.target.value); setup.setTestResult(null); setTouched(true); }}
+                            placeholder={MODEL_HINTS[setup.provider]}
+                          />
+                        </FormField>
+                      )}
 
                       {setup.provider === 'openai-compatible' && (
                         <FormField

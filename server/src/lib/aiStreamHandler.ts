@@ -1,5 +1,6 @@
 import type { UserContent } from 'ai';
 import type { Request, Response } from 'express';
+import type { AiProviderConfig } from './aiCaller.js';
 import { resizeImageForAi } from './aiImageResize.js';
 import { buildSystemPrompt as buildAnalysisPrompt, buildAnalysisUserText, IMAGE_TOKENS_MULTI, IMAGE_TOKENS_SINGLE } from './aiProviders.js';
 import { AiSuggestionsSchema } from './aiSchemas.js';
@@ -9,23 +10,38 @@ import { resolvePinnedFetch } from './aiSsrf.js';
 import { pipeAiStreamToResponse, withClientDisconnect } from './aiStream.js';
 import { verifyOptionalLocationMembership } from './binAccess.js';
 import { isDemoUser } from './config.js';
-import { ForbiddenError } from './httpErrors.js';
+import { ForbiddenError, ValidationError } from './httpErrors.js';
+import { getCachedOpenCodeGoModel, resolveOpenCodeGoSessionId, waitForOpenCodeGoCatalog } from './opencodeGo.js';
 import { createSdkModel } from './sdkProviderFactory.js';
 import { resolveTaskConfig, TASK_GROUP_MAP } from './taskRouting.js';
 
 /** Resolve a user's AI settings + SDK model for the given task, with DNS-pinned fetch when an endpoint is configured. */
-export async function resolveUserModel(userId: string, task: TaskType, demo = false): Promise<{
+export async function resolveUserModel(
+  userId: string,
+  task: TaskType,
+  demo = false,
+  aiSessionId?: unknown,
+): Promise<{
   settings: UserAiSettings;
   model: ReturnType<typeof createSdkModel>;
+  config: AiProviderConfig;
 }> {
   const settings = await getUserAiSettings(userId);
   const group = TASK_GROUP_MAP[task];
-  const taskConfig = group
-    ? await resolveTaskConfig(userId, group, settings.config)
+  let taskConfig = group
+    ? await resolveTaskConfig(userId, group, settings.config, aiSessionId)
     : getConfigForTask(settings, task);
-  const pinnedFetch = await resolvePinnedFetch(taskConfig.endpointUrl, demo);
+  if (!group && taskConfig.provider === 'opencode-go') {
+    taskConfig = { ...taskConfig, sessionId: resolveOpenCodeGoSessionId(aiSessionId, userId) };
+  }
+  if (taskConfig.provider === 'opencode-go') {
+    taskConfig = { ...taskConfig, endpointUrl: null };
+    await waitForOpenCodeGoCatalog();
+  }
+  const pinnedFetch =
+    taskConfig.provider === 'opencode-go' ? undefined : await resolvePinnedFetch(taskConfig.endpointUrl, demo);
   const model = createSdkModel(taskConfig, pinnedFetch);
-  return { settings, model };
+  return { settings, model, config: taskConfig };
 }
 
 /** Compose common stream options from user settings with optional per-route overrides. */
@@ -77,7 +93,22 @@ export async function runAnalysisStream(args: AnalysisStreamArgs): Promise<void>
   if (!await verifyOptionalLocationMembership(locationId, req.user!.id)) {
     throw new ForbiddenError('Not a member of this location');
   }
-  const { settings, model } = await resolveUserModel(req.user!.id, 'analysis', isDemoUser(req));
+  const aiSessionId = (req.body as Record<string, unknown> | undefined)?.aiSessionId;
+  const { settings, model, config: taskConfig } = await resolveUserModel(
+    req.user!.id,
+    'analysis',
+    isDemoUser(req),
+    aiSessionId,
+  );
+
+  if (images.length > 0 && taskConfig?.provider === 'opencode-go') {
+    const cachedModel = getCachedOpenCodeGoModel(taskConfig.model);
+    if (cachedModel && cachedModel.vision === false) {
+      throw new ValidationError(
+        'Selected OpenCode Go model does not support image analysis. Choose a vision-capable model in AI settings.',
+      );
+    }
+  }
 
   const resized = await Promise.all(
     images.map((img) => resizeImageForAi(img.buffer, img.mimeType)),

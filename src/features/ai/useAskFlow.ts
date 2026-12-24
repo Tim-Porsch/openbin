@@ -20,6 +20,7 @@ interface UseAskFlowOptions {
   effectiveBinIds: string[] | undefined;
   locationId: string | null;
   showToast: ReturnType<typeof useToast>['showToast'];
+  sessionIdRef?: MutableRefObject<string>;
 }
 
 /**
@@ -38,6 +39,7 @@ export function useAskFlow({
   effectiveBinIds,
   locationId,
   showToast,
+  sessionIdRef,
 }: UseAskFlowOptions) {
   const { ask: streamAsk, isStreaming, cancel: cancelAsk, clear: clearAsk } = useStreamingAsk();
   const askInFlightRef = useRef(false);
@@ -76,6 +78,7 @@ export function useAskFlow({
           locationId,
           binIds: effectiveBinIds,
           history,
+          aiSessionId: sessionIdRef?.current,
         });
         if (!result) {
           setTurns((curr) =>
@@ -112,7 +115,7 @@ export function useAskFlow({
         askInFlightRef.current = false;
       }
     },
-    [locationId, effectiveBinIds, streamAsk, showToast, turnsRef, setTurns, binMapRef, preferences.ai_asked_at, updatePreferences],
+    [locationId, effectiveBinIds, streamAsk, showToast, turnsRef, setTurns, binMapRef, preferences.ai_asked_at, updatePreferences, sessionIdRef],
   );
 
   const cancelStreaming = useCallback(() => {

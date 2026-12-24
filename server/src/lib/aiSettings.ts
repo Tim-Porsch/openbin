@@ -2,6 +2,7 @@ import { query } from '../db.js';
 import type { AiProviderConfig } from './aiCaller.js';
 import { getEnvAiConfig } from './config.js';
 import { decryptApiKey } from './crypto.js';
+import { deriveOpenCodeGoSessionId } from './opencodeGo.js';
 
 export class NoAiSettingsError extends Error {
   constructor() {
@@ -57,8 +58,11 @@ export async function getUserAiSettings(userId: string): Promise<UserAiSettings>
   if (result.rows.length === 0) {
     const envConfig = getEnvAiConfig();
     if (envConfig) {
+      const config = envConfig.provider === 'opencode-go'
+        ? { ...envConfig, endpointUrl: null, sessionId: deriveOpenCodeGoSessionId(userId) }
+        : envConfig;
       return {
-        config: envConfig,
+        config,
         custom_prompt: null,
         command_prompt: null,
         query_prompt: null,
@@ -75,13 +79,17 @@ export async function getUserAiSettings(userId: string): Promise<UserAiSettings>
     throw new NoAiSettingsError();
   }
   const row = result.rows[0];
+  const config: AiProviderConfig = {
+    provider: row.provider,
+    apiKey: decryptApiKey(row.api_key),
+    model: row.model,
+    endpointUrl: row.provider === 'opencode-go' ? null : row.endpoint_url,
+  };
+  if (config.provider === 'opencode-go') {
+    config.sessionId = deriveOpenCodeGoSessionId(userId);
+  }
   return {
-    config: {
-      provider: row.provider,
-      apiKey: decryptApiKey(row.api_key),
-      model: row.model,
-      endpointUrl: row.endpoint_url,
-    },
+    config,
     custom_prompt: row.custom_prompt || null,
     command_prompt: row.command_prompt || null,
     query_prompt: row.query_prompt || null,

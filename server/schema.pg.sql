@@ -195,7 +195,7 @@ CREATE TABLE IF NOT EXISTS tag_colors (
 CREATE TABLE IF NOT EXISTS user_ai_settings (
   id              TEXT PRIMARY KEY,
   user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  provider        TEXT NOT NULL CHECK (provider IN ('openai', 'anthropic', 'gemini', 'openai-compatible')),
+  provider        TEXT NOT NULL CHECK (provider IN ('openai', 'anthropic', 'gemini', 'openai-compatible', 'opencode-go')),
   api_key         TEXT NOT NULL,
   model           TEXT NOT NULL,
   endpoint_url    TEXT,
@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS user_ai_task_overrides (
   id              TEXT PRIMARY KEY,
   user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   task_group      TEXT NOT NULL CHECK (task_group IN ('vision', 'quickText', 'deepText')),
-  provider        TEXT CHECK (provider IN ('openai', 'anthropic', 'gemini', 'openai-compatible')),
+  provider        TEXT CHECK (provider IN ('openai', 'anthropic', 'gemini', 'openai-compatible', 'opencode-go')),
   api_key         TEXT,
   model           TEXT,
   endpoint_url    TEXT,

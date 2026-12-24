@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/toast';
+import { settingsSupportsTranscription } from '@/features/ai/aiConstants';
 import { useAiSettings } from '@/features/ai/useAiSettings';
 import { useAiStream } from '@/features/ai/useAiStream';
 import { useLocationList } from '@/features/locations/useLocations';
@@ -57,7 +58,10 @@ export function useBinDetailActions(bin: Bin | null | undefined, id: string | un
     locationId: activeLocationId ?? undefined,
   });
 
-  const canTranscribe = aiEnabled && !!aiSettings && aiSettings.provider !== 'anthropic' && isRecordingSupported();
+  const canTranscribe =
+    aiEnabled &&
+    settingsSupportsTranscription(aiSettings) &&
+    isRecordingSupported();
 
   async function handleDelete() {
     if (!id || !bin) return;

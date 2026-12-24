@@ -86,10 +86,10 @@ All settings are optional. Set environment variables or create a `.env` file to 
 | `UPLOAD_QUOTA_DEMO_MB` | Per-user upload quota in demo mode | `5` |
 | `UPLOAD_QUOTA_GLOBAL_DEMO_MB` | Global upload quota in demo mode | `50` |
 | **AI (server-wide fallback)** | | |
-| `AI_PROVIDER` | `openai`, `anthropic`, `gemini`, or `openai-compatible` | — |
+| `AI_PROVIDER` | `openai`, `anthropic`, `gemini`, `openai-compatible`, or `opencode-go` (no endpoint URL needed) | — |
 | `AI_API_KEY` | API key for the configured provider | — |
 | `AI_MODEL` | Model name (e.g. `gpt-5-mini`, `claude-sonnet-4-6`) | — |
-| `AI_ENDPOINT_URL` | Custom endpoint for `openai-compatible` provider | — |
+| `AI_ENDPOINT_URL` | Custom endpoint for `openai-compatible` provider (not used by `opencode-go`) | — |
 | `AI_ENCRYPTION_KEY` | Encrypts user AI API keys at rest (AES-256-GCM) | — |
 | **Backups** | | |
 | `BACKUP_ENABLED` | Enable automatic database backups | `false` |

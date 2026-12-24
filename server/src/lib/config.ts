@@ -380,11 +380,12 @@ export function hasEnvAiConfig(): boolean {
 /** Returns env-based AI config, or null if incomplete. */
 export function getEnvAiConfig(): AiProviderConfig | null {
   if (!hasEnvAiConfig()) return null;
+  const provider = config.aiProvider!;
   return {
-    provider: config.aiProvider!,
+    provider,
     apiKey: config.aiApiKey!,
     model: config.aiModel!,
-    endpointUrl: config.aiEndpointUrl,
+    endpointUrl: provider === 'opencode-go' ? null : config.aiEndpointUrl,
   };
 }
 
@@ -420,7 +421,11 @@ const ENV_GROUP_MAP: Record<AiTaskGroup, EnvGroupOverride> = {
 };
 
 export function getEnvGroupOverride(group: AiTaskGroup): EnvGroupOverride {
-  return ENV_GROUP_MAP[group];
+  const override = ENV_GROUP_MAP[group];
+  if ((override.provider ?? config.aiProvider) === 'opencode-go') {
+    return { ...override, endpointUrl: null };
+  }
+  return override;
 }
 
 export function isGroupEnvLocked(group: AiTaskGroup): boolean {

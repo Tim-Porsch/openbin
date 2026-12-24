@@ -20,6 +20,7 @@ export function useAiSettings() {
     return () => window.removeEventListener('ai-settings-changed', handleChange);
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey triggers a refetch
   useEffect(() => {
     if (!token) {
       setSettings(null);
@@ -86,6 +87,24 @@ export async function saveAiSettings(opts: {
 export async function deleteAiSettings(): Promise<void> {
   await apiFetch('/api/ai/settings', { method: 'DELETE' });
   notifyAiSettingsChanged();
+}
+
+/**
+ * Merge a PUT/GET settings payload into the previous settings, preserving task
+ * routing metadata when a partial response omits it.
+ */
+export function mergeSavedAiSettings(
+  previous: AiSettings | null,
+  saved: AiSettings,
+): AiSettings {
+  const merged: AiSettings = { ...saved };
+  if (merged.taskOverrides == null && previous?.taskOverrides !== undefined) {
+    merged.taskOverrides = previous.taskOverrides;
+  }
+  if (merged.taskOverridesEnvLocked == null && previous?.taskOverridesEnvLocked !== undefined) {
+    merged.taskOverridesEnvLocked = previous.taskOverridesEnvLocked;
+  }
+  return merged;
 }
 
 export async function testAiConnection(opts: {

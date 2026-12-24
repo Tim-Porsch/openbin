@@ -878,7 +878,7 @@ components:
           format: uuid
         provider:
           type: string
-          enum: [openai, anthropic, gemini, openai-compatible]
+          enum: [openai, anthropic, gemini, openai-compatible, opencode-go]
         apiKey:
           type: string
           description: Masked when returned from GET
@@ -964,6 +964,32 @@ components:
               endpointUrl:
                 type: string
                 nullable: true
+        taskOverrides:
+          type: object
+          description: "Per-task-group routing overrides. Keys are task groups (vision, quickText, deepText); env-locked entries reflect server env config."
+          additionalProperties:
+            type: object
+            required: [provider, model, endpointUrl, source]
+            properties:
+              provider:
+                type: string
+                nullable: true
+              model:
+                type: string
+                nullable: true
+              endpointUrl:
+                type: string
+                nullable: true
+              source:
+                type: string
+                enum: [env, user]
+                description: "'env' when locked by server env config, 'user' when saved by the user"
+        taskOverridesEnvLocked:
+          type: array
+          description: Task groups whose routing is locked by server environment configuration.
+          items:
+            type: string
+            enum: [vision, quickText, deepText]
         source:
           type: string
           enum: [user, env]
@@ -975,14 +1001,14 @@ components:
       properties:
         provider:
           type: string
-          enum: [openai, anthropic, gemini, openai-compatible]
+          enum: [openai, anthropic, gemini, openai-compatible, opencode-go]
         apiKey:
           type: string
         model:
           type: string
         endpointUrl:
           type: string
-          description: Required when provider is openai-compatible
+          description: Required when provider is openai-compatible; ignored for opencode-go
         customPrompt:
           type: string
           nullable: true
@@ -1098,6 +1124,78 @@ components:
             format: uuid
           maxItems: 5
           description: Multiple photos to analyze (max 5)
+        aiSessionId:
+          type: string
+          description: Optional client conversation session id used for OpenCode Go session routing
+
+    OpenCodeGoModel:
+      type: object
+      required: [id, name, description, vision, tools, structuredOutput, contextLimit, outputLimit, inputPrice, outputPrice, free, temperature, topP]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        vision:
+          type: boolean
+          description: True when the model accepts image inputs
+        tools:
+          type: boolean
+          description: True when tool calling is supported
+        structuredOutput:
+          type: boolean
+          description: True when structured output is supported
+        contextLimit:
+          type: integer
+          nullable: true
+        outputLimit:
+          type: integer
+          nullable: true
+        inputPrice:
+          type: number
+          nullable: true
+          description: Input price per 1M tokens from the catalog, if provided
+        outputPrice:
+          type: number
+          nullable: true
+          description: Output price per 1M tokens from the catalog, if provided
+        free:
+          type: boolean
+          description: True when both input and output prices are zero
+        temperature:
+          type: boolean
+          nullable: true
+          description: False when the model does not accept the temperature parameter; null when unspecified
+        topP:
+          type: boolean
+          nullable: true
+          description: False when the model does not accept the top_p parameter; null when unspecified
+
+    AiErrorResponse:
+      type: object
+      required: [error, code]
+      properties:
+        error:
+          type: string
+          description: Human-readable error message
+        code:
+          type: string
+          description: Machine-readable AI error code
+      example:
+        error: Failed to load OpenCode Go models
+        code: NETWORK_ERROR
+
+    OpenCodeGoModelsResponse:
+      type: object
+      required: [models]
+      properties:
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenCodeGoModel'
 
     AiTestRequest:
       type: object
@@ -1105,13 +1203,14 @@ components:
       properties:
         provider:
           type: string
-          enum: [openai, anthropic, gemini, openai-compatible]
+          enum: [openai, anthropic, gemini, openai-compatible, opencode-go]
         apiKey:
           type: string
         model:
           type: string
         endpointUrl:
           type: string
+          description: Ignored for opencode-go (uses a fixed gateway URL)
 
     # ── API Keys ──────────────────────────────────────────
     ApiKey:
@@ -5891,6 +5990,29 @@ paths:
                     type: string
                     description: Default prompt for text/voice item extraction
 
+  /ai/opencode-go/models:
+    get:
+      tags: [AI]
+      summary: List OpenCode Go chat models
+      description: Fetches the cached public OpenCode Go model catalog, filtered to chat models usable by OpenBin. Requires authentication.
+      responses:
+        '200':
+          description: Available OpenCode Go chat models
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenCodeGoModelsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PlanRestricted'
+        '502':
+          description: Failed to load the OpenCode Go model catalog
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiErrorResponse'
+
   /ai/settings:
     get:
       tags: [AI]
@@ -5985,6 +6107,109 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /ai/task-overrides/{taskGroup}:
+    put:
+      tags: [AI]
+      summary: Save per-task AI routing override
+      description: |
+        Upserts a per-task-group provider/model/endpoint override for the current user.
+        The override selects which provider/model handles that task group; provider
+        credentials come from the user's saved provider settings unless explicitly
+        configured by server environment variables.
+      parameters:
+        - name: taskGroup
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [vision, quickText, deepText]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  enum: [openai, anthropic, gemini, openai-compatible, opencode-go]
+                  nullable: true
+                model:
+                  type: string
+                  nullable: true
+                endpointUrl:
+                  type: string
+                  nullable: true
+                  description: Ignored for opencode-go
+      responses:
+        '200':
+          description: Task override saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  taskGroup:
+                    type: string
+                    enum: [vision, quickText, deepText]
+                  provider:
+                    type: string
+                    nullable: true
+                  model:
+                    type: string
+                    nullable: true
+                  endpointUrl:
+                    type: string
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          oneOf:
+            - $ref: '#/components/responses/Forbidden'
+            - $ref: '#/components/responses/PlanRestricted'
+        '409':
+          description: Task group routing is locked by server environment configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [AI]
+      summary: Delete per-task AI routing override
+      parameters:
+        - name: taskGroup
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [vision, quickText, deepText]
+      responses:
+        '200':
+          description: Task override deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          oneOf:
+            - $ref: '#/components/responses/Forbidden'
+            - $ref: '#/components/responses/PlanRestricted'
+        '409':
+          description: Task group routing is locked by server environment configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /ai/structure-text:
     post:
       tags: [AI]
@@ -6025,6 +6250,9 @@ paths:
                 locationId:
                   type: string
                   description: Location ID (unused currently, reserved for future use)
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: Structured items
@@ -6054,7 +6282,7 @@ paths:
   /ai/transcribe:
     post:
       summary: Transcribe audio to text
-      description: Accepts an audio file and returns transcribed text using the user's configured AI provider. Supports OpenAI (Whisper) and Gemini. Anthropic is not supported.
+      description: Accepts an audio file and returns transcribed text using the user's configured AI provider. Supports OpenAI (Whisper) and Gemini. Anthropic and OpenCode Go are not supported.
       tags: [AI]
       security:
         - bearerAuth: []
@@ -6071,6 +6299,9 @@ paths:
                   type: string
                   format: binary
                   description: Audio file (webm, mp4, ogg, mpeg, wav). Max 10MB.
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: Transcription result
@@ -6119,6 +6350,9 @@ paths:
                   type: string
                   format: uuid
                   description: Location to search within
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of JSON chunks (Content-Type text/event-stream)
@@ -6162,6 +6396,9 @@ paths:
                   type: string
                   format: uuid
                   description: Location ID to scope the command context
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of JSON chunks (Content-Type text/event-stream)
@@ -6205,6 +6442,9 @@ paths:
                   type: string
                   format: uuid
                   description: Location ID to scope the request
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of JSON chunks
@@ -6251,6 +6491,9 @@ paths:
                       type: array
                       items:
                         type: string
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of JSON chunks
@@ -6297,6 +6540,9 @@ paths:
                   type: string
                   format: uuid
                   description: Optional location ID for tag/field context
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of JSON chunks (final JSON matches AiSuggestions schema)
@@ -6386,6 +6632,9 @@ paths:
                       items:
                         type: string
                   description: The previous AI analysis result to refine
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of JSON chunks (final JSON matches AiSuggestions schema)
@@ -6443,6 +6692,9 @@ paths:
                   type: string
                   format: uuid
                   description: Optional location ID for tag/field context
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of corrected JSON chunks (final JSON matches AiSuggestions schema)
@@ -6518,6 +6770,9 @@ paths:
                 maxItemsPerBin:
                   type: integer
                   description: Maximum items per bin target
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of reorganization JSON chunks
@@ -6610,6 +6865,9 @@ paths:
                 userNotes:
                   type: string
                   description: Additional guidance for the AI
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
       responses:
         '200':
           description: SSE stream of tag proposal JSON chunks

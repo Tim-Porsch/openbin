@@ -46,6 +46,14 @@ export function createTurnId(): string {
   return `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Generate a stable per-conversation id forwarded to the AI gateway. */
+export function createConversationSessionId(): string {
+  const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  return `ses_openbin_${random}`;
+}
+
 /**
  * Build the `history` payload from local turns for sending to the server.
  * Excludes thinking and error turns (not useful for the AI).

@@ -51,7 +51,7 @@ export function useAiProviderSetup(opts?: UseAiProviderSetupOptions): AiProvider
     if (saved) {
       setApiKey(saved.apiKey);
       setModel(saved.model);
-      setEndpointUrl(saved.endpointUrl || '');
+      setEndpointUrl(p === 'openai-compatible' ? (saved.endpointUrl || '') : '');
     } else {
       setApiKey('');
       setModel(DEFAULT_MODELS[p]);

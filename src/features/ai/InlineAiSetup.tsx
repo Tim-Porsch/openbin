@@ -1,8 +1,11 @@
 import { Check, ChevronRight, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { OptionGroup } from '@/components/ui/option-group';
 import { cn } from '@/lib/utils';
-import { AI_PROVIDERS } from './aiConstants';
+import { AI_PROVIDERS, KEY_PLACEHOLDERS } from './aiConstants';
+import { OpenCodeGoKeyHint, OpenCodeGoModelPicker, OpenCodeGoModelWarnings } from './OpenCodeGoModelPicker';
+import { findOpenCodeGoModel } from './openCodeGoModels';
 import type { AiProviderSetup } from './useAiProviderSetup';
+import { useOpenCodeGoModels } from './useOpenCodeGoModels';
 
 interface InlineAiSetupProps {
   expanded: boolean;
@@ -12,6 +15,9 @@ interface InlineAiSetupProps {
 }
 
 export function InlineAiSetup({ expanded, onExpandedChange, setup, label = 'Set up AI provider to get started' }: InlineAiSetupProps) {
+  const openCodeGoModels = useOpenCodeGoModels(setup.provider === 'opencode-go');
+  const selectedOpenCodeGoModel = findOpenCodeGoModel(openCodeGoModels.models, setup.model);
+
   return (
     <div className="text-left">
       <button
@@ -33,33 +39,53 @@ export function InlineAiSetup({ expanded, onExpandedChange, setup, label = 'Set 
             size="sm"
           />
           {/* API key */}
-          <div className="relative">
-            <input
-              type={setup.showKey ? 'text' : 'password'}
-              value={setup.apiKey}
-              onChange={(e) => { setup.setApiKey(e.target.value); setup.setTestResult(null); }}
-              placeholder="API key"
-              aria-label="API key"
-              className="w-full h-8 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-primary)] px-2.5 pr-8 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:ring-1 focus:ring-[var(--accent)]"
-            />
-            <button
-              type="button"
-              onClick={() => setup.setShowKey(!setup.showKey)}
-              aria-label={setup.showKey ? 'Hide API key' : 'Show API key'}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-            >
-              {setup.showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            </button>
+          <div className="space-y-1">
+            <div className="relative">
+              <input
+                type={setup.showKey ? 'text' : 'password'}
+                value={setup.apiKey}
+                onChange={(e) => { setup.setApiKey(e.target.value); setup.setTestResult(null); }}
+                placeholder={KEY_PLACEHOLDERS[setup.provider] || 'API key'}
+                aria-label="API key"
+                className="w-full h-8 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-primary)] px-2.5 pr-8 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:ring-1 focus:ring-[var(--accent)]"
+              />
+              <button
+                type="button"
+                onClick={() => setup.setShowKey(!setup.showKey)}
+                aria-label={setup.showKey ? 'Hide API key' : 'Show API key'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+              >
+                {setup.showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+            {setup.provider === 'opencode-go' && <OpenCodeGoKeyHint compact />}
           </div>
           {/* Model */}
-          <input
-            type="text"
-            value={setup.model}
-            onChange={(e) => { setup.setModel(e.target.value); setup.setTestResult(null); }}
-            placeholder="Model name"
-            aria-label="Model name"
-            className="w-full h-8 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-primary)] px-2.5 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:ring-1 focus:ring-[var(--accent)]"
-          />
+          {setup.provider === 'opencode-go' ? (
+            <div className="space-y-1">
+              <OpenCodeGoModelPicker
+                compact
+                ariaLabel="Model"
+                value={setup.model}
+                onChange={(modelId) => { setup.setModel(modelId); setup.setTestResult(null); }}
+                models={openCodeGoModels.models}
+                isLoading={openCodeGoModels.isLoading}
+                error={openCodeGoModels.error}
+                onRetry={openCodeGoModels.retry}
+                placeholder="Select model"
+              />
+              <OpenCodeGoModelWarnings model={selectedOpenCodeGoModel} compact />
+            </div>
+          ) : (
+            <input
+              type="text"
+              value={setup.model}
+              onChange={(e) => { setup.setModel(e.target.value); setup.setTestResult(null); }}
+              placeholder="Model name"
+              aria-label="Model name"
+              className="w-full h-8 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-primary)] px-2.5 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            />
+          )}
           {/* Endpoint URL (openai-compatible only) */}
           {setup.provider === 'openai-compatible' && (
             <input

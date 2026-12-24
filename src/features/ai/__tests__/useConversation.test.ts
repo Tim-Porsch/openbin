@@ -106,6 +106,22 @@ describe('useConversation - ask flow', () => {
     });
   });
 
+  it('sends a stable conversation session id and rotates it after clearing', async () => {
+    mockAsk.mockResolvedValue({ answer: 'ok', matches: [] });
+    const { result } = renderHook(() => useConversation({ locationId: 'loc-1' }));
+
+    await act(async () => { await result.current.ask('first'); });
+    const firstSessionId = mockAsk.mock.calls[0][0].aiSessionId;
+    expect(firstSessionId).toMatch(/^ses_openbin_/);
+
+    await act(async () => { await result.current.ask('second'); });
+    expect(mockAsk.mock.calls[1][0].aiSessionId).toBe(firstSessionId);
+
+    act(() => { result.current.clearConversation(); });
+    await act(async () => { await result.current.ask('third'); });
+    expect(mockAsk.mock.calls[2][0].aiSessionId).not.toBe(firstSessionId);
+  });
+
   it('clears all turns when clearConversation is called', async () => {
     mockAsk.mockResolvedValue({ answer: 'ok', matches: [] });
     const { result } = renderHook(() => useConversation({ locationId: 'loc-1' }));

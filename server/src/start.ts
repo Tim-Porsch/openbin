@@ -7,6 +7,7 @@ import { seedDemoData } from './lib/demoSeed.js';
 import { loadEmailTemplates } from './lib/emailTemplateLoader.js';
 import { pushLog } from './lib/logBuffer.js';
 import { createLogger } from './lib/logger.js';
+import { warmOpenCodeGoCatalog } from './lib/opencodeGo.js';
 import { cleanupOrphanPhotos } from './lib/photoCleanup.js';
 import { purgeExpiredRefreshTokens } from './lib/refreshTokens.js';
 import { closeThumbnailPool } from './lib/thumbnailPool.js';
@@ -30,6 +31,12 @@ if (!config.selfHosted) {
 
 // Load persisted maintenance mode state
 import('./middleware/maintenance.js').then(m => m.loadMaintenanceMode()).catch(() => {});
+
+// Warm the OpenCode Go model catalog only when the server-wide env fallback uses
+// OpenCode Go. User-configured OpenCode Go warms lazily on settings reads.
+if (!config.aiMock && config.aiProvider === 'opencode-go') {
+  warmOpenCodeGoCatalog();
+}
 
 const app = createApp({
   mountEeRoutes: eeModule ? (a) => eeModule.initEeRoutes(a) : undefined,

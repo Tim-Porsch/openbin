@@ -33,6 +33,8 @@ export async function transcribeAudio(
       return transcribeGemini(config, audioBuffer, mimeType, pinnedFetch, overrides);
     case 'anthropic':
       throw new AiAnalysisError('PROVIDER_ERROR', 'Anthropic does not support audio transcription. Switch to OpenAI or Gemini for dictation.');
+    case 'opencode-go':
+      throw new AiAnalysisError('PROVIDER_ERROR', 'OpenCode Go does not support audio transcription. Switch to OpenAI or Gemini for dictation.');
     default:
       throw new AiAnalysisError('PROVIDER_ERROR', `Unknown provider: ${config.provider}`);
   }

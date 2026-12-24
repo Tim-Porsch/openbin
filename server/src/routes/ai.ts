@@ -9,6 +9,7 @@ import { AI_TASK_GROUPS, type AiTaskGroup, config, getEnvAiConfig, getEnvGroupOv
 import { decryptApiKey, encryptApiKey, maskApiKey, resolveMaskedApiKey } from '../lib/crypto.js';
 import { ALL_DEFAULT_PROMPTS } from '../lib/defaultPrompts.js';
 import { HttpError, ValidationError } from '../lib/httpErrors.js';
+import { deriveOpenCodeGoSessionId, getOpenCodeGoModels, MOCK_OPENCODE_GO_MODELS, warmOpenCodeGoCatalog } from '../lib/opencodeGo.js';
 import { aiRateLimiters } from '../lib/rateLimiters.js';
 import type { StructureTextRequest } from '../lib/structureText.js';
 import { structureText } from '../lib/structureText.js';
@@ -37,7 +38,40 @@ const MOCK_AI_SETTINGS = {
   source: 'env' as const,
 } as const;
 
-const VALID_PROVIDERS = ['openai', 'anthropic', 'gemini', 'openai-compatible'] as const;
+const VALID_PROVIDERS = ['openai', 'anthropic', 'gemini', 'openai-compatible', 'opencode-go'] as const;
+
+interface TaskOverrideResponse {
+  provider: string | null;
+  model: string | null;
+  endpointUrl: string | null;
+  source: 'env' | 'user';
+}
+
+async function loadTaskOverridesForResponse(userId: string): Promise<{
+  taskOverrides: Record<string, TaskOverrideResponse>;
+  taskOverridesEnvLocked: AiTaskGroup[];
+}> {
+  const overridesResult = await query(
+    'SELECT task_group, provider, model, endpoint_url FROM user_ai_task_overrides WHERE user_id = $1',
+    [userId],
+  );
+  const taskOverridesEnvLocked = AI_TASK_GROUPS.filter(isGroupEnvLocked);
+  const taskOverrides: Record<string, TaskOverrideResponse> = {};
+  for (const row of overridesResult.rows) {
+    taskOverrides[row.task_group] = {
+      provider: row.provider || null,
+      model: row.model || null,
+      endpointUrl: row.provider === 'opencode-go' ? null : (row.endpoint_url || null),
+      source: 'user',
+    };
+  }
+  // Env-locked groups override DB values with env values
+  for (const g of taskOverridesEnvLocked) {
+    const o = getEnvGroupOverride(g);
+    taskOverrides[g] = { provider: o.provider, model: o.model, endpointUrl: o.endpointUrl, source: 'env' };
+  }
+  return { taskOverrides, taskOverridesEnvLocked };
+}
 
 async function assertValidEndpointUrl(endpointUrl: unknown, isDemo: boolean): Promise<void> {
   if (!endpointUrl || typeof endpointUrl !== 'string') return;
@@ -58,6 +92,12 @@ router.get('/default-prompts', (_req, res) => {
 
 router.use(authenticate);
 
+// GET /api/ai/opencode-go/models — cached OpenCode Go chat model catalog
+router.get('/opencode-go/models', requireAiAccess(), aiRouteHandler('load OpenCode Go models', async (_req, res) => {
+  const models = config.aiMock ? MOCK_OPENCODE_GO_MODELS : await getOpenCodeGoModels();
+  res.json({ models });
+}));
+
 // GET /api/ai/settings — get user's AI config
 router.get('/settings', requireAiAccess(), aiRouteHandler('get AI settings', async (req, res) => {
   const demo = isDemoUser(req);
@@ -70,6 +110,9 @@ router.get('/settings', requireAiAccess(), aiRouteHandler('get AI settings', asy
     // Fall back to env-based AI config
     const envConfig = getEnvAiConfig();
     if (envConfig) {
+      if (!config.aiMock && envConfig.provider === 'opencode-go') {
+        warmOpenCodeGoCatalog();
+      }
       res.json({
         id: null,
         provider: envConfig.provider,
@@ -107,29 +150,12 @@ router.get('/settings', requireAiAccess(), aiRouteHandler('get AI settings', asy
   }
 
   const activeRow = result.rows.find((r: any) => !!r.is_active) || result.rows[0];
+  if (!config.aiMock && activeRow.provider === 'opencode-go') {
+    warmOpenCodeGoCatalog();
+  }
 
   // Fetch task overrides for this user
-  const overridesResult = await query(
-    'SELECT task_group, provider, model, endpoint_url FROM user_ai_task_overrides WHERE user_id = $1',
-    [req.user!.id],
-  );
-
-  const taskOverridesEnvLocked = AI_TASK_GROUPS.filter(isGroupEnvLocked);
-
-  const taskOverrides: Record<string, { provider: string | null; model: string | null; endpointUrl: string | null; source: 'env' | 'user' } | null> = {};
-  for (const row of overridesResult.rows) {
-    taskOverrides[row.task_group] = {
-      provider: row.provider || null,
-      model: row.model || null,
-      endpointUrl: row.endpoint_url || null,
-      source: 'user',
-    };
-  }
-  // Env-locked groups override DB values with env values
-  for (const g of taskOverridesEnvLocked) {
-    const o = getEnvGroupOverride(g);
-    taskOverrides[g] = { provider: o.provider, model: o.model, endpointUrl: o.endpointUrl, source: 'env' };
-  }
+  const { taskOverrides, taskOverridesEnvLocked } = await loadTaskOverridesForResponse(req.user!.id);
 
   // Build providerConfigs from all rows
   const providerConfigs: Record<string, { apiKey: string; model: string; endpointUrl: string | null }> = {};
@@ -137,7 +163,7 @@ router.get('/settings', requireAiAccess(), aiRouteHandler('get AI settings', asy
     providerConfigs[r.provider] = {
       apiKey: demo ? 'sk-****' : maskApiKey(decryptApiKey(r.api_key)),
       model: r.model,
-      endpointUrl: r.endpoint_url || null,
+      endpointUrl: r.provider === 'opencode-go' ? null : (r.endpoint_url || null),
     };
   }
 
@@ -146,7 +172,7 @@ router.get('/settings', requireAiAccess(), aiRouteHandler('get AI settings', asy
     provider: activeRow.provider,
     apiKey: demo ? 'sk-****' : maskApiKey(decryptApiKey(activeRow.api_key)),
     model: activeRow.model,
-    endpointUrl: activeRow.endpoint_url,
+    endpointUrl: activeRow.provider === 'opencode-go' ? null : activeRow.endpoint_url,
     customPrompt: activeRow.custom_prompt || null,
     commandPrompt: activeRow.command_prompt || null,
     queryPrompt: activeRow.query_prompt || null,
@@ -218,7 +244,8 @@ router.put('/settings', requireAiAccess(), aiRouteHandler('save AI settings', as
     throw new ValidationError('requestTimeout must be between 10 and 300 seconds');
   }
 
-  await assertValidEndpointUrl(endpointUrl, isDemoUser(req));
+  const effectiveEndpointUrl = provider === 'opencode-go' ? null : (endpointUrl || null);
+  await assertValidEndpointUrl(effectiveEndpointUrl, isDemoUser(req));
 
   const finalApiKey = await resolveMaskedApiKey(apiKey, req.user!.id, provider);
   const encryptedKey = encryptApiKey(finalApiKey);
@@ -243,7 +270,7 @@ router.put('/settings', requireAiAccess(), aiRouteHandler('save AI settings', as
      ON CONFLICT (user_id, provider) DO UPDATE SET
        api_key = $4, model = $5, endpoint_url = $6, custom_prompt = $7, command_prompt = $8, query_prompt = $9, structure_prompt = $10, reorganization_prompt = $11, tag_suggestion_prompt = $12, temperature = $13, max_tokens = $14, top_p = $15, request_timeout = $16, task_model_overrides = $17, is_active = TRUE, updated_at = ${d.now()}
      RETURNING id, provider, api_key, model, endpoint_url, custom_prompt, command_prompt, query_prompt, structure_prompt, reorganization_prompt, tag_suggestion_prompt, temperature, max_tokens, top_p, request_timeout, task_model_overrides`,
-    [newId, req.user!.id, provider, encryptedKey, model, endpointUrl || null, finalCustomPrompt, finalCommandPrompt, finalQueryPrompt, finalStructurePrompt, finalReorganizationPrompt, finalTagSuggestionPrompt, finalTemperature, finalMaxTokens, finalTopP, finalTimeout, null]
+    [newId, req.user!.id, provider, encryptedKey, model, effectiveEndpointUrl, finalCustomPrompt, finalCommandPrompt, finalQueryPrompt, finalStructurePrompt, finalReorganizationPrompt, finalTagSuggestionPrompt, finalTemperature, finalMaxTokens, finalTopP, finalTimeout, null]
   );
 
   // Fetch all rows to build providerConfigs
@@ -256,9 +283,11 @@ router.put('/settings', requireAiAccess(), aiRouteHandler('save AI settings', as
     providerConfigs[r.provider] = {
       apiKey: maskApiKey(decryptApiKey(r.api_key)),
       model: r.model,
-      endpointUrl: r.endpoint_url || null,
+      endpointUrl: r.provider === 'opencode-go' ? null : (r.endpoint_url || null),
     };
   }
+
+  const { taskOverrides, taskOverridesEnvLocked } = await loadTaskOverridesForResponse(req.user!.id);
 
   const row = result.rows[0];
   res.json({
@@ -266,7 +295,7 @@ router.put('/settings', requireAiAccess(), aiRouteHandler('save AI settings', as
     provider: row.provider,
     apiKey: maskApiKey(decryptApiKey(row.api_key)),
     model: row.model,
-    endpointUrl: row.endpoint_url,
+    endpointUrl: provider === 'opencode-go' ? null : row.endpoint_url,
     customPrompt: row.custom_prompt || null,
     commandPrompt: row.command_prompt || null,
     queryPrompt: row.query_prompt || null,
@@ -278,6 +307,8 @@ router.put('/settings', requireAiAccess(), aiRouteHandler('save AI settings', as
     topP: row.top_p ?? null,
     requestTimeout: row.request_timeout ?? null,
     providerConfigs,
+    taskOverrides,
+    taskOverridesEnvLocked,
     source: 'user' as const,
   });
 }));
@@ -301,7 +332,7 @@ router.post('/structure-text', ...aiRateLimiters, requireAiAccess(), checkAiCred
   }
 
   const settings = await getUserAiSettings(req.user!.id);
-  const taskConfig = await resolveTaskConfig(req.user!.id, 'quickText', settings.config);
+  const taskConfig = await resolveTaskConfig(req.user!.id, 'quickText', settings.config, req.body?.aiSessionId);
 
   const request: StructureTextRequest = {
     text,
@@ -329,6 +360,9 @@ router.post('/test', ...aiRateLimiters, requireAiAccess(), aiRouteHandler('test 
   if (!provider || !apiKey || !model) {
     throw new ValidationError('provider, apiKey, and model are required');
   }
+  if (!(VALID_PROVIDERS as readonly string[]).includes(provider)) {
+    throw new ValidationError('Invalid provider');
+  }
 
   // Mock mode: return success without calling any provider
   if (config.aiMock) {
@@ -337,12 +371,14 @@ router.post('/test', ...aiRateLimiters, requireAiAccess(), aiRouteHandler('test 
   }
 
   const finalApiKey = await resolveMaskedApiKey(apiKey, req.user!.id, provider);
-  await testProviderConnection({
-    provider,
+  const testConfig = {
+    provider: provider as (typeof VALID_PROVIDERS)[number],
     apiKey: finalApiKey,
     model,
-    endpointUrl: endpointUrl || null,
-  }, isDemoUser(req));
+    endpointUrl: provider === 'opencode-go' ? null : (endpointUrl || null),
+    ...(provider === 'opencode-go' ? { sessionId: deriveOpenCodeGoSessionId(req.user!.id) } : {}),
+  };
+  await testProviderConnection(testConfig, isDemoUser(req));
   res.json({ success: true });
 }));
 
@@ -364,7 +400,8 @@ router.put('/task-overrides/:taskGroup', requireAiAccess(), aiRouteHandler('save
     throw new ValidationError('Invalid provider');
   }
 
-  await assertValidEndpointUrl(endpointUrl, isDemoUser(req));
+  const effectiveEndpointUrl = provider === 'opencode-go' ? null : (endpointUrl || null);
+  await assertValidEndpointUrl(effectiveEndpointUrl, isDemoUser(req));
 
   const id = generateUuid();
   await query(
@@ -372,9 +409,9 @@ router.put('/task-overrides/:taskGroup', requireAiAccess(), aiRouteHandler('save
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (user_id, task_group) DO UPDATE SET
        provider = $4, model = $5, endpoint_url = $6, updated_at = ${d.now()}`,
-    [id, req.user!.id, group, provider || null, model || null, endpointUrl || null],
+    [id, req.user!.id, group, provider || null, model || null, effectiveEndpointUrl],
   );
-  res.json({ taskGroup: group, provider: provider || null, model: model || null, endpointUrl: endpointUrl || null });
+  res.json({ taskGroup: group, provider: provider || null, model: model || null, endpointUrl: effectiveEndpointUrl });
 }));
 
 // DELETE /api/ai/task-overrides/:taskGroup
@@ -403,10 +440,13 @@ router.post('/transcribe', memoryAudioUpload.single('audio'), ...aiRateLimiters,
   }
 
   const settings = await getUserAiSettings(req.user!.id);
-  const taskConfig = await resolveTaskConfig(req.user!.id, 'quickText', settings.config);
+  const taskConfig = await resolveTaskConfig(req.user!.id, 'quickText', settings.config, req.body?.aiSessionId);
 
   if (taskConfig.provider === 'anthropic') {
     throw new ValidationError('Anthropic does not support audio transcription. Switch to OpenAI or Gemini for dictation.');
+  }
+  if (taskConfig.provider === 'opencode-go') {
+    throw new ValidationError('OpenCode Go does not support audio transcription. Switch to OpenAI or Gemini for dictation.');
   }
 
   const result = await transcribeAudio(taskConfig, file.buffer, file.mimetype);

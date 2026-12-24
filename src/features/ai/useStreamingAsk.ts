@@ -58,7 +58,7 @@ export function useStreamingAsk() {
   );
 
   const ask = useCallback(
-    (options: { text: string; locationId: string; binIds?: string[]; history?: ConversationTurnPayload[] }) => stream(options),
+    (options: { text: string; locationId: string; binIds?: string[]; history?: ConversationTurnPayload[]; aiSessionId?: string }) => stream(options),
     [stream]
   );
 

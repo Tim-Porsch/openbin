@@ -2,7 +2,10 @@ import { RotateCcw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import type { AiProvider, AiSettings, AiTaskGroup } from '@/types';
-import { AI_PROVIDERS, MODEL_HINTS, TASK_GROUP_META } from './aiConstants';
+import { AI_PROVIDERS, DEFAULT_MODELS, MODEL_HINTS, TASK_GROUP_META } from './aiConstants';
+import { OpenCodeGoModelPicker } from './OpenCodeGoModelPicker';
+import { findOpenCodeGoModel } from './openCodeGoModels';
+import { useOpenCodeGoModels } from './useOpenCodeGoModels';
 
 interface TaskRoutingSectionProps {
   settings: AiSettings;
@@ -11,12 +14,30 @@ interface TaskRoutingSectionProps {
   disabled?: boolean;
 }
 
+function resolveModelForProviderChange(settings: AiSettings, provider: AiProvider | null): string | null {
+  if (!provider) return null;
+  if (provider === 'opencode-go') {
+    return (
+      settings.providerConfigs?.['opencode-go']?.model ||
+      (settings.provider === 'opencode-go' ? settings.model : '') ||
+      DEFAULT_MODELS['opencode-go']
+    );
+  }
+  return settings.providerConfigs?.[provider]?.model || '';
+}
+
 export function TaskRoutingSection({ settings, overrides, onChange, disabled }: TaskRoutingSectionProps) {
   const envLocked = settings.taskOverridesEnvLocked ?? [];
 
   const configuredProviders = settings.providerConfigs
     ? Object.keys(settings.providerConfigs) as AiProvider[]
     : [settings.provider];
+  const hasOpenCodeGoProvider =
+    settings.provider === 'opencode-go' ||
+    configuredProviders.includes('opencode-go') ||
+    Object.values(overrides).some((o) => o?.provider === 'opencode-go') ||
+    Object.values(settings.taskOverrides ?? {}).some((o) => o?.provider === 'opencode-go');
+  const openCodeGoModels = useOpenCodeGoModels(hasOpenCodeGoProvider);
 
   return (
     <div className="flex flex-col">
@@ -28,6 +49,23 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
         const selectedProvider = override?.provider || '';
         const selectedModel = override?.model || '';
         const selectedEndpoint = override?.endpointUrl || '';
+        const isOpenCodeGo =
+          selectedProvider === 'opencode-go' ||
+          (!selectedProvider && settings.provider === 'opencode-go');
+        const effectiveOpenCodeGoModelId = isOpenCodeGo
+          ? selectedModel ||
+            settings.providerConfigs?.['opencode-go']?.model ||
+            (settings.provider === 'opencode-go' ? settings.model : '') ||
+            DEFAULT_MODELS['opencode-go']
+          : '';
+        const effectiveOpenCodeGoModel = isOpenCodeGo
+          ? findOpenCodeGoModel(openCodeGoModels.models, effectiveOpenCodeGoModelId)
+          : undefined;
+        const showVisionWarning =
+          group.key === 'vision' &&
+          isOpenCodeGo &&
+          !!effectiveOpenCodeGoModel &&
+          !effectiveOpenCodeGoModel.vision;
 
         return (
           <div key={group.key}>
@@ -54,11 +92,16 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
                       id={`task-provider-${group.key}`}
                       value={selectedProvider}
                       onChange={(v) => {
-                        const provider = v || null;
+                        const provider = (v || null) as AiProvider | null;
                         onChange(group.key, {
                           provider,
-                          model: provider ? selectedModel : null,
-                          endpointUrl: provider === 'openai-compatible' ? selectedEndpoint : null,
+                          model: resolveModelForProviderChange(settings, provider),
+                          endpointUrl:
+                            provider === 'openai-compatible'
+                              ? selectedEndpoint ||
+                                settings.providerConfigs?.['openai-compatible']?.endpointUrl ||
+                                null
+                              : null,
                         });
                       }}
                       disabled={disabled}
@@ -78,24 +121,64 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
 
                   <div className="min-w-0 space-y-1">
                     <label htmlFor={`task-model-${group.key}`} className="text-[12px] text-[var(--text-tertiary)]">Model</label>
-                    <Input
-                      id={`task-model-${group.key}`}
-                      value={selectedModel}
-                      onChange={(e) => {
-                        onChange(group.key, {
-                          provider: selectedProvider || null,
-                          model: e.target.value || null,
-                          endpointUrl: selectedEndpoint || null,
-                        });
-                      }}
-                      placeholder={
-                        selectedProvider
-                          ? (MODEL_HINTS[selectedProvider as AiProvider] ?? '')
-                          : settings.model
-                      }
-                      disabled={disabled}
-                      className="text-[13px]"
-                    />
+                    {isOpenCodeGo ? (
+                      <>
+                        <OpenCodeGoModelPicker
+                          id={`task-model-${group.key}`}
+                          ariaLabel={`${group.label} model`}
+                          value={
+                            selectedModel ||
+                            (selectedProvider ? effectiveOpenCodeGoModelId : '')
+                          }
+                          onChange={(modelId) => {
+                            if (!modelId && !selectedProvider) {
+                              onChange(group.key, null);
+                              return;
+                            }
+                            onChange(group.key, {
+                              provider: selectedProvider || null,
+                              model: modelId || null,
+                              endpointUrl: null,
+                            });
+                          }}
+                          models={openCodeGoModels.models}
+                          isLoading={openCodeGoModels.isLoading}
+                          error={openCodeGoModels.error}
+                          onRetry={openCodeGoModels.retry}
+                          disabled={disabled}
+                          defaultOptionLabel={
+                            selectedProvider
+                              ? undefined
+                              : `Default (${settings.model || DEFAULT_MODELS['opencode-go']})`
+                          }
+                          placeholder="Select model"
+                        />
+                        {showVisionWarning && (
+                          <p className="text-[11px] text-[var(--color-warning)]" role="alert">
+                            This model does not accept image input — vision tasks need a vision-capable model.
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <Input
+                        id={`task-model-${group.key}`}
+                        value={selectedModel}
+                        onChange={(e) => {
+                          onChange(group.key, {
+                            provider: selectedProvider || null,
+                            model: e.target.value || null,
+                            endpointUrl: selectedEndpoint || null,
+                          });
+                        }}
+                        placeholder={
+                          selectedProvider
+                            ? (MODEL_HINTS[selectedProvider as AiProvider] ?? '')
+                            : settings.model
+                        }
+                        disabled={disabled}
+                        className="text-[13px]"
+                      />
+                    )}
                   </div>
 
                   {hasOverride && !disabled && (
