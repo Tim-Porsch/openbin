@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import { type AiSuggestedItem, normalizeAiItems } from './aiProviders.js';
 import { config } from './config.js';
 import { ValidationError } from './httpErrors.js';
 
@@ -71,6 +72,66 @@ export function validatePreviousResult(value: unknown): Record<string, unknown> 
     throw new ValidationError('previousResult must have name (string) and items (array)');
   }
   return value as Record<string, unknown>;
+}
+
+// ── Optional analysis context (user notes + current item list) ─────
+
+export const MAX_USER_TEXT_LENGTH = 5000;
+export const MAX_CURRENT_ITEMS = 500;
+export const MAX_CURRENT_ITEM_NAME_LENGTH = 500;
+export const MAX_CURRENT_ITEM_QUANTITY = 10000;
+
+/** Trim and validate optional user-supplied notes. Empty input becomes undefined. */
+export function parseOptionalUserText(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string') {
+    throw new ValidationError('userText must be a string');
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.length > MAX_USER_TEXT_LENGTH) {
+    throw new ValidationError(`userText must be ${MAX_USER_TEXT_LENGTH} characters or less`);
+  }
+  return trimmed;
+}
+
+function normalizeCurrentItems(value: unknown): AiSuggestedItem[] | undefined {
+  if (!Array.isArray(value)) {
+    throw new ValidationError('currentItems must be an array');
+  }
+  const items = normalizeAiItems(value.slice(0, MAX_CURRENT_ITEMS))
+    .slice(0, MAX_CURRENT_ITEMS)
+    .map((item): AiSuggestedItem => {
+      const name = item.name.slice(0, MAX_CURRENT_ITEM_NAME_LENGTH);
+      if (item.quantity === undefined) return { name };
+      const quantity = item.quantity;
+      const validQuantity =
+        typeof quantity === 'number' &&
+        Number.isFinite(quantity) &&
+        Number.isInteger(quantity) &&
+        quantity >= 1 &&
+        quantity <= MAX_CURRENT_ITEM_QUANTITY
+          ? quantity
+          : null;
+      return { name, quantity: validQuantity };
+    });
+  return items.length > 0 ? items : undefined;
+}
+
+/** Parse optional current item list (JSON string or array) into normalized items. */
+export function parseCurrentItems(value: unknown): AiSuggestedItem[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === 'string') {
+    if (!value.trim()) return undefined;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      throw new ValidationError('currentItems must be valid JSON');
+    }
+    return normalizeCurrentItems(parsed);
+  }
+  return normalizeCurrentItems(value);
 }
 
 /** Clamp a previousResult to safe sizes to prevent oversized prompts. */

@@ -36,9 +36,11 @@ interface ItemListProps {
   /** Node rendered inside the card below items, separated by a subtle divider.
    *  When set, the card renders even if there are no items (so the slot stays visible). */
   footerSlot?: React.ReactNode;
+  /** Custom text shown when there are no items and no footerSlot. */
+  emptyMessage?: string;
 }
 
-export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, checkouts = [], onItemsChange, headerExtra, footerSlot }: ItemListProps) {
+export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, checkouts = [], onItemsChange, headerExtra, footerSlot, emptyMessage }: ItemListProps) {
   const [sortColumn, setSortColumn] = useState<SortColumn>('');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const { showToast, updateToast } = useToast();
@@ -376,7 +378,7 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
 
       {displayItems.length === 0 && !footerSlot ? (
         <p className="text-[14px] text-[var(--text-tertiary)] py-2">
-          {readOnly ? 'No items' : 'No items yet — add one below'}
+          {emptyMessage ?? (readOnly ? 'No items' : 'No items yet — add one below')}
         </p>
       ) : (
         <div className="rounded-[var(--radius-sm)] bg-[var(--bg-input)] border border-[var(--border-flat)] overflow-hidden">

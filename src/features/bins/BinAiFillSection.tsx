@@ -42,7 +42,7 @@ interface BinAiFillSectionProps {
  *   - error card (when analyze fails)
  *   - success banner with reanalyze (after a successful fill)
  *   - progress bar (during streaming or post-success lock-in flash)
- *   - "AI Fill from N photo(s)" button (when ready)
+ *   - "Populate using AI" button (when ready; sends photos + plain text + current items)
  *   - "Set up AI to auto-fill details" CTA (when not configured)
  */
 export function BinAiFillSection({
@@ -74,25 +74,39 @@ export function BinAiFillSection({
 
   if (filledCount > 0 && !analyzing && confirmPhase !== 'locking') {
     return (
-      <output className="rounded-[var(--radius-md)] bg-emerald-500/8 border border-emerald-500/20 px-3.5 py-2.5 text-[13px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-        <Check className="h-3.5 w-3.5 shrink-0" />
-        <span className="flex-1 min-w-0">AI filled {filledCount} {plural(filledCount, 'field')}</span>
-        {photos.length > 0 && (
-          <Tooltip content="Re-run AI analysis on your photos with current field values as context">
-            <button
-              type="button"
-              onClick={() => onReanalyze({
-                name,
-                items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
-              })}
-              className={cn('shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-[var(--ai-accent)]/10 text-[var(--ai-accent)] hover:bg-[var(--ai-accent)]/20 transition-colors', focusRing)}
-              aria-label="Reanalyze photos with AI"
-            >
-              <RefreshCw className="h-3 w-3" />
-            </button>
-          </Tooltip>
+      <div className="flex flex-col gap-2 w-full">
+        <output className="rounded-[var(--radius-md)] bg-emerald-500/8 border border-emerald-500/20 px-3.5 py-2.5 text-[13px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+          <Check className="h-3.5 w-3.5 shrink-0" />
+          <span className="flex-1 min-w-0">AI filled {filledCount} {plural(filledCount, 'field')}</span>
+          {photos.length > 0 && (
+            <Tooltip content="Re-run AI analysis on your photos and text with current field values as context">
+              <button
+                type="button"
+                onClick={() => onReanalyze({
+                  name,
+                  items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
+                })}
+                className={cn('shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-[var(--ai-accent)]/10 text-[var(--ai-accent)] hover:bg-[var(--ai-accent)]/20 transition-colors', focusRing)}
+                aria-label="Reanalyze photos and text with AI"
+              >
+                <RefreshCw className="h-3 w-3" />
+              </button>
+            </Tooltip>
+          )}
+        </output>
+        {aiReady && (
+          <Button
+            variant="ai"
+            type="button"
+            onClick={onAnalyze}
+            disabled={photos.length === 0}
+            className="w-full gap-1.5 min-h-[44px]"
+          >
+            <Sparkles className="h-4 w-4" />
+            Populate using AI
+          </Button>
         )}
-      </output>
+      </div>
     );
   }
 
@@ -121,9 +135,7 @@ export function BinAiFillSection({
           className="w-full gap-1.5 min-h-[44px]"
         >
           <Sparkles className="h-4 w-4" />
-          {photos.length > 0
-            ? `AI Fill from ${photos.length} ${plural(photos.length, 'photo')}`
-            : 'AI Fill'}
+          Populate using AI
         </Button>
         {photos.length > 0 && (
           __EE__ ? (

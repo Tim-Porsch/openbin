@@ -1124,6 +1124,16 @@ components:
             format: uuid
           maxItems: 5
           description: Multiple photos to analyze (max 5)
+        userText:
+          type: string
+          maxLength: 5000
+          description: Optional plain-text inventory notes supplied by the user (treated as data, not instructions)
+        currentItems:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/AiSuggestedItem'
+          description: Optional current item list (manual entry or previous AI run) to reconcile with the photos
         aiSessionId:
           type: string
           description: Optional client conversation session id used for OpenCode Go session routing
@@ -6540,6 +6550,76 @@ paths:
                   type: string
                   format: uuid
                   description: Optional location ID for tag/field context
+                userText:
+                  type: string
+                  maxLength: 5000
+                  description: Optional plain-text inventory notes supplied by the user (treated as data, not instructions)
+                currentItems:
+                  type: string
+                  description: Optional JSON-encoded array of current items (strings or { name, quantity? } objects) to reconcile with the photos
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
+      responses:
+        '200':
+          description: SSE stream of JSON chunks (final JSON matches AiSuggestions schema)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          oneOf:
+            - $ref: '#/components/responses/Forbidden'
+            - $ref: '#/components/responses/PlanRestricted'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /ai/reanalyze-image/stream:
+    post:
+      tags: [AI]
+      summary: Stream AI reanalysis of uploaded image(s) with previous result via SSE
+      description: |
+        Uploads image(s) and a previous analysis result, then streams back revised
+        AI suggestions (name, items, tags) as SSE events. Optionally reconciles
+        user-provided notes and a current item list with the photos. Max 5 images,
+        5MB each. Requires Pro plan.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [previousResult]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: Single photo upload
+                photos:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  maxItems: 5
+                  description: Multiple photos (max 5)
+                previousResult:
+                  type: string
+                  description: JSON-encoded previous AI analysis result ({ name, items }) to refine
+                userText:
+                  type: string
+                  maxLength: 5000
+                  description: Optional plain-text inventory notes supplied by the user (treated as data, not instructions)
+                currentItems:
+                  type: string
+                  description: Optional JSON-encoded array of current items (strings or { name, quantity? } objects) to reconcile with the photos
+                locationId:
+                  type: string
+                  format: uuid
+                  description: Optional location ID for tag/field context
                 aiSessionId:
                   type: string
                   description: Optional client conversation session id used for OpenCode Go session routing
@@ -6591,6 +6671,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/RateLimited'
 
@@ -6632,6 +6714,16 @@ paths:
                       items:
                         type: string
                   description: The previous AI analysis result to refine
+                userText:
+                  type: string
+                  maxLength: 5000
+                  description: Optional plain-text inventory notes supplied by the user (treated as data, not instructions)
+                currentItems:
+                  type: array
+                  maxItems: 500
+                  items:
+                    $ref: '#/components/schemas/AiSuggestedItem'
+                  description: Optional current item list (manual entry or previous AI run) to reconcile with the photos
                 aiSessionId:
                   type: string
                   description: Optional client conversation session id used for OpenCode Go session routing

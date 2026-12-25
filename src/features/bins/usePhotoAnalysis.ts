@@ -2,8 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_AI_PHOTOS } from '@/features/ai/aiConstants';
 import type { AnalyzeStreamMode } from '@/features/ai/analyzeLabel';
 import { useAiStream } from '@/features/ai/useAiStream';
-import { buildAiPhotoFormData, compressPhotosForAi } from '@/features/photos/aiPhotoFormData';
+import { type BinItemPayload, buildAiPhotoFormData, compressPhotosForAi } from '@/features/photos/aiPhotoFormData';
 import type { AiSuggestions } from '@/types';
+
+export interface PhotoAnalysisContext {
+  userText?: string;
+  currentItems?: BinItemPayload[];
+}
 
 interface UsePhotoAnalysisOptions {
   locationId: string;
@@ -84,7 +89,7 @@ export function usePhotoAnalysis({
     reanalyze.clear();
   }, [analyze.clear, reanalyze.clear]);
 
-  async function handleAnalyze() {
+  async function handleAnalyze(context?: PhotoAnalysisContext) {
     if (photos.length === 0) return;
     if (!aiConfigured) {
       onAiSetupNeeded?.();
@@ -92,11 +97,11 @@ export function usePhotoAnalysis({
     }
     reanalyze.clear();
     const compressed = await compressPhotosForAi(photos);
-    const result = await analyze.stream(buildAiPhotoFormData({ photos: compressed, locationId }));
+    const result = await analyze.stream(buildAiPhotoFormData({ photos: compressed, locationId, ...context }));
     if (result) onApplyDirect?.(result);
   }
 
-  async function handleReanalyze(previousResult: AiSuggestions) {
+  async function handleReanalyze(previousResult: AiSuggestions, context?: PhotoAnalysisContext) {
     if (photos.length === 0) return;
     if (!aiConfigured) {
       onAiSetupNeeded?.();
@@ -104,7 +109,7 @@ export function usePhotoAnalysis({
     }
     analyze.clear();
     const compressed = await compressPhotosForAi(photos);
-    const result = await reanalyze.stream(buildAiPhotoFormData({ photos: compressed, locationId, previousResult }));
+    const result = await reanalyze.stream(buildAiPhotoFormData({ photos: compressed, locationId, previousResult, ...context }));
     if (result) onApplyDirect?.(result);
   }
 

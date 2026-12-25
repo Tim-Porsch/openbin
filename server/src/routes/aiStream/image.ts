@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { AI_CREDIT_WEIGHTS, visionWeight } from '../../lib/aiCreditWeights.js';
 import { buildMockAnalysisResult, loadPhotosForAnalysis } from '../../lib/aiPhotoLoader.js';
 import { buildReanalysisPrompt, buildReanalysisUserContent } from '../../lib/aiProviders.js';
-import { countUploadedFiles, extractPhotoIds, extractUploadedFiles, sanitizePreviousResult, validatePreviousResult } from '../../lib/aiRequestHelpers.js';
+import { countUploadedFiles, extractPhotoIds, extractUploadedFiles, parseCurrentItems, parseOptionalUserText, sanitizePreviousResult, validatePreviousResult } from '../../lib/aiRequestHelpers.js';
 import { aiRouteHandler } from '../../lib/aiRouteHandler.js';
 import { defaultAnalysisSystem, defaultAnalysisUserContent, runAnalysisStream } from '../../lib/aiStreamHandler.js';
 import { config, isDemoUser } from '../../lib/config.js';
@@ -19,6 +19,8 @@ const router = Router();
 // POST /api/ai/analyze-image/stream
 router.post('/analyze-image/stream', demoConnectionLimiter, demoAwareAnalyzeUpload, ...aiRateLimiters, requirePlusOrAbove(), requireAiAccess(), checkAiCredits((req) => visionWeight(imageCountFromReq(req))), aiRouteHandler('stream analyze image', async (req, res) => {
   const allFiles = extractUploadedFiles(req);
+  const userText = parseOptionalUserText(req.body?.userText);
+  const currentItems = parseCurrentItems(req.body?.currentItems);
   if (config.aiMock) { await sendMockJsonStream(res, buildMockAnalysisResult()); return; }
 
   await runAnalysisStream({
@@ -26,6 +28,8 @@ router.post('/analyze-image/stream', demoConnectionLimiter, demoAwareAnalyzeUplo
     res,
     images: allFiles.map((f) => ({ buffer: f.buffer, mimeType: f.mimetype })),
     locationId: req.body?.locationId,
+    userText,
+    currentItems,
     buildSystem: defaultAnalysisSystem(isDemoUser(req)),
     buildUserContent: defaultAnalysisUserContent,
   });
@@ -34,6 +38,8 @@ router.post('/analyze-image/stream', demoConnectionLimiter, demoAwareAnalyzeUplo
 // POST /api/ai/analyze/stream — stream analysis of stored photos
 router.post('/analyze/stream', ...aiRateLimiters, requirePlusOrAbove(), requireAiAccess(), checkAiCredits((req) => visionWeight(imageCountFromReq(req))), aiRouteHandler('stream analyze photo', async (req, res) => {
   const ids = extractPhotoIds(req.body);
+  const userText = parseOptionalUserText(req.body?.userText);
+  const currentItems = parseCurrentItems(req.body?.currentItems);
   if (config.aiMock) { await sendMockJsonStream(res, buildMockAnalysisResult()); return; }
 
   const loaded = await loadPhotosForAnalysis(ids, req.user!.id);
@@ -46,6 +52,8 @@ router.post('/analyze/stream', ...aiRateLimiters, requirePlusOrAbove(), requireA
     req,
     res,
     images: loaded.images.map((img) => ({ buffer: img.buffer, mimeType: img.mimeType })),
+    userText,
+    currentItems,
     buildSystem: defaultAnalysisSystem(isDemoUser(req)),
     buildUserContent: defaultAnalysisUserContent,
   });
@@ -55,6 +63,8 @@ router.post('/analyze/stream', ...aiRateLimiters, requirePlusOrAbove(), requireA
 router.post('/reanalyze/stream', ...aiRateLimiters, requirePlusOrAbove(), requireAiAccess(), checkAiCredits((req) => visionWeight(imageCountFromReq(req))), aiRouteHandler('stream reanalyze photo', async (req, res) => {
   const ids = extractPhotoIds(req.body);
   const safePrevious = sanitizePreviousResult(validatePreviousResult(req.body.previousResult));
+  const userText = parseOptionalUserText(req.body?.userText);
+  const currentItems = parseCurrentItems(req.body?.currentItems);
 
   if (config.aiMock) { await sendMockJsonStream(res, buildMockAnalysisResult()); return; }
 
@@ -68,8 +78,10 @@ router.post('/reanalyze/stream', ...aiRateLimiters, requirePlusOrAbove(), requir
     req,
     res,
     images: loaded.images.map((img) => ({ buffer: img.buffer, mimeType: img.mimeType })),
+    userText,
+    currentItems,
     buildSystem: () => buildReanalysisPrompt(),
-    buildUserContent: ({ imageParts }) => buildReanalysisUserContent(safePrevious, imageParts),
+    buildUserContent: (args) => buildReanalysisUserContent(safePrevious, args.imageParts, args),
   });
 }));
 
@@ -78,6 +90,8 @@ router.post('/reanalyze-image/stream', memoryPhotoUpload.fields(analyzeImageFiel
   const allFiles = extractUploadedFiles(req);
 
   const safePrevious = previousItems(req.body?.previousResult);
+  const userText = parseOptionalUserText(req.body?.userText);
+  const currentItems = parseCurrentItems(req.body?.currentItems);
 
   if (config.aiMock) { await sendMockJsonStream(res, buildMockAnalysisResult()); return; }
 
@@ -86,8 +100,10 @@ router.post('/reanalyze-image/stream', memoryPhotoUpload.fields(analyzeImageFiel
     res,
     images: allFiles.map((f) => ({ buffer: f.buffer, mimeType: f.mimetype })),
     locationId: req.body?.locationId,
+    userText,
+    currentItems,
     buildSystem: () => buildReanalysisPrompt(),
-    buildUserContent: ({ imageParts }) => buildReanalysisUserContent(safePrevious, imageParts),
+    buildUserContent: (args) => buildReanalysisUserContent(safePrevious, args.imageParts, args),
   });
 }));
 

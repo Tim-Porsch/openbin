@@ -2,7 +2,7 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../index.js';
-import { createTestLocation, createTestUser, joinTestLocation } from './helpers.js';
+import { createTestLocation, createTestUser, joinTestLocation, TEST_PNG } from './helpers.js';
 
 let app: Express;
 beforeEach(() => { app = createApp(); });
@@ -121,6 +121,58 @@ describe('AI streaming routes', () => {
         .send({ previousResult: { name: 'Bin', items: ['item1'] } });
       expect(res.status).toBe(422);
       expect(res.body.message).toMatch(/correction/i);
+    });
+
+    it('POST /api/ai/analyze-image/stream — 422 for userText over 5000 characters', async () => {
+      const res = await request(app)
+        .post('/api/ai/analyze-image/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .field('userText', 'a'.repeat(5001))
+        .attach('photo', TEST_PNG, { filename: 'bin.png', contentType: 'image/png' });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('userText must be 5000 characters or less');
+    });
+
+    it('POST /api/ai/analyze-image/stream — 422 for invalid currentItems JSON', async () => {
+      const res = await request(app)
+        .post('/api/ai/analyze-image/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .field('currentItems', '{not json')
+        .attach('photo', TEST_PNG, { filename: 'bin.png', contentType: 'image/png' });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('currentItems must be valid JSON');
+    });
+
+    it('POST /api/ai/analyze-image/stream — 422 for non-array currentItems', async () => {
+      const res = await request(app)
+        .post('/api/ai/analyze-image/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .field('currentItems', '{"name":"Tape"}')
+        .attach('photo', TEST_PNG, { filename: 'bin.png', contentType: 'image/png' });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('currentItems must be an array');
+    });
+
+    it('POST /api/ai/reanalyze-image/stream — 422 for userText over 5000 characters', async () => {
+      const res = await request(app)
+        .post('/api/ai/reanalyze-image/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .field('previousResult', JSON.stringify({ name: 'Bin', items: ['Tape'] }))
+        .field('userText', 'a'.repeat(5001))
+        .attach('photo', TEST_PNG, { filename: 'bin.png', contentType: 'image/png' });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('userText must be 5000 characters or less');
+    });
+
+    it('POST /api/ai/reanalyze-image/stream — 422 for invalid currentItems JSON', async () => {
+      const res = await request(app)
+        .post('/api/ai/reanalyze-image/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .field('previousResult', JSON.stringify({ name: 'Bin', items: ['Tape'] }))
+        .field('currentItems', '{not json')
+        .attach('photo', TEST_PNG, { filename: 'bin.png', contentType: 'image/png' });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('currentItems must be valid JSON');
     });
 
     it('POST /api/ai/reanalyze-image/stream — 422 for no photo file', async () => {

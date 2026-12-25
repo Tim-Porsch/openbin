@@ -2,6 +2,7 @@ import type { UserContent } from 'ai';
 import type { Request, Response } from 'express';
 import type { AiProviderConfig } from './aiCaller.js';
 import { resizeImageForAi } from './aiImageResize.js';
+import type { AiSuggestedItem } from './aiProviders.js';
 import { buildSystemPrompt as buildAnalysisPrompt, buildAnalysisUserText, IMAGE_TOKENS_MULTI, IMAGE_TOKENS_SINGLE } from './aiProviders.js';
 import { AiSuggestionsSchema } from './aiSchemas.js';
 import type { TaskType, UserAiSettings } from './aiSettings.js';
@@ -77,7 +78,16 @@ export interface AnalysisStreamArgs {
   /** System-prompt builder. Receives user settings so it can read custom_prompt. */
   buildSystem: (settings: UserAiSettings) => string;
   /** User-content builder. Receives image parts so callers can wrap them (e.g. reanalysis). */
-  buildUserContent: (args: { imageParts: Array<{ type: 'image'; image: Buffer; mimeType: string }>; imageCount: number }) => UserContent;
+  buildUserContent: (args: {
+    imageParts: Array<{ type: 'image'; image: Buffer; mimeType: string }>;
+    imageCount: number;
+    userText?: string;
+    currentItems?: AiSuggestedItem[];
+  }) => UserContent;
+  /** Optional plain-text inventory notes supplied by the user (treated as data, not instructions). */
+  userText?: string;
+  /** Optional current item list supplied by the user (manual entry or a previous AI run). */
+  currentItems?: AiSuggestedItem[];
   /** Optional maxTokens override; defaults to the image-token budget based on image count. */
   maxTokens?: number;
 }
@@ -89,7 +99,7 @@ export interface AnalysisStreamArgs {
  * image-part assembly, and SSE piping.
  */
 export async function runAnalysisStream(args: AnalysisStreamArgs): Promise<void> {
-  const { req, res, images, locationId, buildSystem, buildUserContent, maxTokens } = args;
+  const { req, res, images, locationId, buildSystem, buildUserContent, maxTokens, userText, currentItems } = args;
   if (!await verifyOptionalLocationMembership(locationId, req.user!.id)) {
     throw new ForbiddenError('Not a member of this location');
   }
@@ -121,7 +131,7 @@ export async function runAnalysisStream(args: AnalysisStreamArgs): Promise<void>
 
   await (args.respond ?? pipeAiStreamToResponse)(res, model, {
     system: buildSystem(settings),
-    userContent: buildUserContent({ imageParts, imageCount: images.length }),
+    userContent: buildUserContent({ imageParts, imageCount: images.length, userText, currentItems }),
     schema: args.schema ?? AiSuggestionsSchema,
     ...streamOpts(settings, req, {
       maxTokens: maxTokens ?? (images.length > 1 ? IMAGE_TOKENS_MULTI : IMAGE_TOKENS_SINGLE),
@@ -135,9 +145,14 @@ export function defaultAnalysisSystem(demo: boolean): (settings: UserAiSettings)
 }
 
 /** Convenience: default user-content builder that appends the standard analyze text after the images. */
-export function defaultAnalysisUserContent(args: { imageParts: Array<{ type: 'image'; image: Buffer; mimeType: string }>; imageCount: number }): UserContent {
+export function defaultAnalysisUserContent(args: {
+  imageParts: Array<{ type: 'image'; image: Buffer; mimeType: string }>;
+  imageCount: number;
+  userText?: string;
+  currentItems?: AiSuggestedItem[];
+}): UserContent {
   return [
     ...args.imageParts,
-    { type: 'text' as const, text: buildAnalysisUserText(args.imageCount) },
+    { type: 'text' as const, text: buildAnalysisUserText(args.imageCount, { userText: args.userText, currentItems: args.currentItems }) },
   ];
 }

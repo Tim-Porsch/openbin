@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { AiConfiguredIndicator, InlineAiSetup } from '@/features/ai/InlineAiSetup';
 import { useAiProviderSetup } from '@/features/ai/useAiProviderSetup';
 import { useAiSettings } from '@/features/ai/useAiSettings';
@@ -21,7 +22,6 @@ import { BinMoreOptionsSection } from './BinMoreOptionsSection';
 import { ItemList } from './ItemList';
 import { PhotoBulkAdd } from './PhotoBulkAdd';
 import { PhotoUploadSection } from './PhotoUploadSection';
-import { QuickAddWidget } from './QuickAddWidget';
 import { type AiFillField, useAiFillState } from './useAiFillState';
 import { useBinCreateWizard } from './useBinCreateWizard';
 import { useBinFormFields } from './useBinFormFields';
@@ -114,6 +114,16 @@ export function BinCreateForm({
 
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
+  // Plain text passed to AI as items/notes context; kept after AI fills so it can be refined and re-run.
+  const [aiInputText, setAiInputText] = useState('');
+  const [aiTextError, setAiTextError] = useState<string | null>(null);
+  // Text that was sent with the in-flight AI request, and text from the last successful result.
+  const pendingAiTextRef = useRef('');
+  const appliedAiTextRef = useRef('');
+  const aiAnalysisContext = () => ({
+    userText: aiInputText,
+    currentItems: items.map((i) => ({ name: i.name, quantity: i.quantity })),
+  });
 
   // Onboarding-specific: inline AI setup
   const [aiExpanded, setAiExpanded] = useState(false);
@@ -169,6 +179,8 @@ export function BinCreateForm({
     locationId,
     aiConfigured: isFull ? aiReady : aiConfiguredInline,
     onApplyDirect: (result) => {
+      appliedAiTextRef.current = pendingAiTextRef.current;
+      setAiTextError(null);
       aiFill.snapshot({ name, items });
       deferredAiFill.schedule(result);
     },
@@ -223,7 +235,14 @@ export function BinCreateForm({
 
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting || !name.trim()) return;
+    if (submitting) return;
+    const pendingAiText = aiInputText.trim();
+    if (pendingAiText && pendingAiText !== appliedAiTextRef.current) {
+      setAiTextError('Tap Populate using AI to apply your text, or clear the field before creating.');
+      return;
+    }
+    setAiTextError(null);
+    if (!name.trim()) return;
     onSubmit({
       name: name.trim(),
       items: binItemsToPayload(items),
@@ -283,6 +302,31 @@ export function BinCreateForm({
         <>
           <PhotoUploadSection {...photoUploadProps} />
 
+          <div className="space-y-1.5">
+            <label htmlFor="bin-ai-text" className={sectionHeader}>Items or notes for AI (optional)</label>
+            <Textarea
+              id="bin-ai-text"
+              value={aiInputText}
+              onChange={(e) => {
+                setAiInputText(e.target.value);
+                setAiTextError(null);
+              }}
+              placeholder="Type what's in the bin — list items, add notes, or use keyboard dictation"
+              maxLength={5000}
+              rows={3}
+              aria-invalid={!!aiTextError}
+              className={cn('min-h-[80px] py-2.5 text-[15px] leading-relaxed', aiTextError && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]')}
+            />
+            <p className="text-[12px] text-[var(--text-tertiary)] leading-snug">
+              Sent to the AI when you tap Populate using AI. Name and items are filled from the result.
+            </p>
+            {aiTextError && (
+              <p role="alert" className="text-[12px] text-[var(--destructive)]">
+                {aiTextError}
+              </p>
+            )}
+          </div>
+
           <BinAiFillSection
             analyzing={analyzing}
             analyzeError={analyzeError}
@@ -296,8 +340,16 @@ export function BinCreateForm({
             name={name}
             items={items}
             filledCount={aiFill.filled.size}
-            onAnalyze={handleAnalyze}
-            onReanalyze={handleReanalyze}
+            onAnalyze={() => {
+              pendingAiTextRef.current = aiInputText.trim();
+              setAiTextError(null);
+              handleAnalyze(aiAnalysisContext());
+            }}
+            onReanalyze={(prev) => {
+              pendingAiTextRef.current = aiInputText.trim();
+              setAiTextError(null);
+              handleReanalyze(prev, aiAnalysisContext());
+            }}
             onConfigureAi={() => setShowAiSetup(true)}
           />
 
@@ -343,16 +395,7 @@ export function BinCreateForm({
               items={items}
               onItemsChange={setItems}
               headerExtra={aiFill.filled.has('items') ? <AiBadge onUndo={() => handleUndoAiField('items')} /> : undefined}
-              footerSlot={
-                <QuickAddWidget
-                  quickAdd={quickAdd}
-                  aiEnabled={showAi}
-                  dictation={dictation}
-                  canTranscribe={canTranscribe}
-                  variant="inline"
-                  isEmptyList={items.length === 0}
-                />
-              }
+              emptyMessage="No items yet"
             />
           </div>
 

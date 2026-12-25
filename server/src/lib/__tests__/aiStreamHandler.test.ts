@@ -66,9 +66,10 @@ vi.mock('../aiSchemas.js', () => ({
 }));
 
 import { resizeImageForAi } from '../aiImageResize.js';
+import { buildAnalysisUserText } from '../aiProviders.js';
 import { resolvePinnedFetch } from '../aiSsrf.js';
 import { pipeAiStreamToResponse } from '../aiStream.js';
-import { resolveUserModel, runAnalysisStream } from '../aiStreamHandler.js';
+import { defaultAnalysisUserContent, resolveUserModel, runAnalysisStream } from '../aiStreamHandler.js';
 import { getCachedOpenCodeGoModel, waitForOpenCodeGoCatalog } from '../opencodeGo.js';
 import { createSdkModel } from '../sdkProviderFactory.js';
 import { resolveTaskConfig } from '../taskRouting.js';
@@ -106,6 +107,31 @@ describe('runAnalysisStream', () => {
     expect(capturedImageParts).toHaveLength(1);
     expect(capturedImageParts[0].image).toEqual(Buffer.from('RESIZED'));
     expect(capturedImageParts[0].mimeType).toBe('image/webp');
+  });
+
+  it('forwards userText and currentItems to buildUserContent', async () => {
+    const buildUserContent = vi.fn(() => 'mock-content' as unknown as import('ai').UserContent);
+    const mockReq = { user: { id: 'user-1' }, once: vi.fn().mockReturnThis() } as unknown as Request;
+    const mockRes = {} as Response;
+    const currentItems = [{ name: 'Tape', quantity: 2 }];
+
+    await runAnalysisStream({
+      req: mockReq,
+      res: mockRes,
+      images: [{ buffer: Buffer.from('IMG'), mimeType: 'image/jpeg' }],
+      userText: 'three rolls of tape',
+      currentItems,
+      buildSystem: () => 'sys',
+      buildUserContent,
+    });
+
+    expect(buildUserContent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        imageCount: 1,
+        userText: 'three rolls of tape',
+        currentItems,
+      }),
+    );
   });
 
   it('rejects image analysis when the resolved OpenCode Go model lacks vision', async () => {
@@ -194,6 +220,23 @@ describe('runAnalysisStream', () => {
 
     expect(resizeImageForAi).toHaveBeenCalledTimes(1);
     expect(pipeAiStreamToResponse).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('defaultAnalysisUserContent', () => {
+  it('forwards userText and currentItems to buildAnalysisUserText', () => {
+    const currentItems = [{ name: 'Tape', quantity: 2 }];
+    defaultAnalysisUserContent({
+      imageParts: [],
+      imageCount: 2,
+      userText: 'three rolls of tape',
+      currentItems,
+    });
+
+    expect(buildAnalysisUserText).toHaveBeenCalledWith(
+      2,
+      { userText: 'three rolls of tape', currentItems },
+    );
   });
 });
 

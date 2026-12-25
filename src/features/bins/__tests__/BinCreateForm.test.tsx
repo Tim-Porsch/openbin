@@ -1,29 +1,45 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AiSuggestions } from '@/types';
 
-const mockAddPhotosFromFiles = vi.fn();
+const mocks = vi.hoisted(() => ({
+  addPhotosFromFiles: vi.fn(),
+  handleAnalyze: vi.fn(),
+  handleReanalyze: vi.fn(),
+  onApplyDirect: null as ((result: AiSuggestions) => void) | null,
+  photos: [] as File[],
+  aiEnabled: false,
+  aiSettings: null as { id: string } | null,
+}));
 
 vi.mock('../usePhotoAnalysis', () => ({
-  usePhotoAnalysis: () => ({
-    fileInputRef: { current: null },
-    photos: [] as File[],
-    photoPreviews: [] as string[],
-    analyzing: false,
-    analyzeError: null,
-    analyzeMode: 'idle' as const,
-    analyzePartialText: '',
-    cancelAnalyze: vi.fn(),
-    handlePhotoSelect: vi.fn(),
-    handleRemovePhoto: vi.fn(),
-    addPhotosFromFiles: mockAddPhotosFromFiles,
-    handleAnalyze: vi.fn(),
-    handleReanalyze: vi.fn(),
-  }),
+  usePhotoAnalysis: (options: { onApplyDirect?: (result: AiSuggestions) => void }) => {
+    mocks.onApplyDirect = options.onApplyDirect ?? null;
+    return {
+      fileInputRef: { current: null },
+      photos: mocks.photos,
+      photoPreviews: [] as string[],
+      analyzing: false,
+      analyzeError: null,
+      analyzeMode: 'idle' as const,
+      analyzePartialText: '',
+      cancelAnalyze: vi.fn(),
+      handlePhotoSelect: vi.fn(),
+      handleRemovePhoto: vi.fn(),
+      addPhotosFromFiles: mocks.addPhotosFromFiles,
+      handleAnalyze: mocks.handleAnalyze,
+      handleReanalyze: mocks.handleReanalyze,
+    };
+  },
+}));
+
+vi.mock('@/lib/reducedMotion', () => ({
+  prefersReducedMotion: () => true,
 }));
 
 vi.mock('@/features/ai/useAiSettings', () => ({
-  useAiSettings: () => ({ settings: null, isLoading: false }),
+  useAiSettings: () => ({ settings: mocks.aiSettings, isLoading: false }),
 }));
 
 vi.mock('@/features/ai/useAiProviderSetup', () => ({
@@ -31,7 +47,7 @@ vi.mock('@/features/ai/useAiProviderSetup', () => ({
 }));
 
 vi.mock('@/lib/aiToggle', () => ({
-  useAiEnabled: () => ({ aiEnabled: false }),
+  useAiEnabled: () => ({ aiEnabled: mocks.aiEnabled }),
 }));
 
 vi.mock('@/features/areas/useAreas', () => ({
@@ -152,15 +168,22 @@ function renderForm(props: Partial<React.ComponentProps<typeof BinCreateForm>> =
     onSubmit,
     ...props,
   };
-  return render(
+  const rendered = render(
     <MemoryRouter>
       <BinCreateForm {...defaults} />
     </MemoryRouter>,
   );
+  return { ...rendered, onSubmit };
 }
 
 beforeEach(() => {
-  mockAddPhotosFromFiles.mockClear();
+  mocks.addPhotosFromFiles.mockClear();
+  mocks.handleAnalyze.mockClear();
+  mocks.handleReanalyze.mockClear();
+  mocks.onApplyDirect = null;
+  mocks.photos = [];
+  mocks.aiEnabled = false;
+  mocks.aiSettings = null;
 });
 
 describe('BinCreateForm initialPhotos seeding', () => {
@@ -173,8 +196,8 @@ describe('BinCreateForm initialPhotos seeding', () => {
 
     renderForm({ initialPhotos: files, onInitialPhotosConsumed });
 
-    expect(mockAddPhotosFromFiles).toHaveBeenCalledTimes(1);
-    expect(mockAddPhotosFromFiles).toHaveBeenCalledWith(files);
+    expect(mocks.addPhotosFromFiles).toHaveBeenCalledTimes(1);
+    expect(mocks.addPhotosFromFiles).toHaveBeenCalledWith(files);
     expect(onInitialPhotosConsumed).toHaveBeenCalledTimes(1);
   });
 
@@ -200,7 +223,7 @@ describe('BinCreateForm initialPhotos seeding', () => {
       );
     });
 
-    expect(mockAddPhotosFromFiles).toHaveBeenCalledTimes(1);
+    expect(mocks.addPhotosFromFiles).toHaveBeenCalledTimes(1);
     expect(consumed1).toHaveBeenCalledTimes(1);
     expect(consumed2).not.toHaveBeenCalled();
   });
@@ -208,14 +231,14 @@ describe('BinCreateForm initialPhotos seeding', () => {
   it('does nothing when initialPhotos is null', () => {
     const onInitialPhotosConsumed = vi.fn();
     renderForm({ initialPhotos: null, onInitialPhotosConsumed });
-    expect(mockAddPhotosFromFiles).not.toHaveBeenCalled();
+    expect(mocks.addPhotosFromFiles).not.toHaveBeenCalled();
     expect(onInitialPhotosConsumed).not.toHaveBeenCalled();
   });
 
   it('does nothing when initialPhotos is an empty array', () => {
     const onInitialPhotosConsumed = vi.fn();
     renderForm({ initialPhotos: [], onInitialPhotosConsumed });
-    expect(mockAddPhotosFromFiles).not.toHaveBeenCalled();
+    expect(mocks.addPhotosFromFiles).not.toHaveBeenCalled();
     expect(onInitialPhotosConsumed).not.toHaveBeenCalled();
   });
 });
@@ -254,5 +277,211 @@ describe('BinCreateForm wizard mode', () => {
     Object.defineProperty(input, 'files', { value: files });
     fireEvent.change(input);
     await waitFor(() => expect(screen.getByTestId('photo-bulk-add')).toBeInTheDocument());
+  });
+});
+
+describe('BinCreateForm full mode AI populate', () => {
+  function enableAiWithPhoto() {
+    mocks.aiEnabled = true;
+    mocks.aiSettings = { id: 's1' };
+    mocks.photos = [new File(['img'], 'bin.jpg', { type: 'image/jpeg' })];
+  }
+
+  it('renders a plain text box and Populate using AI without quick-add/mic/star controls', () => {
+    enableAiWithPhoto();
+    const { container } = renderForm();
+
+    const textbox = screen.getByLabelText(/items or notes/i);
+    expect(textbox.tagName).toBe('TEXTAREA');
+    expect(textbox).toHaveAttribute('rows', '3');
+    expect(textbox).toHaveAttribute('maxlength', '5000');
+
+    expect(screen.getByRole('button', { name: /populate using ai/i })).toBeEnabled();
+    expect(container.querySelector('[data-tour="quick-add"]')).toBeNull();
+    expect(screen.queryByPlaceholderText(/add items/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/add with ai/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/dictate/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/add item/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps Populate using AI disabled until a photo is added', () => {
+    mocks.aiEnabled = true;
+    mocks.aiSettings = { id: 's1' };
+    mocks.photos = [];
+    renderForm();
+
+    expect(screen.getByRole('button', { name: /populate using ai/i })).toBeDisabled();
+  });
+
+  it('sends typed text and current items to AI without converting the text into items', () => {
+    enableAiWithPhoto();
+    renderForm();
+
+    const textbox = screen.getByLabelText(/items or notes/i) as HTMLTextAreaElement;
+    fireEvent.change(textbox, { target: { value: '  two hammers and a roll of tape  ' } });
+    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+
+    expect(mocks.handleAnalyze).toHaveBeenCalledTimes(1);
+    expect(mocks.handleAnalyze).toHaveBeenCalledWith({
+      userText: '  two hammers and a roll of tape  ',
+      currentItems: [],
+    });
+    // Text stays in the field (it is not auto-converted into item rows).
+    expect(textbox.value).toBe('  two hammers and a roll of tape  ');
+    expect(screen.getByText('0 Items')).toBeInTheDocument();
+  });
+
+  it('does not show the misleading add-one-below empty hint in full mode', () => {
+    renderForm();
+    expect(screen.queryByText(/add one below/i)).not.toBeInTheDocument();
+    expect(screen.getByText('No items yet')).toBeInTheDocument();
+  });
+
+  it('shows helper text describing when the typed AI text is sent', () => {
+    renderForm();
+    expect(screen.getByText(/sent to the ai when you tap populate using ai/i)).toBeInTheDocument();
+  });
+
+  it('blocks Create and shows an error when typed text was not applied by AI', () => {
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    fireEvent.change(screen.getByLabelText(/items or notes for ai/i), { target: { value: 'two hammers' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(/tap populate using ai to apply your text, or clear the field before creating/i);
+  });
+
+  it('allows Create after typed text is applied by a successful Populate using AI', () => {
+    enableAiWithPhoto();
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    fireEvent.change(screen.getByLabelText(/items or notes for ai/i), { target: { value: 'two hammers' } });
+    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+
+    const result: AiSuggestions = { name: 'Garage Tools', items: [{ name: 'Hammer', quantity: 2 }] };
+    act(() => mocks.onApplyDirect?.(result));
+
+    expect((screen.getByLabelText(/^name/i) as HTMLInputElement).value).toBe('Garage Tools');
+    expect(screen.getByDisplayValue('Hammer')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].name).toBe('Garage Tools');
+  });
+
+  it('blocks Create again after editing applied text until re-populated or cleared', () => {
+    enableAiWithPhoto();
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    const textbox = screen.getByLabelText(/items or notes for ai/i);
+    fireEvent.change(textbox, { target: { value: 'two hammers' } });
+    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }] }));
+
+    // Edit the text after a successful populate: must populate again or clear.
+    fireEvent.change(textbox, { target: { value: 'three hammers' } });
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/tap populate using ai to apply your text/i);
+
+    // Error resets on edit; re-populating applies the new text and unblocks submit.
+    fireEvent.change(textbox, { target: { value: 'four hammers' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 4 }] }));
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    // Clearing applied text after an edit also allows Create.
+    fireEvent.change(textbox, { target: { value: 'some unsent note' } });
+    fireEvent.change(textbox, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it('allows Create when editing name/items manually after a successful populate', () => {
+    enableAiWithPhoto();
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    fireEvent.change(screen.getByLabelText(/items or notes for ai/i), { target: { value: 'two hammers' } });
+    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }] }));
+
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Workshop Tools' } });
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].name).toBe('Workshop Tools');
+  });
+
+  it('forwards latest edited text and current items to handleReanalyze', async () => {
+    enableAiWithPhoto();
+    renderForm();
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    const textbox = screen.getByLabelText(/items or notes for ai/i);
+    fireEvent.change(textbox, { target: { value: 'two hammers' } });
+    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }] }));
+
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Workshop' } });
+    fireEvent.change(textbox, { target: { value: 'three hammers plus a screwdriver' } });
+    const itemInput = screen.getByLabelText('Item name');
+    fireEvent.change(itemInput, { target: { value: 'Sledgehammer' } });
+    fireEvent.blur(itemInput);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /reanalyze photos and text with ai/i }));
+
+    expect(mocks.handleReanalyze).toHaveBeenCalledTimes(1);
+    expect(mocks.handleReanalyze).toHaveBeenCalledWith(
+      { name: 'Workshop', items: [{ name: 'Sledgehammer', quantity: 2 }] },
+      {
+        userText: 'three hammers plus a screwdriver',
+        currentItems: [{ name: 'Sledgehammer', quantity: 2 }],
+      },
+    );
+  });
+
+  it('marks reanalyzed text as applied so Create is allowed after reanalyze', () => {
+    enableAiWithPhoto();
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    const textbox = screen.getByLabelText(/items or notes for ai/i);
+    fireEvent.change(textbox, { target: { value: 'two hammers' } });
+    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }] }));
+
+    fireEvent.change(textbox, { target: { value: 'two hammers and nails' } });
+    fireEvent.click(screen.getByRole('button', { name: /reanalyze photos and text with ai/i }));
+    act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }, { name: 'Nails', quantity: 1 }] }));
+
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('restores previous name and items when undoing AI fields', () => {
+    enableAiWithPhoto();
+    renderForm();
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Old Name' } });
+    fireEvent.change(screen.getByLabelText(/items or notes for ai/i), { target: { value: 'one hammer' } });
+    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    act(() => mocks.onApplyDirect?.({ name: 'New Name', items: [{ name: 'Hammer', quantity: 3 }] }));
+
+    expect((screen.getByLabelText(/^name/i) as HTMLInputElement).value).toBe('New Name');
+    expect(screen.getByDisplayValue('Hammer')).toBeInTheDocument();
+
+    const undoButtons = screen.getAllByRole('button', { name: /undo ai suggestion/i });
+    fireEvent.click(undoButtons[0]);
+    expect((screen.getByLabelText(/^name/i) as HTMLInputElement).value).toBe('Old Name');
+    fireEvent.click(screen.getAllByRole('button', { name: /undo ai suggestion/i })[0]);
+    expect(screen.queryByDisplayValue('Hammer')).not.toBeInTheDocument();
+    expect(screen.getByText('0 Items')).toBeInTheDocument();
   });
 });
