@@ -220,6 +220,36 @@ it('confirms before dismissing an unsaved draft from Cancel, backdrop and Escape
   vi.unstubAllGlobals();
 });
 
+it('corrects suggested quantities locally and never turns a cleared quantity into a removal', async () => {
+  vi.clearAllMocks();
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [{ id: 'p', name: 'Tape', quantity: 1 }] } as Bin;
+  mocks.stream.mockResolvedValue({
+    observations: [
+      { index: 0, name: 'Tape', status: 'stated', quantity: 3 },
+      { index: -1, name: 'Nails', status: 'new', quantity: null },
+    ],
+  });
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'More tape and nails' } });
+  fireEvent.click(screen.getByText('Review changes'));
+  const tape = await screen.findByLabelText('Quantity for Tape');
+  for (const value of ['', '0', '1.5', '1000000']) {
+    fireEvent.change(tape, { target: { value } });
+    expect(screen.getByText('Save inventory')).toBeDisabled();
+  }
+  fireEvent.change(tape, { target: { value: '5' } });
+  fireEvent.change(screen.getByLabelText('Quantity for Nails'), { target: { value: '12' } });
+  fireEvent.click(screen.getByText('Save inventory'));
+  await waitFor(() => expect(mocks.showToast).toHaveBeenCalled());
+  expect(mocks.stream).toHaveBeenCalledTimes(1);
+  const form = vi.mocked(apiFetch).mock.calls[0][1]?.body as FormData;
+  expect(JSON.parse(String(form.get('patch')))).toMatchObject({
+    changes: [{ id: 'p', quantity: 5 }],
+    add: [{ name: 'Nails', quantity: 12 }],
+  });
+});
+
 it('retains a rejected removal when reviewing unchanged text again', async () => {
   vi.clearAllMocks();
   const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [{ id: 'p', name: 'Tape', quantity: 1 }] } as Bin;

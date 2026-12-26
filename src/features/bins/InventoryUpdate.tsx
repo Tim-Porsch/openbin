@@ -26,10 +26,19 @@ import { apiFetch } from '@/lib/api';
 import { useWarnOnUnload } from '@/lib/useWarnOnUnload';
 import { cn, focusRing } from '@/lib/utils';
 import type { Bin, ItemCheckout } from '@/types';
-import { type Comparison, inventoryDiff } from './inventoryDiff';
+import { type Comparison, type InventoryChoice, inventoryDiff } from './inventoryDiff';
 import { notifyBinsChanged } from './useBins';
 
 type Props = { bin: Bin; photoIds: string[]; checkouts?: ItemCheckout[] };
+
+// For existing items a null quantity is a deletion, never an empty numeric input.
+function reviewedQuantity(choice: InventoryChoice): number | null | undefined {
+  const value = choice.quantityInput;
+  if (value === undefined) return choice.quantity;
+  if (!choice.id && value === '') return null;
+  return /^\d{1,6}$/.test(value) && Number(value) > 0 ? Number(value) : undefined;
+}
+
 function refresh() {
   notifyBinsChanged();
   notifyPhotosChanged();
@@ -170,8 +179,10 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
         const prior = previousChoices.current.find(
           (c) => c.id === choice.id && c.name === choice.name && c.quantity === choice.quantity,
         );
-        if (prior && description === lastDescription && prior.removal === choice.removal && (!conflict || !prior.selected))
+        if (prior && description === lastDescription && prior.removal === choice.removal && (!conflict || !prior.selected)) {
           choice.selected = prior.selected;
+          choice.quantityInput = prior.quantityInput;
+        }
       }
       setLastDescription(description);
       setReview(next);
@@ -191,9 +202,15 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
     }
   }
 
+  function updateChoice(choice: InventoryChoice, edit: Partial<InventoryChoice>) {
+    if (!review) return;
+    setReview({ ...review, choices: review.choices.map((c) => c === choice ? { ...c, ...edit } : c) });
+  }
+
   const selected = review?.choices.filter((c) => c.selected) ?? [];
+  const invalidQuantity = selected.some((choice) => reviewedQuantity(choice) === undefined);
   async function apply() {
-    if (!review || saving) return;
+    if (!review || saving || invalidQuantity) return;
     const body = new FormData();
 
     body.append(
@@ -202,8 +219,8 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
         items: bin.items,
         photoIds,
         review: photos.length ? review.evidence : undefined,
-        changes: selected.filter((c) => c.id).map(({ id, quantity }) => ({ id, quantity })),
-        add: selected.filter((c) => !c.id).map(({ name, quantity }) => ({ name, quantity })),
+        changes: selected.filter((c) => c.id).map((c) => ({ id: c.id, quantity: reviewedQuantity(c) })),
+        add: selected.filter((c) => !c.id).map((c) => ({ name: c.name, quantity: reviewedQuantity(c) })),
       }),
     );
     setSaving(true);
@@ -424,7 +441,21 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
                           {choice.evidence && (
                             <p className="text-sm text-[var(--text-secondary)]">{choice.evidence}</p>
                           )}
-                          {choice.label && (
+                          {choice.selected && (!choice.id || choice.quantity !== null) ? (
+                            <label className="mt-1 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                              {choice.id ? `${choice.previousQuantity ?? '—'} →` : 'Qty'}
+                              <input
+                                aria-label={`Quantity for ${choice.name}`}
+                                aria-invalid={reviewedQuantity(choice) === undefined}
+                                inputMode="numeric"
+                                placeholder="—"
+                                disabled={saving}
+                                value={choice.quantityInput ?? choice.quantity ?? ''}
+                                onChange={(event) => updateChoice(choice, { quantityInput: event.target.value })}
+                                className={cn('h-11 w-24 rounded-[var(--radius-sm)] border border-[var(--border-flat)] bg-[var(--bg-input)] px-2 text-base tabular-nums text-[var(--text-primary)] aria-invalid:border-[var(--destructive)]', focusRing)}
+                              />
+                            </label>
+                          ) : choice.label && (
                             <div className="text-sm text-[var(--text-secondary)]">{choice.label}</div>
                           )}
                         </div>
@@ -446,14 +477,7 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
                                       : 'bg-[var(--accent)] text-[var(--text-on-accent)]'
                                     : 'text-[var(--text-secondary)]')
                                 }
-                                onClick={() =>
-                                  setReview({
-                                    ...review,
-                                    choices: review.choices.map((c) =>
-                                      c === choice ? { ...c, selected: Boolean(j) } : c,
-                                    ),
-                                  })
-                                }
+                                onClick={() => updateChoice(choice, { selected: Boolean(j) })}
                               >
                                 {active && <Check className="size-3.5" />}
                                 {label}
@@ -512,6 +536,11 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
               )}
             </div>
           )}
+          {!editing && invalidQuantity && (
+            <p role="alert" className="mb-2 text-sm text-[var(--destructive)]">
+              Enter a whole number from 1 to 999999, or skip the change.
+            </p>
+          )}
           {failure && (
             <p role="alert" className="mb-2 text-sm text-[var(--destructive)]">
               {failure}
@@ -534,7 +563,7 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
             ) : review ? (
               <Button
                 className="flex-1"
-                disabled={saving || (!photos.length && !selected.length)}
+                disabled={saving || invalidQuantity || (!photos.length && !selected.length)}
                 onClick={apply}
               >
                 {saving ? 'Saving…' : 'Save inventory'}

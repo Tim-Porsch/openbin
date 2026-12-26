@@ -17,7 +17,9 @@ type Observation = {
   quantity: number | null;
 };
 export type Comparison = { coverage?: 'partial' | 'full'; observations: Observation[] };
-type Choice = {
+export type InventoryChoice = {
+  quantityInput?: string;
+  previousQuantity?: number | null;
   removal?: boolean;
   likelihood?: 'probable' | 'possible';
   evidence?: string;
@@ -43,7 +45,7 @@ export function inventoryDiff(
   )
     throw new Error('Invalid comparison. Try again.');
   const names = new Set(items.map((i) => key(i.name)));
-  const choices: Choice[] = [];
+  const choices: InventoryChoice[] = [];
   const unchanged: (BinItem & { evidence?: string })[] = [];
   const confirmed: string[] = [];
   const probable: string[] = [];
@@ -109,6 +111,7 @@ export function inventoryDiff(
       ) {
         choices.push({
           ...item,
+          previousQuantity: item.quantity,
           quantity,
           evidence: r.evidence,
           label: `${item.quantity ?? 'Unspecified'} → ${quantity}`,
