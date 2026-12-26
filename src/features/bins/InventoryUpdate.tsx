@@ -5,22 +5,26 @@ import {
   CheckCircle2,
   CircleHelp,
   Loader2,
-  TextCursorInput,
   Minus,
   Plus,
   ScanEye,
+  TextCursorInput,
+  X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
+import { MAX_AI_PHOTOS } from '@/features/ai/aiConstants';
 import { useAiStream } from '@/features/ai/useAiStream';
 import { CapturePageBulkGroup } from '@/features/capture/CapturePageBulkGroup';
 import { buildAiPhotoFormData, compressPhotosForAi } from '@/features/photos/aiPhotoFormData';
 import { compressBlobImage } from '@/features/photos/compressImage';
 import { notifyPhotosChanged } from '@/features/photos/usePhotos';
 import { apiFetch } from '@/lib/api';
+import { useWarnOnUnload } from '@/lib/useWarnOnUnload';
+import { cn, focusRing } from '@/lib/utils';
 import type { Bin, ItemCheckout } from '@/types';
 import { type Comparison, inventoryDiff } from './inventoryDiff';
 import { notifyBinsChanged } from './useBins';
@@ -57,15 +61,16 @@ export function InventoryUpdate(props: Props) {
   );
 }
 
-function InventorySession({
-  bin,
-  photoIds,
-  checkouts,
-  describe,
-  close,
-}: Props & { describe: boolean; close: () => void }) {
+function InventorySession(props: Props & { describe: boolean; close: () => void }) {
+  const { describe, close } = props;
+  const [snapshot, setSnapshot] = useState<Props>(props);
+  const { bin, photoIds } = snapshot;
+  const [conflict, setConflict] = useState(false);
   const { showToast } = useToast();
-  const { stream, error, clear } = useAiStream<Comparison>('/api/ai/inventory/stream', 'Comparison failed');
+  const { stream, error, clear, cancel } = useAiStream<Comparison>(
+    '/api/ai/inventory/stream',
+    'Comparison failed',
+  );
   const [camera, setCamera] = useState(!describe);
   const [editing, setEditing] = useState(describe);
   const [description, setDescription] = useState('');
@@ -76,54 +81,102 @@ function InventorySession({
   }, [editing, camera]);
   const [photos, setPhotos] = useState<File[]>([]);
   const [review, setReview] = useState<ReturnType<typeof inventoryDiff>>();
+  const previousChoices = useRef<ReturnType<typeof inventoryDiff>['choices']>([]);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const mounted = useRef(false);
+  const requestId = useRef(0);
+  const photoIdsByFile = useRef(new WeakMap<File, number>());
+  const nextPhotoId = useRef(0);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
+  const dirty =
+    photos.length > 0 || description.trim().length > 0 || review !== undefined;
+  useWarnOnUnload(dirty);
   const endpoint = `/api/bins/${bin.id}/inventory`;
 
+  function invalidateAnalysis() {
+    requestId.current += 1;
+    cancel();
+    clear();
+  }
+
+  function photoKey(file: File) {
+    let id = photoIdsByFile.current.get(file);
+    if (id === undefined) {
+      id = nextPhotoId.current++;
+      photoIdsByFile.current.set(file, id);
+    }
+    return id;
+  }
+
+  function removePhoto(index: number) {
+    if (saving) return;
+    invalidateAnalysis();
+    if (review) previousChoices.current = review.choices;
+    setReview(undefined);
+    setMessage('');
+    setPhotos(photos.filter((_, i) => i !== index));
+    setEditing(true);
+  }
+
   async function analyze(files: File[]) {
+    invalidateAnalysis();
+    const id = requestId.current;
     setCamera(false);
     setEditing(false);
+    if (review) previousChoices.current = review.choices;
     setReview(undefined);
-    clear();
     setPhotos(files);
     setMessage('');
     try {
+      let current = snapshot;
+      if (conflict) {
+        const [latest, gallery, loans] = await Promise.all([
+          apiFetch<Bin>(`/api/bins/${bin.id}`),
+          apiFetch<{ results: { id: string }[] }>(`/api/photos?bin_id=${encodeURIComponent(bin.id)}`),
+          apiFetch<{ results: ItemCheckout[] }>(`/api/bins/${bin.id}/checkouts`),
+        ]);
+        if (!mounted.current || id !== requestId.current) return;
+        current = { bin: latest, photoIds: gallery.results.map((photo) => photo.id), checkouts: loans.results };
+        setSnapshot(current);
+        setConflict(false);
+      }
       const compressed = await compressPhotosForAi(files);
-      if (!mounted.current) return;
+      if (!mounted.current || id !== requestId.current) return;
 
       const form = buildAiPhotoFormData({
         photos: compressed,
-        locationId: bin.location_id,
+        locationId: current.bin.location_id,
         previousResult: {
-          name: bin.name,
-          items: bin.items.map(({ name, quantity }) => ({ name, quantity })),
+          name: current.bin.name,
+          items: current.bin.items.map(({ name, quantity }) => ({ name, quantity })),
         },
       });
       if (description.trim()) form.append('description', description.trim());
       const result = await stream(form);
+      if (!mounted.current || id !== requestId.current) return;
       if (!result) {
         setMessage('Could not review inventory.');
         return;
       }
-      const busy = new Set(checkouts?.filter((c) => !c.returned_at).map((c) => c.item_id));
-      const next = inventoryDiff(bin.items, result, busy, !files.length);
+      const busy = new Set(current.checkouts?.filter((c) => !c.returned_at).map((c) => c.item_id));
+      const next = inventoryDiff(current.bin.items, result, busy, !files.length);
       for (const choice of next.choices) {
-        const prior = review?.choices.find(
+        const prior = previousChoices.current.find(
           (c) => c.id === choice.id && c.name === choice.name && c.quantity === choice.quantity,
         );
-        if (prior && description === lastDescription && prior.removal === choice.removal)
+        if (prior && description === lastDescription && prior.removal === choice.removal && (!conflict || !prior.selected))
           choice.selected = prior.selected;
       }
       setLastDescription(description);
       setReview(next);
     } catch (err) {
+      if (!mounted.current || id !== requestId.current) return;
       setMessage(err instanceof Error ? err.message : 'Could not prepare photos.');
     }
   }
@@ -176,8 +229,18 @@ function InventorySession({
       });
     } catch (err) {
       setSaving(false);
+      if (err instanceof Error && 'status' in err && err.status === 409) {
+        setConflict(true);
+        setMessage('Inventory changed. Your photos and text are still here. Review the latest inventory before saving.');
+        return;
+      }
       setMessage(err instanceof Error ? err.message : 'Failed to save inventory');
     }
+  }
+  function requestClose() {
+    if (saving) return;
+    if (dirty && !window.confirm?.('Discard unsaved inventory changes?')) return;
+    close();
   }
   if (camera)
     return createPortal(
@@ -242,7 +305,7 @@ function InventorySession({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !saving) close();
+        if (!open) requestClose();
       }}
     >
       <DialogContent flush className="!max-h-[90dvh] sm:!max-h-[85vh]">
@@ -268,10 +331,16 @@ function InventorySession({
             </label>
           )}
           <div className="flex flex-wrap items-center gap-2 py-1">
-            {photos.map((file) => (
-              <Preview key={file.name + photos.indexOf(file)} file={file} />
+            {photos.map((file, index) => (
+              <Preview
+                key={photoKey(file)}
+                file={file}
+                index={index}
+                disabled={saving}
+                onRemove={() => removePhoto(index)}
+              />
             ))}
-            {photos.length < 5 && (editing || review || failure) && (
+            {photos.length < MAX_AI_PHOTOS && (editing || review || failure) && (
               <Button
                 disabled={saving}
                 variant="outline"
@@ -289,7 +358,7 @@ function InventorySession({
               className="mt-1 gap-2"
               disabled={saving}
               onClick={() => {
-                clear();
+                invalidateAnalysis();
                 setMessage('');
                 setEditing(true);
               }}
@@ -423,11 +492,6 @@ function InventorySession({
               )}
             </>
           )}
-          {failure && (
-            <p role="alert" className="mt-3 text-[var(--destructive)]">
-              {failure}
-            </p>
-          )}
         </div>
         <div className="shrink-0 border-t border-[var(--border-flat)] px-5 pt-3 pb-[calc(16px+var(--safe-bottom))]">
           {!editing && review && (
@@ -439,12 +503,22 @@ function InventorySession({
               <div className="text-[var(--text-secondary)]">
                 {selected.length
                   ? `${added} added · ${removed} removed · ${counts} quantities changed`
-                  : 'No items added, removed or changed'}
+                  : 'No item changes'}
               </div>
+              {photos.length > 0 && (
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Saving replaces inventory photos and updates item statuses.
+                </p>
+              )}
             </div>
           )}
+          {failure && (
+            <p role="alert" className="mb-2 text-sm text-[var(--destructive)]">
+              {failure}
+            </p>
+          )}
           <div className="flex gap-2">
-            <Button variant="outline" disabled={saving} onClick={close}>
+            <Button variant="outline" disabled={saving} onClick={requestClose}>
               Cancel
             </Button>
             {editing ? (
@@ -455,6 +529,8 @@ function InventorySession({
               >
                 Review changes
               </Button>
+            ) : conflict && review ? (
+              <Button className="flex-1" onClick={() => analyze(photos)}>Refresh &amp; review</Button>
             ) : review ? (
               <Button
                 className="flex-1"
@@ -477,7 +553,17 @@ function InventorySession({
   );
 }
 
-function Preview({ file }: { file: File }) {
+function Preview({
+  file,
+  index,
+  disabled,
+  onRemove,
+}: {
+  file: File;
+  index: number;
+  disabled: boolean;
+  onRemove: () => void;
+}) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     const src = URL.createObjectURL(file);
@@ -485,10 +571,24 @@ function Preview({ file }: { file: File }) {
     return () => URL.revokeObjectURL(src);
   }, [file]);
   return (
-    <img
-      src={url || undefined}
-      alt="Inventory capture"
-      className="size-14 shrink-0 rounded-[var(--radius-sm)] object-cover"
-    />
+    <div className="relative size-14 shrink-0">
+      <img
+        src={url || undefined}
+        alt="Inventory capture"
+        className="size-full rounded-[var(--radius-sm)] object-cover"
+      />
+      <button
+        type="button"
+        aria-label={`Remove photo ${index + 1}`}
+        disabled={disabled}
+        onClick={onRemove}
+        className={cn(
+          focusRing,
+          'absolute right-1 top-1 flex size-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--overlay-button)] text-white transition-colors hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)] disabled:pointer-events-none disabled:opacity-50',
+        )}
+      >
+        <X className="size-4" />
+      </button>
+    </div>
   );
 }

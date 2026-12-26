@@ -1,17 +1,17 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { apiFetch } from '@/lib/api';
 import type { Bin } from '@/types';
 import { InventoryUpdate } from '../InventoryUpdate';
 
-const mocks = vi.hoisted(() => ({ showToast: vi.fn(), stream: vi.fn() }));
+const mocks = vi.hoisted(() => ({ showToast: vi.fn(), stream: vi.fn(), cancel: vi.fn() }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ showToast: mocks.showToast }) }));
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn(async () => ({ undo: 'restore' })) }));
 vi.mock('../useBins', () => ({ notifyBinsChanged: vi.fn() }));
 vi.mock('@/features/photos/usePhotos', () => ({ notifyPhotosChanged: vi.fn() }));
 vi.mock('@/features/ai/useAiStream', () => ({
-  useAiStream: () => ({ stream: mocks.stream, clear: vi.fn() }),
+  useAiStream: () => ({ stream: mocks.stream, clear: vi.fn(), cancel: mocks.cancel }),
 }));
 
 it('reviews only fresh photos and waits for explicit removal before saving', async () => {
@@ -126,4 +126,191 @@ it('combines a typed note and a photo, then allows a correction before saving', 
   expect((await screen.findByRole('textbox') as HTMLTextAreaElement).value).toBe(description);
   expect(screen.queryByText('Save inventory')).toBeNull();
   expect(apiFetch).not.toHaveBeenCalled();
+});
+
+it('removes an individual photo at the cap, invalidates the old review and analyzes the retaken set', async () => {
+  vi.clearAllMocks();
+  mocks.stream.mockReset();
+  mocks.stream.mockResolvedValue({ observations: [] });
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByText('Add photo'));
+  const names = ['one.jpg', 'two.jpg', 'three.jpg', 'four.jpg', 'five.jpg'];
+  fireEvent.change(document.querySelector('input[type=file]')!, {
+    target: { files: names.map((name) => new File([name], name, { type: 'image/jpeg' })) },
+  });
+  await screen.findByRole('button', { name: 'Review changes' });
+  expect(screen.getAllByRole('button', { name: /^Remove photo/ })).toHaveLength(5);
+  expect(screen.queryByText('Add photo')).toBeNull();
+  fireEvent.click(screen.getByText('Review changes'));
+  await screen.findByText('Save inventory');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove photo 2' }));
+  expect(screen.queryByText('Save inventory')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /^Remove photo/ })).toHaveLength(4);
+  fireEvent.click(screen.getByText('Add photo'));
+  fireEvent.change(document.querySelector('input[type=file]')!, {
+    target: { files: [new File(['new'], 'new.jpg', { type: 'image/jpeg' })] },
+  });
+  await screen.findByRole('button', { name: 'Review changes' });
+  expect(screen.getAllByRole('button', { name: /^Remove photo/ })).toHaveLength(5);
+  fireEvent.click(screen.getByText('Review changes'));
+  await waitFor(() => expect(mocks.stream).toHaveBeenCalledTimes(2));
+  const photos = mocks.stream.mock.calls[1][0].getAll('photos') as File[];
+  expect(photos.map((file) => file.name)).toEqual(['one.jpg', 'three.jpg', 'four.jpg', 'five.jpg', 'new.jpg']);
+});
+
+it('ignores a stale AI result after a photo is removed while analyzing', async () => {
+  vi.clearAllMocks();
+  mocks.stream.mockReset();
+  let resolveStream!: (value: unknown) => void;
+  mocks.stream.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveStream = resolve;
+    }),
+  );
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByText('Add photo'));
+  fireEvent.change(document.querySelector('input[type=file]')!, {
+    target: {
+      files: [
+        new File(['a'], 'one.jpg', { type: 'image/jpeg' }),
+        new File(['b'], 'two.jpg', { type: 'image/jpeg' }),
+      ],
+    },
+  });
+  await screen.findByRole('button', { name: 'Review changes' });
+  fireEvent.click(screen.getByText('Review changes'));
+  await screen.findByText(/Identifying contents/);
+  fireEvent.click(screen.getByRole('button', { name: 'Remove photo 1' }));
+  await act(async () => {
+    resolveStream({
+      observations: [{ index: -1, name: 'Ghost', status: 'new', quantity: null }],
+    });
+  });
+  expect(mocks.cancel).toHaveBeenCalled();
+  expect(screen.queryByText('Ghost')).toBeNull();
+  expect(screen.queryByText('Save inventory')).toBeNull();
+  expect(screen.getByText('Review changes')).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: /^Remove photo/ })).toHaveLength(1);
+});
+
+it('confirms before dismissing an unsaved draft from Cancel, backdrop and Escape', () => {
+  vi.clearAllMocks();
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirm);
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Added tape' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('textbox')).toBeTruthy();
+  fireEvent.click(document.querySelector('[role="presentation"]')!);
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('textbox')).toBeTruthy();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(confirm).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole('textbox')).toBeTruthy();
+  confirm.mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('textbox')).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+it('retains a rejected removal when reviewing unchanged text again', async () => {
+  vi.clearAllMocks();
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [{ id: 'p', name: 'Tape', quantity: 1 }] } as Bin;
+  mocks.stream.mockResolvedValue({
+    observations: [{ index: 0, name: 'Tape', status: 'removed', quantity: null }],
+  });
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Used tape' } });
+  fireEvent.click(screen.getByText('Review changes'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep Tape' }));
+  fireEvent.click(screen.getByText('Edit description'));
+  fireEvent.click(screen.getByText('Review changes'));
+  expect(await screen.findByRole('button', { name: 'Keep Tape' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('Save inventory')).toBeDisabled();
+});
+
+it('recovers from concurrent changes with a fresh review and requires another explicit save', async () => {
+  vi.clearAllMocks();
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
+  const latest = [{ id: 'p', name: 'Hammer', quantity: 1 }];
+  mocks.stream.mockResolvedValue({
+    observations: [{ index: -1, name: 'Tape', status: 'new', quantity: 2 }],
+  });
+  vi.mocked(apiFetch)
+    .mockRejectedValueOnce(Object.assign(new Error('Conflict'), { status: 409 }))
+    .mockResolvedValueOnce({ ...bin, items: latest })
+    .mockResolvedValueOnce({ results: [{ id: 'cover' }] })
+    .mockResolvedValueOnce({ results: [] });
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Added tape' } });
+  fireEvent.click(screen.getByText('Review changes'));
+  fireEvent.click(await screen.findByText('Save inventory'));
+  fireEvent.click(await screen.findByText('Refresh & review'));
+  const save = await screen.findByText('Save inventory');
+  expect(mocks.stream.mock.calls[1][0].get('description')).toBe('Added tape');
+  expect(apiFetch).toHaveBeenCalledTimes(4);
+  fireEvent.click(save);
+  await waitFor(() => expect(mocks.showToast).toHaveBeenCalled());
+  const form = vi.mocked(apiFetch).mock.calls[4][1]?.body as FormData;
+  expect(JSON.parse(String(form.get('patch')))).toMatchObject({ items: latest, photoIds: ['cover'] });
+});
+
+it('does not prompt after a successful save', async () => {
+  vi.clearAllMocks();
+  mocks.stream.mockReset();
+  mocks.stream.mockResolvedValue({
+    observations: [{ index: -1, name: 'Tape', status: 'new', quantity: 2 }],
+  });
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirm);
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Added tape' } });
+  fireEvent.click(screen.getByText('Review changes'));
+  await screen.findByText('Save inventory');
+  fireEvent.click(screen.getByText('Save inventory'));
+  await waitFor(() => expect(mocks.showToast).toHaveBeenCalled());
+  expect(confirm).not.toHaveBeenCalled();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+it('explains photo and status impact even with no item changes and shows save errors beside the save button', async () => {
+  vi.clearAllMocks();
+  mocks.stream.mockReset();
+  mocks.stream.mockResolvedValue({
+    observations: [{ index: 0, name: 'Plaster', status: 'missing', quantity: null }],
+  });
+  vi.mocked(apiFetch).mockRejectedValueOnce(new Error('Photo limit reached'));
+  const bin = {
+    id: 'a',
+    name: 'Tools',
+    location_id: 'loc',
+    items: [{ id: 'p', name: 'Plaster', quantity: null }],
+  } as Bin;
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByText('Add photo'));
+  fireEvent.change(document.querySelector('input[type=file]')!, {
+    target: { files: [new File(['a'], 'one.jpg', { type: 'image/jpeg' })] },
+  });
+  await screen.findByRole('button', { name: 'Review changes' });
+  fireEvent.click(screen.getByText('Review changes'));
+  await screen.findByText('Save inventory');
+  expect(screen.getByText('No item changes')).toBeTruthy();
+  expect(screen.getByText(/replaces inventory photos and updates item statuses/i)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Save inventory' }));
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('Photo limit reached');
+  expect(alert.parentElement).toContainElement(screen.getByRole('button', { name: 'Save inventory' }));
 });
