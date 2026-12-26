@@ -92,6 +92,90 @@ describe('PhotoUploadSection', () => {
 		});
 	});
 
+	describe('single-bin photo limit', () => {
+		function makeFiles(count: number) {
+			return Array.from(
+				{ length: count },
+				(_, i) => new File(['img'], `photo-${i}.png`, { type: 'image/png' })
+			);
+		}
+
+		it('rejects a picker selection that exceeds the remaining limit instead of truncating', () => {
+			const photos = makeFiles(4);
+			const { onPhotoSelect, fileInputRef } = setup({
+				photos,
+				photoPreviews: photos.map((_, i) => `blob:preview-${i}`),
+			});
+			const input = fileInputRef.current!;
+			fireEvent.change(input, { target: { files: makeFiles(2) } });
+
+			expect(onPhotoSelect).not.toHaveBeenCalled();
+			const alert = screen.getByRole('alert');
+			expect(alert.textContent).toMatch(/only 1 more photo/i);
+			expect(alert.textContent).toMatch(/select fewer/i);
+			expect(input.value).toBe('');
+		});
+
+		it('allows reselecting a valid number of photos after rejecting overflow', () => {
+			const photos = makeFiles(4);
+			const { onPhotoSelect, fileInputRef } = setup({
+				photos,
+				photoPreviews: photos.map((_, i) => `blob:preview-${i}`),
+			});
+			const input = fileInputRef.current!;
+			fireEvent.change(input, { target: { files: makeFiles(2) } });
+			expect(onPhotoSelect).not.toHaveBeenCalled();
+
+			fireEvent.change(input, { target: { files: makeFiles(1) } });
+			expect(onPhotoSelect).toHaveBeenCalledTimes(1);
+			expect(screen.queryByRole('alert')).toBeNull();
+		});
+
+		it('rejects dropped files that exceed the limit', () => {
+			const { onFilesDropped } = setup();
+			const zone = screen.getByRole('button', { name: /add photos/i });
+			fireEvent.drop(zone, { dataTransfer: { files: makeFiles(6) } });
+
+			expect(onFilesDropped).not.toHaveBeenCalled();
+			const alert = screen.getByRole('alert');
+			expect(alert.textContent).toMatch(/only 5 more photos/i);
+			expect(alert.textContent).toMatch(/select fewer/i);
+		});
+
+		it('accepts dropped files within the limit', () => {
+			const { onFilesDropped } = setup();
+			const zone = screen.getByRole('button', { name: /add photos/i });
+			const files = makeFiles(3);
+			fireEvent.drop(zone, { dataTransfer: { files } });
+
+			expect(onFilesDropped).toHaveBeenCalledWith(files);
+			expect(screen.queryByRole('alert')).toBeNull();
+		});
+
+		it('preserves multi-file wizard promotion for multi-group flows', () => {
+			const onMultiFileSelection = vi.fn();
+			const { onPhotoSelect, fileInputRef } = setup({ onMultiFileSelection });
+			const files = makeFiles(6);
+			fireEvent.change(fileInputRef.current!, { target: { files } });
+
+			expect(onMultiFileSelection).toHaveBeenCalledWith(files);
+			expect(onPhotoSelect).not.toHaveBeenCalled();
+			expect(screen.queryByRole('alert')).toBeNull();
+		});
+
+		it('preserves multi-file wizard promotion on drop for multi-group flows', () => {
+			const onMultiFileSelection = vi.fn();
+			const { onFilesDropped } = setup({ onMultiFileSelection });
+			const zone = screen.getByRole('button', { name: /add photos/i });
+			const files = makeFiles(6);
+			fireEvent.drop(zone, { dataTransfer: { files } });
+
+			expect(onMultiFileSelection).toHaveBeenCalledWith(files);
+			expect(onFilesDropped).not.toHaveBeenCalled();
+			expect(screen.queryByRole('alert')).toBeNull();
+		});
+	});
+
 	describe('analyzing state', () => {
 		it('does not apply ai-photo-shimmer class to thumbnails during analysis', () => {
 			const file = new File(['img'], 'photo.png', { type: 'image/png' });

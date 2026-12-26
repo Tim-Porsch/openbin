@@ -27,6 +27,30 @@ export function PhotoUploadSection({
 	fileInputRef,
 }: PhotoUploadSectionProps) {
 	const [isDragging, setIsDragging] = useState(false);
+	const [selectionError, setSelectionError] = useState<string | null>(null);
+
+	function handleRemovePhoto(index: number) {
+		setSelectionError(null);
+		onRemovePhoto(index);
+	}
+
+	function validateSingleBinSelection(files: File[]): boolean {
+		const remaining = MAX_AI_PHOTOS - photos.length;
+		if (remaining <= 0) {
+			setSelectionError(
+				`Photo limit reached (${MAX_AI_PHOTOS} per bin). Remove a photo before adding more.`
+			);
+			return false;
+		}
+		if (files.length > remaining) {
+			setSelectionError(
+				`Only ${remaining} more photo${remaining === 1 ? '' : 's'} can be added (limit ${MAX_AI_PHOTOS} per bin). You selected ${files.length} — select fewer photos.`
+			);
+			return false;
+		}
+		setSelectionError(null);
+		return true;
+	}
 
 	function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
 		e.preventDefault();
@@ -46,7 +70,7 @@ export function PhotoUploadSection({
 		if (files.length === 0) return;
 		if (files.length >= 2 && onMultiFileSelection) {
 			onMultiFileSelection(files);
-		} else {
+		} else if (validateSingleBinSelection(files)) {
 			onFilesDropped?.(files);
 		}
 	}
@@ -56,6 +80,11 @@ export function PhotoUploadSection({
 		if (files.length >= 2 && onMultiFileSelection) {
 			onMultiFileSelection(files);
 			// Reset the input so re-selecting the same files re-fires the change.
+			e.target.value = '';
+			return;
+		}
+		if (!validateSingleBinSelection(files)) {
+			// Reset the input so the user can reselect fewer files (including the same ones).
 			e.target.value = '';
 			return;
 		}
@@ -135,7 +164,7 @@ export function PhotoUploadSection({
 								{!analyzing && (
 									<button
 										type="button"
-										onClick={() => onRemovePhoto(i)}
+										onClick={() => handleRemovePhoto(i)}
 										aria-label={`Remove photo ${i + 1}`}
 										className="absolute top-1 right-1 size-9 flex items-center justify-center rounded-[var(--radius-xs)] bg-[var(--overlay-button)] text-white opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)]"
 									>
@@ -166,6 +195,12 @@ export function PhotoUploadSection({
 						</button>
 					</div>}
 				</div>
+			)}
+
+			{selectionError && (
+				<p role="alert" className="text-[12px] text-[var(--destructive)]">
+					{selectionError}
+				</p>
 			)}
 		</div>
 	);

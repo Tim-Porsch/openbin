@@ -107,6 +107,11 @@ it('focuses dictation, reviews only stated changes and preserves the photo set',
   await screen.findByText('Suggested removals (1)');
   expect(screen.queryByText('Knife')).toBeNull();
   expect(mocks.stream.mock.calls[0][0].get('description')).toBe(description);
+  fireEvent.click(screen.getByText('Add photo'));
+  fireEvent.click(await screen.findByRole('button', { name: /go back|cancel/i }));
+  expect(await screen.findByText('Suggested removals (1)')).toBeInTheDocument();
+  expect(screen.getByText(description)).toBeInTheDocument();
+  expect(mocks.stream).toHaveBeenCalledTimes(1);
   expect(apiFetch).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Save inventory'));
   await waitFor(() => expect(apiFetch).toHaveBeenCalled());

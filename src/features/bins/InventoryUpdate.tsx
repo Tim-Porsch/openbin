@@ -282,7 +282,7 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
             setPhotos(all);
             setCamera(false);
           },
-          onCancel: editing || photos.length ? () => setCamera(false) : close,
+          onCancel: editing || dirty ? () => setCamera(false) : close,
         }}
       />,
       document.body,
