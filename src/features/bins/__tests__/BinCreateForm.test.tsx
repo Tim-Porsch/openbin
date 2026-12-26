@@ -509,7 +509,7 @@ describe('BinCreateForm full mode AI populate', () => {
 
   it('restores previous name and items when undoing AI fields', () => {
     enableAiWithPhoto();
-    renderForm();
+    const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Old Name' } });
     fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'one hammer' } });
     fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
@@ -524,5 +524,7 @@ describe('BinCreateForm full mode AI populate', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /undo ai suggestion/i })[0]);
     expect(screen.queryByDisplayValue('Hammer')).not.toBeInTheDocument();
     expect(screen.getByText('0 Items')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save with note' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Old Name', notes: 'one hammer', items: [] }));
   });
 });

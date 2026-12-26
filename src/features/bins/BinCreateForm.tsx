@@ -62,6 +62,7 @@ interface BinCreateFormProps {
   onInitialPhotosConsumed?: () => void;
   initialGroups?: number[] | null;
   onWizardComplete?: () => void;
+  onWizardSaving?: (saving: boolean) => void;
   /** When true, programmatically clicks the photo file input once on mount (gallery deep-link). */
   triggerFilePickerOnMount?: boolean;
 }
@@ -83,6 +84,7 @@ export function BinCreateForm({
   onInitialPhotosConsumed,
   initialGroups,
   onWizardComplete,
+  onWizardSaving,
   triggerFilePickerOnMount,
 }: BinCreateFormProps) {
   const t = useTerminology();
@@ -192,7 +194,7 @@ export function BinCreateForm({
     locationId,
     aiConfigured: isFull ? aiReady : aiConfiguredInline,
     onApplyDirect: (result) => {
-      appliedAiTextRef.current = pendingAiTextRef.current;
+      appliedAiTextRef.current = result.items?.length ? pendingAiTextRef.current : '';
       setAiTextError(null);
       aiFill.snapshot({ name, items });
       deferredAiFill.schedule(result);
@@ -233,7 +235,10 @@ export function BinCreateForm({
     const snap = aiFill.undo(field);
     if (!snap) return;
     if (field === 'name') setName(snap.name);
-    else setItems(snap.items);
+    else {
+      appliedAiTextRef.current = '';
+      setItems(snap.items);
+    }
   }
 
   const { quickAdd, dictation, canTranscribe } = useItemEntry({
@@ -246,7 +251,7 @@ export function BinCreateForm({
     onNavigateAiSetup: handleAiSetupNeeded,
   });
 
-  const formBusy = analyzing || deferredAiFill.confirmPhase === 'locking' || submitting;
+  const formBusy = analyzing || deferredAiFill.confirmPhase === 'locking' || !!submitting;
   const busy = formBusy || voiceBusy;
   const lines = aiInputText.split('\n').map((line) => line.trim()).filter(Boolean);
   const photoName = isFull && photos.length
@@ -254,7 +259,7 @@ export function BinCreateForm({
     : '';
   const canSavePhoto = !!photoName && !name.trim();
   const pendingText = aiInputText.trim() !== appliedAiTextRef.current ? aiInputText.trim() : '';
-  const saveAsNote = !!photoName && !!pendingText && !aiFill.filled.size;
+  const saveAsNote = !!photoName && !!pendingText && !aiFill.filled.has('items');
   const hasDraft = !!(photos.length || name || items.length || aiInputText || notes || areaId ||
     tags.length || icon || color || cardStyle || visibility === 'private' || Object.keys(customFields).length);
 
@@ -347,6 +352,7 @@ export function BinCreateForm({
         aiReady={aiReady}
         canRecord={canTranscribe}
         standalonePage={standalonePage}
+        onSaving={onWizardSaving}
         onComplete={() => {
           wizard.exitWizard();
           onInitialPhotosConsumed?.();
@@ -374,7 +380,7 @@ export function BinCreateForm({
     onCameraClick: handleCameraClick,
     onFilesDropped: addPhotosFromFiles,
     onMultiFileSelection: hasDraft ? undefined : wizard.promoteFiles,
-    analyzing,
+    analyzing: formBusy,
   };
 
   return (
@@ -416,7 +422,7 @@ export function BinCreateForm({
                 {aiTextError}
               </p>
             )}
-            <fieldset disabled={voiceBusy} className={cn('min-w-0 pt-2', !photos.length && 'hidden')}>
+            <fieldset disabled={voiceBusy || submitting} className={cn('min-w-0 pt-2', !photos.length && 'hidden')}>
               <BinAiFillSection
                 analyzing={analyzing}
                 analyzeError={analyzeError}
@@ -578,7 +584,7 @@ export function BinCreateForm({
           ? 'sticky bottom-[calc(var(--bottom-bar-height)+var(--safe-bottom))] lg:bottom-0 -mx-4 px-4 py-3 bg-[var(--bg-flat-heavy)] border-t border-[var(--border-subtle)]'
           : stickyDialogFooter)}>
           {showCancel && (
-            <Button type="button" variant="ghost" onClick={onCancel}>
+            <Button type="button" variant="ghost" disabled={submitting} onClick={onCancel}>
               Cancel
             </Button>
           )}

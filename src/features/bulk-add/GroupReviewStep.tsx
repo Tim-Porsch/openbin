@@ -272,7 +272,7 @@ export function GroupReviewStep({ groups, currentIndex, editingFromSummary, aiSe
 
       {/* Navigation — always visible so flushPendingLock fires even during the lock beat */}
       <div className={cn('row-spread', stickyDialogFooter)}>
-        <Button variant="ghost" onClick={handleBack}>
+        <Button variant="ghost" disabled={isCreating} onClick={handleBack}>
           <ChevronLeft className="h-4 w-4 mr-1" />
           {editingFromSummary ? 'Back to summary' : 'Back'}
         </Button>

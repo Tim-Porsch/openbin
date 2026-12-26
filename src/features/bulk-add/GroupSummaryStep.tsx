@@ -37,7 +37,7 @@ export function GroupSummaryStep({
     namedConfirmed.length > 0 &&
     failed.length === 0 &&
     namedConfirmed.every((g) => g.status === 'created');
-  const totalToCreate = createReady.length + failed.length;
+  const totalToCreate = namedConfirmed.length + failed.length;
   const showActions =
     !isCreating && (createReady.length > 0 || failed.length > 0);
 
@@ -49,9 +49,9 @@ export function GroupSummaryStep({
             ? `Creating ${createdCount}/${totalToCreate}...`
             : allCreated
               ? `All ${t.bins} created!`
-              : `Create ${createReady.length} ${createReady.length !== 1 ? t.Bins : t.Bin}`}
+              : failed.length ? 'Saving incomplete' : `Create ${createReady.length} ${createReady.length !== 1 ? t.Bins : t.Bin}`}
         </h2>
-        {!isCreating && !allCreated && (
+        {!isCreating && !allCreated && !failed.length && (
           <p className="text-[13px] leading-snug text-[var(--text-secondary)]">
             Tap any {t.bin} to edit before creating.
             {unnamedCount > 0 && (
@@ -148,8 +148,8 @@ export function GroupSummaryStep({
       {/* Failed items */}
       {failed.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[13px] font-medium text-[var(--destructive)]">
-            Couldn't create {failed.length} {failed.length !== 1 ? t.bins : t.bin}
+          <p role="alert" className="text-[13px] font-medium text-[var(--destructive)]">
+            {failed.length} {failed.length !== 1 ? t.bins : t.bin} need{failed.length === 1 ? 's' : ''} a retry
           </p>
           {failed.map((group) => (
             <div

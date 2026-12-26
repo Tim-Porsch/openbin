@@ -22,6 +22,7 @@ export interface Group {
   analyzeError: string | null;
   createError?: string;
   createdBinId?: string;
+  failedPhotos?: File[];
   correctionCount: number;
 }
 
@@ -63,6 +64,7 @@ export type BulkAddAction =
   | { type: 'SET_CREATING'; id: string }
   | { type: 'SET_CREATED'; id: string; binId: string }
   | { type: 'SET_CREATE_ERROR'; id: string; error: string }
+  | { type: 'SET_UPLOAD_ERROR'; id: string; binId: string; files: File[]; error: string }
   | { type: 'DONE_CREATING' };
 
 export const MAX_PHOTOS_PER_GROUP = 5;
@@ -501,7 +503,7 @@ export function bulkAddReducer(state: BulkAddState, action: BulkAddAction): Bulk
       };
 
     case 'START_CREATING':
-      return { ...state, isCreating: true, createdCount: 0 };
+      return { ...state, isCreating: true, createdCount: state.groups.filter((g) => g.status === 'created').length };
 
     case 'SET_CREATING':
       return {
@@ -516,8 +518,16 @@ export function bulkAddReducer(state: BulkAddState, action: BulkAddAction): Bulk
         ...state,
         createdCount: state.createdCount + 1,
         groups: state.groups.map((g) =>
-          g.id === action.id ? { ...g, status: 'created', createdBinId: action.binId } : g,
+          g.id === action.id ? { ...g, status: 'created', createdBinId: action.binId, failedPhotos: undefined, createError: undefined } : g,
         ),
+      };
+
+    case 'SET_UPLOAD_ERROR':
+      return {
+        ...state,
+        groups: state.groups.map((g) => g.id === action.id
+          ? { ...g, status: 'failed', createdBinId: action.binId, failedPhotos: action.files, createError: action.error }
+          : g),
       };
 
     case 'SET_CREATE_ERROR':

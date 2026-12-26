@@ -127,7 +127,7 @@ describe('NewBinPage submit', () => {
     expect(showToast).not.toHaveBeenCalled();
   });
 
-  it('reports a partial upload failure without creating another bin', async () => {
+  it('retries only missing photos without creating another bin', async () => {
     addPhotoMock.mockRejectedValueOnce(new Error('Upload failed'));
     setCapturedPhotos([new File(['a'], 'a.jpg'), new File(['b'], 'b.jpg')], [0, 0]);
     setCapturedReturnTarget('bin-create');
@@ -135,10 +135,14 @@ describe('NewBinPage submit', () => {
 
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Garage box' } });
     fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('1 photo failed to upload');
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(addPhotoMock).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry upload' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/bin/new-bin-id'));
     expect(addBinMock).toHaveBeenCalledTimes(1);
-    expect(addPhotoMock).toHaveBeenCalledTimes(2);
-    expect(showToast).toHaveBeenCalledWith({ message: '1 photo failed to upload', variant: 'error' });
+    expect(addPhotoMock).toHaveBeenCalledTimes(3);
+    expect(addPhotoMock).toHaveBeenLastCalledWith('new-bin-id', expect.objectContaining({ name: 'a.jpg' }));
   });
 
   it('navigates to /bin/:id after a single-bin submit', async () => {

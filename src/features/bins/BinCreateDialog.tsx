@@ -6,15 +6,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth';
 import { useTerminology } from '@/lib/terminology';
-import type { BinCreateFormData } from './BinCreateForm';
 import { BinCreateForm } from './BinCreateForm';
 import type { CreatedBinInfo } from './BinCreateSuccess';
 import { BinCreateSuccess } from './BinCreateSuccess';
-import { createBinWithPhotos } from './createBinWithPhotos';
 import { useAllTags as useAllTagsFetch } from './useBins';
+import { useCreateBin } from './useCreateBin';
 
 interface BinCreateDialogProps {
   open: boolean;
@@ -31,10 +29,9 @@ export function BinCreateDialog({ open, onOpenChange, prefillName, allTags: allT
   const t = useTerminology();
   const allTagsFetched = useAllTagsFetch(allTagsProp !== undefined);
   const allTags = allTagsProp ?? allTagsFetched;
-  const { showToast } = useToast();
-
-  const [loading, setLoading] = useState(false);
   const [successInfo, setSuccessInfo] = useState<CreatedBinInfo[] | null>(null);
+  const [wizardSaving, setWizardSaving] = useState(false);
+  const { submit, loading, recovery } = useCreateBin(activeLocationId, (bin) => setSuccessInfo([bin]));
 
   // Reset success state when dialog opens (not on close, to avoid flash during exit animation)
   useEffect(() => {
@@ -42,29 +39,7 @@ export function BinCreateDialog({ open, onOpenChange, prefillName, allTags: allT
   }, [open]);
 
   function handleOpenChange(open: boolean) {
-    onOpenChange(open);
-  }
-
-  async function handleSubmit(data: BinCreateFormData) {
-    if (!activeLocationId) return;
-    setLoading(true);
-    try {
-      const { id, failed } = await createBinWithPhotos(activeLocationId, data);
-      if (failed > 0) {
-        showToast({ message: `${failed} photo${failed > 1 ? 's' : ''} failed to upload`, variant: 'error' });
-      }
-      setSuccessInfo([{
-        id,
-        name: data.name,
-        icon: data.icon,
-        color: data.color,
-        itemCount: data.items.length,
-      }]);
-    } catch {
-      showToast({ message: `Failed to create ${t.bin}`, variant: 'error' });
-    } finally {
-      setLoading(false);
-    }
+    if (!loading && !wizardSaving && !recovery) onOpenChange(open);
   }
 
   return (
@@ -78,7 +53,7 @@ export function BinCreateDialog({ open, onOpenChange, prefillName, allTags: allT
           )}
           {activeLocationId && (
             <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] px-5 pt-5 flex flex-col">
-              {successInfo ? (
+              {recovery ?? (successInfo ? (
                 <BinCreateSuccess
                   createdBins={successInfo}
                   onCreateAnother={() => setSuccessInfo(null)}
@@ -88,7 +63,7 @@ export function BinCreateDialog({ open, onOpenChange, prefillName, allTags: allT
                 <BinCreateForm
                   mode="full"
                   locationId={activeLocationId}
-                  onSubmit={handleSubmit}
+                  onSubmit={submit}
                   submitting={loading}
                   showCancel
                   onCancel={() => handleOpenChange(false)}
@@ -98,8 +73,9 @@ export function BinCreateDialog({ open, onOpenChange, prefillName, allTags: allT
                   initialGroups={initialGroups}
                   onInitialPhotosConsumed={onInitialPhotosConsumed}
                   onWizardComplete={() => handleOpenChange(false)}
+                  onWizardSaving={setWizardSaving}
                 />
-              )}
+              ))}
             </div>
           )}
         </DialogContent>

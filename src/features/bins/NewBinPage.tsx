@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useToast } from '@/components/ui/toast';
 import { setCapturedReturnTarget } from '@/features/capture/capturedPhotos';
 import { useReopenCreateOnCapture } from '@/features/capture/useAutoOpenOnCapture';
 import { useActiveLocation } from '@/features/locations/useLocations';
 import { useTerminology } from '@/lib/terminology';
-import type { BinCreateFormData } from './BinCreateForm';
 import { BinCreateForm } from './BinCreateForm';
-import { createBinWithPhotos } from './createBinWithPhotos';
+import { useCreateBin } from './useCreateBin';
 
 export function NewBinPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { showToast } = useToast();
-  const [submitting, setSubmitting] = useState(false);
   const activeLocation = useActiveLocation();
   const t = useTerminology();
 
@@ -52,21 +48,7 @@ export function NewBinPage() {
     setSearchParams(next, { replace: true });
   }, [galleryRequested, searchParams, setSearchParams]);
 
-  const handleSubmit = useCallback(async (data: BinCreateFormData) => {
-    if (!activeLocation) return;
-    setSubmitting(true);
-    try {
-      const { id, failed } = await createBinWithPhotos(activeLocation.id, data);
-      if (failed > 0) {
-        showToast({ message: `${failed} photo${failed > 1 ? 's' : ''} failed to upload`, variant: 'error' });
-      }
-      navigate(`/bin/${id}`);
-    } catch {
-      showToast({ message: 'Failed to create bin', variant: 'error' });
-    } finally {
-      setSubmitting(false);
-    }
-  }, [activeLocation, navigate, showToast]);
+  const { submit, loading, recovery } = useCreateBin(activeLocation?.id ?? null, ({ id }) => navigate(`/bin/${id}`));
 
   const handleWizardComplete = useCallback(() => {
     navigate('/');
@@ -94,12 +76,12 @@ export function NewBinPage() {
         <h1 className="shrink-0 text-2xl font-bold tracking-tight">New {t.bin}</h1>
         <span className="truncate text-sm text-[var(--text-secondary)]">{activeLocation.name}</span>
       </header>
-      <BinCreateForm
+      {recovery ?? <BinCreateForm
         standalonePage
         mode="full"
         locationId={activeLocation.id}
-        onSubmit={handleSubmit}
-        submitting={submitting}
+        onSubmit={submit}
+        submitting={loading}
         onWizardComplete={handleWizardComplete}
         showCancel
         onCancel={handleCancel}
@@ -107,7 +89,7 @@ export function NewBinPage() {
         onInitialPhotosConsumed={handleConsumed}
         initialGroups={initialGroups}
         triggerFilePickerOnMount={galleryRequested}
-      />
+      />}
     </div>
   );
 }

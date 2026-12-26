@@ -16,13 +16,13 @@ import {
   initialState,
   type Photo,
 } from '@/features/bulk-add/useBulkGroupAdd';
-import { compressImage } from '@/features/photos/compressImage';
-import { addPhoto } from '@/features/photos/usePhotos';
 import { useAuth } from '@/lib/auth';
 import { binItemsToPayload } from '@/lib/itemQuantities';
 import { useTerminology } from '@/lib/terminology';
-import { cn } from '@/lib/utils';
+import { useWarnOnUnload } from '@/lib/useWarnOnUnload';
+import { cn, pluralize } from '@/lib/utils';
 import type { AiSettings } from '@/types';
+import { uploadBinPhotos } from './createBinWithPhotos';
 
 const DEMO_MAX_PHOTOS = 3;
 
@@ -70,6 +70,7 @@ interface PhotoBulkAddProps {
   aiReady: boolean;
   canRecord: boolean;
   standalonePage?: boolean;
+  onSaving?: (saving: boolean) => void;
   /** Called when the wizard fully exits (success → "Close", or user dismiss). Caller navigates away. */
   onComplete: () => void;
   /** Called when the user wants to drop back to the single-bin form (cancel, or "Create another" after success). */
@@ -118,6 +119,7 @@ export function PhotoBulkAdd({
   aiReady,
   canRecord,
   standalonePage,
+  onSaving,
   onComplete,
   onExitToForm,
   headerToolbarTarget,
@@ -157,6 +159,7 @@ export function PhotoBulkAdd({
   // Single-bin shortcut bypasses the summary step, so the user has nowhere to
   // see the retry affordance when their lone create fails. Fall back to summary.
   const hasFailures = state.groups.some((g) => g.status === 'failed');
+  useWarnOnUnload(state.isCreating || hasFailures);
   useEffect(() => {
     if (state.step === 'review' && !state.isCreating && hasFailures) {
       dispatch({ type: 'GO_TO_SUMMARY' });
@@ -175,16 +178,19 @@ export function PhotoBulkAdd({
 
   const createBins = useCallback(
     async (toCreate: Group[]) => {
-      if (toCreate.length === 0 || !activeLocationId) return;
+      if (toCreate.length === 0 || !activeLocationId || state.isCreating) return;
 
+      onSaving?.(true);
       dispatch({ type: 'START_CREATING' });
 
-      let successCount = 0;
-      const createdBinInfos: CreatedBinInfo[] = [];
+      const completed = new Map<string, string>();
+      for (const group of state.groups) {
+        if (group.status === 'created' && group.createdBinId) completed.set(group.id, group.createdBinId);
+      }
       for (const group of toCreate) {
         dispatch({ type: 'SET_CREATING', id: group.id });
         try {
-          const createdBin = await addBin({
+          const binId = group.createdBinId ?? (await addBin({
             name: group.name.trim(),
             locationId: activeLocationId,
             items: binItemsToPayload(group.items),
@@ -193,29 +199,17 @@ export function PhotoBulkAdd({
             areaId: group.areaId,
             icon: group.icon,
             color: group.color,
-          });
-          dispatch({ type: 'SET_CREATED', id: group.id, binId: createdBin.id });
-          successCount++;
-          createdBinInfos.push({
-            id: createdBin.id,
-            name: group.name.trim(),
-            icon: group.icon,
-            color: group.color,
-            itemCount: group.items.length,
-          });
-          for (const photo of group.photos) {
-            compressImage(photo.file)
-              .then((compressed) => {
-                const file =
-                  compressed instanceof File
-                    ? compressed
-                    : new File([compressed], photo.file.name, {
-                        type: compressed.type || 'image/jpeg',
-                      });
-                return addPhoto(createdBin.id, file);
-              })
-              .catch(() => {});
+          })).id;
+          const files = await uploadBinPhotos(binId, group.failedPhotos ?? group.photos.map((p) => p.file));
+          if (files.length) {
+            dispatch({
+              type: 'SET_UPLOAD_ERROR', id: group.id, binId, files,
+              error: `Saved ${t.bin}, but ${pluralize(files.length, 'photo')} failed to upload.`,
+            });
+            continue;
           }
+          dispatch({ type: 'SET_CREATED', id: group.id, binId });
+          completed.set(group.id, binId);
         } catch (err) {
           dispatch({
             type: 'SET_CREATE_ERROR',
@@ -226,13 +220,25 @@ export function PhotoBulkAdd({
       }
 
       dispatch({ type: 'DONE_CREATING' });
+      onSaving?.(false);
       notifyBinsChanged();
 
-      if (successCount === toCreate.length) {
-        setSuccessBins(createdBinInfos);
+      const saved: CreatedBinInfo[] = [];
+      for (const group of state.groups) {
+        if (!group.name.trim()) continue;
+        const id = completed.get(group.id);
+        if (!id) return;
+        saved.push({
+          id,
+          name: group.name.trim(),
+          icon: group.icon,
+          color: group.color,
+          itemCount: group.items.length,
+        });
       }
+      setSuccessBins(saved);
     },
-    [activeLocationId, t],
+    [activeLocationId, t, state.groups, state.isCreating, onSaving],
   );
 
   const handleCreateAll = useCallback(() => {
