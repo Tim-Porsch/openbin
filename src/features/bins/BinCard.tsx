@@ -1,5 +1,5 @@
 import { Check, Lock } from 'lucide-react';
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Highlight } from '@/components/ui/highlight';
 import { useTagStyle } from '@/features/tags/useTagStyle';
@@ -8,6 +8,7 @@ import { observeResize } from '@/lib/sharedResizeObserver';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { Bin } from '@/types';
+import { BinItemMatchPreview, getMatchingItems } from './BinItemMatchPreview';
 import { computeBinCardStyles, TAG_PHOTO_STYLE } from './binCardStyles';
 import { areCommonBinCardPropsEqual } from './binMemoUtils';
 import { useBinCardInteraction } from './useBinCardInteraction';
@@ -36,6 +37,14 @@ export const BinCard = React.memo(function BinCard({ bin, index = 0, onTagClick,
     computeBinCardStyles(bin.color, bin.card_style, theme);
 
   const { handleClick, handleKeyDown, longPress } = useBinCardInteraction({ binId: bin.id, index, selectable, onSelect, searchQuery, sort, filters });
+
+  const matchPreviewId = useId();
+  const queryActive = searchQuery.trim().length > 0;
+  const matchingItems =
+    queryActive && isVisible?.('items') !== false
+      ? getMatchingItems(bin.items, searchQuery)
+      : [];
+  const showMatchPreview = matchingItems.length > 0;
 
   // BinCard has extra shift+Enter logic for selection — override handleKeyDown
   function handleKeyDownWithShift(e: React.KeyboardEvent) {
@@ -141,14 +150,22 @@ export const BinCard = React.memo(function BinCard({ bin, index = 0, onTagClick,
             <Highlight text={bin.area_name} query={searchQuery} />
           </p>
         )}
-        {isVisible?.('items') !== false && bin.items.length > 0 && (
+        {isVisible?.('items') !== false && (queryActive ? (
+          <BinItemMatchPreview
+            id={matchPreviewId}
+            matches={matchingItems}
+            query={searchQuery}
+            className="mt-1 text-[13px]"
+            style={secondaryStyle}
+          />
+        ) : bin.items.length > 0 && (
           <p
             className="mt-1 text-[13px] text-[var(--text-tertiary)] line-clamp-1 leading-relaxed"
             style={secondaryStyle}
           >
             <Highlight text={bin.items.map(i => i.name).join(', ')} query={searchQuery} />
           </p>
-        )}
+        ))}
         {isVisible?.('notes') && bin.notes && (
           <p
             className="mt-1 text-[13px] text-[var(--text-tertiary)] line-clamp-1 leading-relaxed italic"
@@ -243,6 +260,7 @@ export const BinCard = React.memo(function BinCard({ bin, index = 0, onTagClick,
       tabIndex={0}
       role="button"
       aria-label={bin.name}
+      aria-describedby={showMatchPreview ? matchPreviewId : undefined}
       aria-pressed={selectable ? selected : undefined}
       className={cn(
         'group h-full rounded-[var(--radius-lg)] px-4 py-3.5 cursor-pointer transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] select-none bin-card-shadow',

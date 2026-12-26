@@ -50,6 +50,16 @@ afterEach(() => {
 });
 
 describe('BinDetailTabs', () => {
+  it('opens matching contents without replacing the preferred tab for unrelated results', () => {
+    localStorage.setItem('openbin-detail-tab', 'files');
+    const match = { ...bin, items: [{ id: 'a', name: 'Claw hammer', quantity: 2 }] };
+    const { unmount } = render(<BinDetailTabs {...baseProps} bin={match} searchQuery="HAMMER" />);
+    expect(screen.getByTestId('tab-contents')).toBeInTheDocument();
+    unmount();
+    render(<BinDetailTabs {...baseProps} bin={match} searchQuery="Test" />);
+    expect(screen.getByTestId('tab-files')).toBeInTheDocument();
+  });
+
   it('defaults to Contents tab', () => {
     render(<BinDetailTabs {...baseProps} />);
     expect(screen.getByTestId('tab-contents')).toBeInTheDocument();

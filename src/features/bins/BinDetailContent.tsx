@@ -9,6 +9,7 @@ import type { useQuickAdd } from './useQuickAdd';
 
 interface BinDetailContentProps {
   bin: Bin;
+  searchQuery?: string;
   autoSave: ReturnType<typeof useAutoSaveBin>;
   canEdit: boolean;
   canChangeVisibility: boolean;
@@ -39,6 +40,7 @@ interface BinDetailContentProps {
 
 export function BinDetailContent({
   bin,
+  searchQuery,
   autoSave,
   canEdit,
   canChangeVisibility,
@@ -109,6 +111,8 @@ export function BinDetailContent({
         )}
 
         <BinDetailTabs
+          key={bin.id}
+          searchQuery={searchQuery}
           bin={bin}
           autoSave={autoSave}
           canEdit={canEdit}

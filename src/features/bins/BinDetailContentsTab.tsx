@@ -13,6 +13,7 @@ const SUBGROUP_DIVIDER = 'mt-6';
 
 interface BinDetailContentsTabProps {
   bin: Bin;
+  initialFilter?: string;
   photoIds: string[];
   autoSave: ReturnType<typeof useAutoSaveBin>;
   canEdit: boolean;
@@ -28,6 +29,7 @@ interface BinDetailContentsTabProps {
 
 export function BinDetailContentsTab({
   bin,
+  initialFilter,
   photoIds,
   autoSave,
   canEdit,
@@ -56,6 +58,7 @@ export function BinDetailContentsTab({
     <div>
       {canEdit && aiEnabled && <InventoryUpdate key={bin.id} bin={bin} photoIds={photoIds} checkouts={checkouts} />}
       <ItemList
+        initialFilter={initialFilter}
         items={bin.items}
         binId={bin.id}
         readOnly={!canEdit}

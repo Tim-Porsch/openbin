@@ -1,10 +1,11 @@
 import { Check, Lock } from 'lucide-react';
-import React from 'react';
+import React, { useId } from 'react';
 import { Highlight } from '@/components/ui/highlight';
 import { resolveIcon } from '@/lib/iconMap';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { Bin } from '@/types';
+import { BinItemMatchPreview, getMatchingItems } from './BinItemMatchPreview';
 import { computeBinCardStyles } from './binCardStyles';
 import { areCommonBinCardPropsEqual } from './binMemoUtils';
 import { useBinCardInteraction } from './useBinCardInteraction';
@@ -43,6 +44,14 @@ export const BinCompactCard = React.memo(function BinCompactCard({
 
   const { handleClick, handleKeyDown, longPress } = useBinCardInteraction({ binId: bin.id, index, selectable, onSelect, searchQuery, sort, filters });
 
+  const matchPreviewId = useId();
+  const queryActive = searchQuery.trim().length > 0;
+  const matchingItems =
+    queryActive && isVisible?.('items') !== false
+      ? getMatchingItems(bin.items, searchQuery)
+      : [];
+  const showMatchPreview = matchingItems.length > 0;
+
   const checkbox = (
     <div
       className={cn(
@@ -75,6 +84,15 @@ export const BinCompactCard = React.memo(function BinCompactCard({
           <p className="text-[11px] text-[var(--text-tertiary)] truncate leading-relaxed" style={secondaryStyle}>
             <Highlight text={bin.area_name} query={searchQuery} />
           </p>
+        )}
+        {isVisible?.('items') !== false && queryActive && (
+          <BinItemMatchPreview
+            id={matchPreviewId}
+            matches={matchingItems}
+            query={searchQuery}
+            className="mt-0.5 text-[11px]"
+            style={secondaryStyle}
+          />
         )}
       </div>
 
@@ -113,6 +131,7 @@ export const BinCompactCard = React.memo(function BinCompactCard({
       tabIndex={0}
       role="button"
       aria-label={bin.name}
+      aria-describedby={showMatchPreview ? matchPreviewId : undefined}
       aria-pressed={selectable ? selected : undefined}
       className={cn(
         'group rounded-[var(--radius-md)] px-3 py-2.5 cursor-pointer transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] select-none bin-card-shadow',

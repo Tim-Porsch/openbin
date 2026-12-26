@@ -7,6 +7,7 @@ import { resolveIcon } from '@/lib/iconMap';
 import { useTheme } from '@/lib/theme';
 import { cn, pluralize } from '@/lib/utils';
 import type { BinCompactCardProps } from './BinCompactCard';
+import { BinItemMatchPreview, getMatchingItems } from './BinItemMatchPreview';
 import { useBinCardInteraction } from './useBinCardInteraction';
 
 export function BinGalleryCard({
@@ -25,6 +26,11 @@ export function BinGalleryCard({
   const [failed, setFailed] = useState<string>();
   const cover = bin.cover_photo_id;
   const fallback = getCardRenderProps(bin.color, '', theme);
+  const queryActive = searchQuery.trim().length > 0;
+  const matchingItems =
+    queryActive && isVisible?.('items') !== false
+      ? getMatchingItems(bin.items, searchQuery)
+      : [];
   const { handleClick, longPress } = useBinCardInteraction({
     binId: bin.id,
     index,
@@ -89,6 +95,13 @@ export function BinGalleryCard({
                 <Highlight text={bin.area_name} query={searchQuery} />
               </span>
             </span>
+          )}
+          {matchingItems.length > 0 && (
+            <BinItemMatchPreview
+              matches={matchingItems}
+              query={searchQuery}
+              className="text-[var(--text-secondary)]"
+            />
           )}
           <span className="mt-auto pt-1.5 flex flex-wrap items-center gap-1 text-xs text-[var(--text-secondary)]">
             {isVisible?.('items') !== false && pluralize(bin.items.length, 'item')}

@@ -1,5 +1,5 @@
 import { BarChart3, Bookmark, ChevronRight, Inbox, MapPin, Package, Pin, Plus, Printer, QrCode, ScanLine, Sparkles } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { SavedViewChips } from '@/components/saved-view-chips';
@@ -27,7 +27,6 @@ import { useBulkSelection } from '@/lib/bulk/useBulkSelection';
 import { useDashboardSettings } from '@/lib/dashboardSettings';
 import { deleteView, useSavedViews } from '@/lib/savedViews';
 import { useTerminology } from '@/lib/terminology';
-import { useDebounce } from '@/lib/useDebounce';
 import { usePermissions } from '@/lib/usePermissions';
 import { usePlan } from '@/lib/usePlan';
 import { useUserPreferences } from '@/lib/userPreferences';
@@ -59,7 +58,6 @@ export function DashboardPage() {
     useDashboard();
   const { settings: dashSettings, updateSettings: updateDashSettings, resetSettings: resetDashSettings } = useDashboardSettings();
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 300);
   const { views: savedViews } = useSavedViews();
   const { createOpen, setCreateOpen, createInitialPhotos, createInitialGroups, onCreateInitialPhotosConsumed } =
     useBinCreateFromCapture();
@@ -73,12 +71,6 @@ export function DashboardPage() {
     resetDeps: [activeLocationId],
   });
   const { bulkDelete, bulkPinToggle, bulkDuplicate, pinLabel, isBusy } = useBulkActions(pinnedBins, selectedIds, clearSelection, showToast, t);
-
-  useEffect(() => {
-    if (debouncedSearch.trim()) {
-      navigate(`/bins?q=${encodeURIComponent(debouncedSearch.trim())}`);
-    }
-  }, [debouncedSearch, navigate]);
 
   if (!activeLocationId) {
     return (
@@ -166,14 +158,27 @@ export function DashboardPage() {
       />
 
       {/* Search */}
-      <SearchInput
-        data-shortcut-search
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={`Search ${t.bins}...`}
-        aria-label={`Search ${t.bins}`}
-        containerClassName="flex-1"
-      />
+      <form
+        aria-label="Inventory search"
+        className="flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const query = search.trim();
+          if (query) navigate(`/bins?q=${encodeURIComponent(query)}`);
+        }}
+      >
+        <SearchInput
+          data-shortcut-search
+          value={search}
+          enterKeyHint="search"
+          onChange={(e) => setSearch(e.target.value)}
+          onClear={search ? () => setSearch('') : undefined}
+          placeholder={`Search ${t.bins} and items...`}
+          aria-label={`Search ${t.bins} and items`}
+          containerClassName="flex-1"
+        />
+        <Button type="submit" className="min-h-11" disabled={!search.trim()}>Search</Button>
+      </form>
 
       <Crossfade
         isLoading={isLoading}

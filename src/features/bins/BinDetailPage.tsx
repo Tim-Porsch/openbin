@@ -166,6 +166,7 @@ export function BinDetailPage() {
 
       <BinDetailContent
         bin={bin}
+        searchQuery={backState?.searchQuery}
         autoSave={autoSave}
         canEdit={actions.canEdit}
         canChangeVisibility={actions.canChangeVisibility(bin.created_by)}

@@ -34,6 +34,7 @@ function readInitialTab(): BinDetailTab {
 
 interface BinDetailTabsProps {
   bin: Bin;
+  searchQuery?: string;
   autoSave: ReturnType<typeof useAutoSaveBin>;
   canEdit: boolean;
   quickAdd: ReturnType<typeof useQuickAdd>;
@@ -49,6 +50,7 @@ interface BinDetailTabsProps {
 
 export function BinDetailTabs({
   bin,
+  searchQuery,
   autoSave,
   canEdit,
   quickAdd,
@@ -61,10 +63,15 @@ export function BinDetailTabs({
   photos,
   checkouts,
 }: BinDetailTabsProps) {
-  const [tab, setTab] = useState<BinDetailTab>(() => readInitialTab());
+  const [initialFilter, setInitialFilter] = useState(() => {
+    const query = searchQuery?.trim() ?? '';
+    return query && bin.items.some((item) => item.name.toLowerCase().includes(query.toLowerCase())) ? query : '';
+  });
+  const [tab, setTab] = useState<BinDetailTab>(() => initialFilter ? 'contents' : readInitialTab());
   const tabsId = useId();
 
   const handleChange = useCallback((next: BinDetailTab) => {
+    if (next !== 'contents') setInitialFilter('');
     setTab(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
@@ -116,6 +123,7 @@ export function BinDetailTabs({
       >
         {tab === 'contents' && (
           <BinDetailContentsTab
+            initialFilter={initialFilter}
             photoIds={photos.map(p=>p.id)}
             bin={bin}
             autoSave={autoSave}
