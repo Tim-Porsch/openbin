@@ -4,8 +4,8 @@ import { OptionGroup } from '@/components/ui/option-group';
 import type { BinVisibility } from '@/types';
 
 const options: OptionGroupOption<BinVisibility>[] = [
-  { key: 'location', label: 'Everyone', icon: Globe },
-  { key: 'private', label: 'Only Me', icon: Lock },
+  { key: 'location', label: 'Alle', icon: Globe },
+  { key: 'private', label: 'Nur ich', icon: Lock },
 ];
 
 interface VisibilityPickerProps {

@@ -12,7 +12,11 @@ vi.mock('../TagInput', () => ({ TagInput: () => <div>tag-input</div> }));
 vi.mock('../VisibilityPicker', () => ({ VisibilityPicker: () => <div>visibility-picker</div> }));
 vi.mock('@/features/tags/useTagStyle', () => ({ useTagStyle: vi.fn(() => () => ({})) }));
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins', area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas', location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations' }),
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
 }));
 
 const bin: Bin = {
@@ -58,7 +62,7 @@ describe('BinDetailRail (view mode)', () => {
         <BinDetailRail {...baseProps} bin={{ ...bin, area_name: '', area_id: null }} />
       </MemoryRouter>
     );
-    expect(screen.getByText('No area')).toBeInTheDocument();
+    expect(screen.getByText('Kein Bereich')).toBeInTheDocument();
   });
 
   it('shows "No tags" placeholder when tags list is empty', () => {
@@ -67,6 +71,6 @@ describe('BinDetailRail (view mode)', () => {
         <BinDetailRail {...baseProps} bin={{ ...bin, tags: [] }} />
       </MemoryRouter>
     );
-    expect(screen.getByText('No tags')).toBeInTheDocument();
+    expect(screen.getByText('Keine Tags')).toBeInTheDocument();
   });
 });

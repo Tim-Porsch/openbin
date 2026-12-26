@@ -1,6 +1,7 @@
 import { Camera, Image, X } from 'lucide-react';
 import { useState } from 'react';
 import { MAX_AI_PHOTOS } from '@/features/ai/aiConstants';
+import { useTerminology } from '@/lib/terminology';
 import { cn, focusRing } from '@/lib/utils';
 
 interface PhotoUploadSectionProps {
@@ -26,6 +27,7 @@ export function PhotoUploadSection({
 	analyzing,
 	fileInputRef,
 }: PhotoUploadSectionProps) {
+	const t = useTerminology();
 	const [isDragging, setIsDragging] = useState(false);
 	const [selectionError, setSelectionError] = useState<string | null>(null);
 
@@ -38,13 +40,13 @@ export function PhotoUploadSection({
 		const remaining = MAX_AI_PHOTOS - photos.length;
 		if (remaining <= 0) {
 			setSelectionError(
-				`Photo limit reached (${MAX_AI_PHOTOS} per bin). Remove a photo before adding more.`
+				`Fotolimit erreicht (${MAX_AI_PHOTOS} pro ${t.bin}). Entferne ein Foto, bevor du weitere hinzufügst.`
 			);
 			return false;
 		}
 		if (files.length > remaining) {
 			setSelectionError(
-				`Only ${remaining} more photo${remaining === 1 ? '' : 's'} can be added (limit ${MAX_AI_PHOTOS} per bin). You selected ${files.length} — select fewer photos.`
+				`Es können nur noch ${remaining} ${remaining === 1 ? 'weiteres Foto' : 'weitere Fotos'} hinzugefügt werden (Limit ${MAX_AI_PHOTOS} pro ${t.bin}). Du hast ${files.length} ausgewählt – wähle weniger Fotos.`
 			);
 			return false;
 		}
@@ -111,14 +113,14 @@ export function PhotoUploadSection({
 							className={cn(focusRing, 'flex items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--accent)] px-4 py-4 text-base font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)] sm:flex-col')}
 						>
 							<Camera className="size-5 sm:size-7" />
-							Open camera
+							Kamera öffnen
 						</button>
 					)}
 				{/* biome-ignore lint/a11y/useSemanticElements: keyboard accessible drag-and-drop target */}
 				<div
 					role="button"
 					tabIndex={0}
-					aria-label="Add photos"
+					aria-label="Fotos hinzufügen"
 					onDragOver={handleDragOver}
 					onDragLeave={handleDragLeave}
 					onDrop={handleDrop}
@@ -141,8 +143,8 @@ export function PhotoUploadSection({
 					<Image className="size-5 sm:size-7" />
 					<div>
 						<p className="text-[14px] font-medium">
-							<span className="sm:hidden">Add from gallery</span>
-							<span className="hidden sm:inline">Drag &amp; drop or click to add photos</span>
+							<span className="sm:hidden">Aus Galerie hinzufügen</span>
+							<span className="hidden sm:inline">Ziehen &amp; ablegen oder klicken, um Fotos hinzuzufügen</span>
 						</p>
 					</div>
 				</div>
@@ -158,14 +160,14 @@ export function PhotoUploadSection({
 							>
 								<img
 									src={preview}
-									alt={`Preview ${i + 1}`}
+									alt={`Vorschau ${i + 1}`}
 									className={cn('h-full w-full rounded-[var(--radius-md)]', photos.length === 1 ? 'object-contain bg-[var(--bg-input)]' : 'object-cover')}
 								/>
 								{!analyzing && (
 									<button
 										type="button"
 										onClick={() => handleRemovePhoto(i)}
-										aria-label={`Remove photo ${i + 1}`}
+										aria-label={`Foto ${i + 1} entfernen`}
 										className="absolute top-1 right-1 size-9 flex items-center justify-center rounded-[var(--radius-xs)] bg-[var(--overlay-button)] text-white opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)]"
 									>
 										<X className="h-3.5 w-3.5" />
@@ -182,7 +184,7 @@ export function PhotoUploadSection({
 								className="flex-1 flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-flat)] min-h-[44px] px-4 py-2.5 text-[12px] font-medium text-[var(--text-tertiary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
 							>
 								<Camera className="h-3.5 w-3.5" />
-								More photos
+								Weitere Fotos
 							</button>
 						)}
 						<button
@@ -191,7 +193,7 @@ export function PhotoUploadSection({
 							className="flex-1 flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-flat)] min-h-[44px] px-4 py-2.5 text-[12px] font-medium text-[var(--text-tertiary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
 						>
 							<Image className="h-3.5 w-3.5" />
-							Add from gallery
+							Aus Galerie hinzufügen
 						</button>
 					</div>}
 				</div>

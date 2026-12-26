@@ -3,10 +3,10 @@ import { OptionGroup, type OptionGroupOption } from '@/components/ui/option-grou
 import type { ViewMode } from './useViewMode';
 
 const VIEW_OPTIONS: OptionGroupOption<ViewMode>[] = [
-  { key: 'gallery', label: 'Gallery', icon: Images },
-  { key: 'grid', label: 'Grid', icon: LayoutGrid },
-  { key: 'compact', label: 'Compact', icon: Grid3x3 },
-  { key: 'table', label: 'Table', icon: Table2 },
+  { key: 'gallery', label: 'Galerie', icon: Images },
+  { key: 'grid', label: 'Raster', icon: LayoutGrid },
+  { key: 'compact', label: 'Kompakt', icon: Grid3x3 },
+  { key: 'table', label: 'Tabelle', icon: Table2 },
 ];
 
 export function ViewModeToggle({ value, onChange }: { value: ViewMode; onChange: (v: ViewMode) => void }) {

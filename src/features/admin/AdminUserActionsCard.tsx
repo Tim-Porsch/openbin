@@ -22,12 +22,12 @@ export function AdminUserActionsCard({ detail, isSelf, adminDisabled, showCloudC
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Actions</CardTitle>
+        <CardTitle>Aktionen</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col divide-y divide-[var(--border-subtle)]">
           <div className="row-spread py-3 first:pt-0">
-            <span className="text-[14px] text-[var(--text-secondary)]">Admin role</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">Admin-Rolle</span>
             <Switch
               checked={detail.isAdmin}
               onCheckedChange={actions.handleToggleAdmin}
@@ -36,16 +36,16 @@ export function AdminUserActionsCard({ detail, isSelf, adminDisabled, showCloudC
           </div>
 
           <div className="row-spread py-3">
-            <span className="text-[14px] text-[var(--text-secondary)]">Edit details</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">Details bearbeiten</span>
             <Button variant="outline" size="sm" onClick={actions.openEdit}>
               <Pencil className="h-3.5 w-3.5 mr-1.5" />
-              Edit
+              Bearbeiten
             </Button>
           </div>
 
           {showCloudControls && (
             <div className="row-spread py-3">
-              <span className="text-[14px] text-[var(--text-secondary)]">Plan tier</span>
+              <span className="text-[14px] text-[var(--text-secondary)]">Tarif</span>
               <OptionGroup
                 options={PLAN_OPTIONS}
                 value={detail.plan}
@@ -57,7 +57,7 @@ export function AdminUserActionsCard({ detail, isSelf, adminDisabled, showCloudC
 
           {showCloudControls && (
             <div className="row-spread py-3">
-              <span className="text-[14px] text-[var(--text-secondary)]">Subscription</span>
+              <span className="text-[14px] text-[var(--text-secondary)]">Abo</span>
               <OptionGroup
                 options={SUB_STATUS_OPTIONS}
                 value={detail.status}
@@ -69,7 +69,7 @@ export function AdminUserActionsCard({ detail, isSelf, adminDisabled, showCloudC
 
           {showCloudControls && (
             <div className="row-spread py-3">
-              <span className="text-[14px] text-[var(--text-secondary)]">Active until</span>
+              <span className="text-[14px] text-[var(--text-secondary)]">Aktiv bis</span>
               <div className="flex items-center gap-2">
                 <Input
                   type="datetime-local"
@@ -78,45 +78,45 @@ export function AdminUserActionsCard({ detail, isSelf, adminDisabled, showCloudC
                   className="w-auto text-[14px] h-8"
                 />
                 {actions.activeUntilDirty && (
-                  <Button size="sm" onClick={actions.handleSaveActiveUntil}>Save</Button>
+                  <Button size="sm" onClick={actions.handleSaveActiveUntil}>Speichern</Button>
                 )}
               </div>
             </div>
           )}
 
           <div className="row-spread py-3">
-            <span className="text-[14px] text-[var(--text-secondary)]">Regenerate API key</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">API-Schlüssel neu generieren</span>
             <Button variant="outline" size="sm" onClick={() => actions.setRegenKeyOpen(true)}>
               <KeyRound className="h-3.5 w-3.5 mr-1.5" />
-              Regenerate
+              Neu generieren
             </Button>
           </div>
 
           <div className="row-spread py-3">
-            <span className="text-[14px] text-[var(--text-secondary)]">Send password reset</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">Passwort-Reset senden</span>
             <Button variant="outline" size="sm" onClick={actions.handleSendPasswordReset} disabled={!detail.email}>
               <Mail className="h-3.5 w-3.5 mr-1.5" />
-              Send Reset
+              Reset senden
             </Button>
           </div>
 
           {showRecoverRow && detail.deletionScheduledAt && (
             <div className="row-spread py-3">
               <div>
-                <span className="text-[14px] text-[var(--text-secondary)]">Recover account</span>
+                <span className="text-[14px] text-[var(--text-secondary)]">Konto wiederherstellen</span>
                 <p className="text-[12px] text-[var(--text-tertiary)]">
-                  Scheduled for deletion on {new Date(detail.deletionScheduledAt).toLocaleString()}
+                  Zur Löschung vorgemerkt am {new Date(detail.deletionScheduledAt).toLocaleString('de-DE')}
                 </p>
               </div>
               <Button variant="outline" size="sm" onClick={actions.handleRecoverDeletion}>
                 <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                Recover
+                Wiederherstellen
               </Button>
             </div>
           )}
 
           <div className="row-spread py-3 last:pb-0">
-            <span className="text-[14px] text-[var(--text-secondary)]">Delete user</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">Benutzer löschen</span>
             <Button
               variant="outline"
               size="sm"
@@ -125,7 +125,7 @@ export function AdminUserActionsCard({ detail, isSelf, adminDisabled, showCloudC
               className="text-[var(--destructive)] hover:text-[var(--destructive)]"
             >
               <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-              Delete
+              Löschen
             </Button>
           </div>
         </div>

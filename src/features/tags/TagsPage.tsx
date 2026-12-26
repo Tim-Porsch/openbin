@@ -81,10 +81,10 @@ export function TagsPage() {
   const binsAffected = sumBinCounts(tags, selectedTagNames);
 
   const bulkActions: BulkAction[] = [
-    { id: 'delete', icon: Trash2, label: 'Delete', onClick: () => setOpenBulk('delete'), group: 'primary', danger: true },
-    { id: 'merge', icon: GitMerge, label: 'Merge', onClick: () => setOpenBulk('merge'), group: 'primary' },
-    { id: 'parent', icon: Folder, label: 'Set Parent', onClick: () => setOpenBulk('parent'), group: 'more' },
-    { id: 'color', icon: Palette, label: 'Set Color', onClick: () => setOpenBulk('color'), group: 'more' },
+    { id: 'delete', icon: Trash2, label: 'Löschen', onClick: () => setOpenBulk('delete'), group: 'primary', danger: true },
+    { id: 'merge', icon: GitMerge, label: 'Zusammenführen', onClick: () => setOpenBulk('merge'), group: 'primary' },
+    { id: 'parent', icon: Folder, label: 'Überordnen', onClick: () => setOpenBulk('parent'), group: 'more' },
+    { id: 'color', icon: Palette, label: 'Farbe wählen', onClick: () => setOpenBulk('color'), group: 'more' },
   ];
 
   const tagSuggestionGated = !isSelfHosted && isGated('reorganize');
@@ -93,7 +93,7 @@ export function TagsPage() {
   const suggestButton = (
     <Button variant="outline" size="sm" onClick={() => navigate('/reorganize?mode=tags')}>
       <Sparkles className="h-4 w-4 mr-1.5" />
-      Suggest with AI
+      Mit KI vorschlagen
     </Button>
   );
 
@@ -142,10 +142,10 @@ export function TagsPage() {
     setRenameLoading(true);
     try {
       const { binsUpdated } = await renameTag(activeLocationId, renameTarget, trimmed);
-      showToast({ message: `Renamed "${renameTarget}" → "${trimmed}" in ${binsUpdated} ${binsUpdated === 1 ? t.bin : t.bins}` });
+      showToast({ message: `"${renameTarget}" → "${trimmed}" in ${binsUpdated} ${binsUpdated === 1 ? t.bin : t.bins} umbenannt` });
       setRenameTarget(null);
     } catch {
-      showToast({ message: 'Failed to rename tag', variant: 'error' });
+      showToast({ message: 'Tag konnte nicht umbenannt werden', variant: 'error' });
     } finally {
       setRenameLoading(false);
     }
@@ -157,12 +157,12 @@ export function TagsPage() {
     try {
       const result = await deleteTag(activeLocationId, deleteTarget);
       const orphanMsg = result.orphanedChildren
-        ? ` \u2014 ${result.orphanedChildren} child tag${result.orphanedChildren === 1 ? '' : 's'} moved to top level`
+        ? ` \u2014 ${result.orphanedChildren} ${result.orphanedChildren === 1 ? 'untergeordnetes Tag' : 'untergeordnete Tags'} auf die oberste Ebene verschoben`
         : '';
-      showToast({ message: `Removed "${deleteTarget}" from ${result.binsUpdated} ${result.binsUpdated === 1 ? t.bin : t.bins}${orphanMsg}` });
+      showToast({ message: `"${deleteTarget}" aus ${result.binsUpdated} ${result.binsUpdated === 1 ? t.bin : t.bins} entfernt${orphanMsg}` });
       setDeleteTarget(null);
     } catch {
-      showToast({ message: 'Failed to delete tag', variant: 'error' });
+      showToast({ message: 'Tag konnte nicht gelöscht werden', variant: 'error' });
     } finally {
       setDeleteLoading(false);
     }
@@ -179,10 +179,10 @@ export function TagsPage() {
     try {
       const currentColor = tagColors.get(parentTarget) || '';
       await setTagParent(activeLocationId, parentTarget, parentValue || null, currentColor);
-      showToast({ message: parentValue ? `Set parent of "${parentTarget}" to "${parentValue}"` : `Removed parent from "${parentTarget}"` });
+      showToast({ message: parentValue ? `Übergeordnetes Tag von "${parentTarget}" auf "${parentValue}" gesetzt` : `Übergeordnetes Tag von "${parentTarget}" entfernt` });
       setParentTarget(null);
     } catch (err: unknown) {
-      showToast({ message: getErrorMessage(err, 'Failed to set parent'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Übergeordnetes Tag konnte nicht festgelegt werden'), variant: 'error' });
     } finally {
       setParentLoading(false);
     }
@@ -198,7 +198,7 @@ export function TagsPage() {
             {canWrite && (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4 mr-1.5" />
-                Create Tag
+                Tag erstellen
               </Button>
             )}
           </div>
@@ -210,7 +210,7 @@ export function TagsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={search ? () => setSearch('') : undefined}
-          placeholder="Search tags..."
+          placeholder="Tags durchsuchen…"
         />
       )}
 
@@ -243,8 +243,8 @@ export function TagsPage() {
         {tags.length === 0 ? (
           <EmptyState
             icon={search ? TagsIcon : PackageOpen}
-            title={search ? 'No tags match your search' : 'No tags yet'}
-            subtitle={search ? 'Try a different search term' : `Tags added to ${t.bins} will appear here`}
+            title={search ? 'Keine Tags gefunden' : 'Noch keine Tags'}
+            subtitle={search ? 'Versuche einen anderen Suchbegriff' : `Hier erscheinen Tags, die du ${t.bins} hinzufügst`}
             variant={search ? 'search' : undefined}
           >
             {!search && (
@@ -252,12 +252,12 @@ export function TagsPage() {
                 {canWrite && (
                   <Button size="sm" onClick={() => setCreateOpen(true)}>
                     <Plus className="h-4 w-4 mr-1.5" />
-                    Create Tag
+                    Tag erstellen
                   </Button>
                 )}
                 {showSuggestButton && suggestButton}
                 <Link to="/bins">
-                  <Button variant="secondary" size="sm">Browse {t.bins}</Button>
+                  <Button variant="secondary" size="sm">{t.Bins} ansehen</Button>
                 </Link>
               </div>
             )}
@@ -294,7 +294,7 @@ export function TagsPage() {
           onClear={clearSelection}
           isBusy={isBusy}
           actions={bulkActions}
-          selectionLabel={`${selectedIds.size} tag${selectedIds.size === 1 ? '' : 's'} selected`}
+          selectionLabel={`${selectedIds.size} ${selectedIds.size === 1 ? 'Tag' : 'Tags'} ausgewählt`}
         />
       )}
 
@@ -348,13 +348,13 @@ export function TagsPage() {
       <Dialog open={renameTarget !== null} onOpenChange={(open) => { if (!open) setRenameTarget(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rename tag</DialogTitle>
+            <DialogTitle>Tag umbenennen</DialogTitle>
             <DialogDescription>
-              This will rename &ldquo;{renameTarget}&rdquo; across all {t.bins} in this {t.location}.
+              &ldquo;{renameTarget}&rdquo; wird in allen {t.bins} in diesem {t.location} umbenannt.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="rename-tag-input">New name</Label>
+            <Label htmlFor="rename-tag-input">Neuer Name</Label>
             <Input
               ref={renameInputRef}
               id="rename-tag-input"
@@ -366,9 +366,9 @@ export function TagsPage() {
             />
           </div>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setRenameTarget(null)} disabled={renameLoading}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setRenameTarget(null)} disabled={renameLoading}>Abbrechen</Button>
             <Button onClick={handleRenameSubmit} disabled={renameLoading || !renameValue.trim()}>
-              {renameLoading ? 'Renaming…' : 'Rename'}
+              {renameLoading ? 'Wird umbenannt…' : 'Umbenennen'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -378,15 +378,15 @@ export function TagsPage() {
       <Dialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete tag</DialogTitle>
+            <DialogTitle>Tag löschen</DialogTitle>
             <DialogDescription>
-              This will remove &ldquo;{deleteTarget}&rdquo; from all {t.bins} in this {t.location}. This cannot be undone.
+              &ldquo;{deleteTarget}&rdquo; wird aus allen {t.bins} in diesem {t.location} entfernt. Dies kann nicht rückgängig gemacht werden.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleteLoading}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleteLoading}>Abbrechen</Button>
             <Button variant="destructive" onClick={handleDeleteConfirm} disabled={deleteLoading}>
-              {deleteLoading ? 'Deleting…' : 'Delete'}
+              {deleteLoading ? 'Wird gelöscht…' : 'Löschen'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -396,29 +396,29 @@ export function TagsPage() {
       <Dialog open={parentTarget !== null} onOpenChange={(open) => { if (!open) setParentTarget(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Set parent</DialogTitle>
+            <DialogTitle>Übergeordnetes Tag festlegen</DialogTitle>
             <DialogDescription>
-              Choose a parent tag for &ldquo;{parentTarget}&rdquo;.
+              Wähle ein übergeordnetes Tag für &ldquo;{parentTarget}&rdquo;.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="set-parent-select">Parent</Label>
+            <Label htmlFor="set-parent-select">Übergeordnetes Tag</Label>
             <select
               id="set-parent-select"
               value={parentValue}
               onChange={(e) => setParentValue(e.target.value)}
               className={cn(inputBase, 'h-10 focus-visible:ring-2 focus-visible:ring-[var(--accent)]')}
             >
-              <option value="">None</option>
+              <option value="">Keines</option>
               {parentEligible.map((tag) => (
                 <option key={tag} value={tag}>{tag}</option>
               ))}
             </select>
           </div>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setParentTarget(null)} disabled={parentLoading}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setParentTarget(null)} disabled={parentLoading}>Abbrechen</Button>
             <Button onClick={handleSetParentSubmit} disabled={parentLoading}>
-              {parentLoading ? 'Saving\u2026' : 'Save'}
+              {parentLoading ? 'Wird gespeichert…' : 'Speichern'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -431,7 +431,7 @@ export function TagsPage() {
         onConfirm={(createdTag) => {
           setCreateOpen(false);
           if (createdTag) {
-            showToast({ message: `Created tag "${createdTag}"` });
+            showToast({ message: `Tag "${createdTag}" erstellt` });
           }
         }}
         suggestions={tags.map((t) => t.tag)}

@@ -67,7 +67,7 @@ describe('BackgroundAnalysisStatus', () => {
     expect(link).toHaveAttribute('href', '/bin/bin-1');
     expect(screen.getByText('Reading photos')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel background analysis for Tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hintergrundanalyse für Tools abbrechen' }));
     await waitFor(() =>
       expect(mockApiFetch).toHaveBeenCalledWith('/api/ai/background/bin-1', { method: 'DELETE' }),
     );
@@ -84,7 +84,7 @@ describe('BackgroundAnalysisStatus', () => {
     expect(await screen.findByText('Tools')).toBeInTheDocument();
     expect(screen.queryByText('Cables')).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancel background analysis for Tools' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hintergrundanalyse für Tools abbrechen' })).toBeInTheDocument();
   });
 
   it('only offers retry for failed jobs and retries via POST', async () => {
@@ -96,17 +96,17 @@ describe('BackgroundAnalysisStatus', () => {
     renderStatus();
 
     await screen.findByText('AI unavailable');
-    expect(screen.getAllByRole('button', { name: /^Retry background analysis/ })).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Retry background analysis for Cables' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Retry background analysis for Boxes' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Hintergrundanalyse für .* wiederholen/ })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Hintergrundanalyse für Cables wiederholen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hintergrundanalyse für Boxes wiederholen' })).toBeNull();
     expect(screen.getByText('Edited while analyzing')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry background analysis for Tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hintergrundanalyse für Tools wiederholen' }));
     await waitFor(() =>
       expect(mockApiFetch).toHaveBeenCalledWith('/api/ai/background/bin-1/retry', { method: 'POST' }),
     );
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Cancel background analysis for Tools' })).toBeInTheDocument(),
+      expect(screen.getByRole('button', { name: 'Hintergrundanalyse für Tools abbrechen' })).toBeInTheDocument(),
     );
   });
 
@@ -119,13 +119,13 @@ describe('BackgroundAnalysisStatus', () => {
     renderStatus();
 
     await screen.findByText('Complete');
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss background analysis for Tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hintergrundanalyse für Tools ausblenden' }));
     await waitFor(() =>
       expect(mockApiFetch).toHaveBeenCalledWith('/api/ai/background/bin-1', { method: 'DELETE' }),
     );
     await waitFor(() => expect(screen.queryByText('Complete')).not.toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Dismiss background analysis for Cables' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Dismiss background analysis for Boxes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hintergrundanalyse für Cables ausblenden' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hintergrundanalyse für Boxes ausblenden' })).toBeInTheDocument();
   });
 
   it('shows at most three jobs and reveals the rest on demand', async () => {
@@ -140,11 +140,11 @@ describe('BackgroundAnalysisStatus', () => {
     expect(screen.getByText('Done 2')).toBeInTheDocument();
     expect(screen.queryByText('Done 3')).not.toBeInTheDocument();
 
-    const reveal = screen.getByRole('button', { name: /show 2 more/i });
+    const reveal = screen.getByRole('button', { name: /2 weitere anzeigen/i });
     expect(reveal).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(reveal);
     expect(screen.getByText('Done 4')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /show less/i })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Weniger anzeigen/i })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('polls while active, pauses while hidden, refreshes on visibility and bin events', async () => {
@@ -260,11 +260,11 @@ describe('BackgroundAnalysisStatus', () => {
 
     mockApiFetch.mockRejectedValueOnce(new Error('Network down'));
     renderStatus();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't load background analysis/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Hintergrundanalyse konnte nicht geladen werden/i);
     expect(screen.queryByText(/network down/i)).not.toBeInTheDocument();
 
     mockList([job({ status: 'done', message: 'Recovered' })]);
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Erneut versuchen/i }));
     expect(await screen.findByText('Recovered')).toBeInTheDocument();
   });
 
@@ -277,7 +277,7 @@ describe('BackgroundAnalysisStatus', () => {
     renderStatus();
 
     await screen.findByText('Tools');
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel background analysis for Tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hintergrundanalyse für Tools abbrechen' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Delete failed');
     // Job remains visible after a failed action.
     expect(screen.getByText('Tools')).toBeInTheDocument();

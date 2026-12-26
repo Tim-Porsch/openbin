@@ -18,8 +18,8 @@ import type { Location } from '@/types';
 import { updateLocation } from './useLocations';
 
 const joinRoleOptions = [
-  { key: 'member' as const, label: 'Member' },
-  { key: 'viewer' as const, label: 'Viewer' },
+  { key: 'member' as const, label: 'Mitglied' },
+  { key: 'viewer' as const, label: 'Betrachter' },
 ];
 
 interface LocationRetentionDialogProps {
@@ -55,9 +55,9 @@ export function LocationRetentionDialog({ location, open, onOpenChange }: Locati
         default_join_role: defaultJoinRole,
       });
       onOpenChange(false);
-      showToast({ message: 'Retention settings saved', variant: 'success' });
+      showToast({ message: 'Aufbewahrungseinstellungen gespeichert', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to save retention settings'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Aufbewahrungseinstellungen konnten nicht gespeichert werden'), variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -67,14 +67,14 @@ export function LocationRetentionDialog({ location, open, onOpenChange }: Locati
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t.Location} Settings</DialogTitle>
+          <DialogTitle>Einstellungen für {t.Location}</DialogTitle>
           <DialogDescription>
-            Configure data retention and membership defaults for this {t.location}.
+            Lege Aufbewahrung und Standardwerte für Mitglieder für diesen {t.location} fest.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="activity-retention">Activity log retention (days)</Label>
+            <Label htmlFor="activity-retention">Aufbewahrung des Aktivitätsprotokolls (Tage)</Label>
             <Input
               id="activity-retention"
               type="number"
@@ -85,10 +85,10 @@ export function LocationRetentionDialog({ location, open, onOpenChange }: Locati
               value={activityRetention}
               onChange={(e) => setActivityRetention(Number(e.target.value))}
             />
-            <p className="text-[11px] text-[var(--text-tertiary)]">7–365 days. Entries older than this are automatically pruned.</p>
+            <p className="text-[11px] text-[var(--text-tertiary)]">7–365 Tage. Ältere Einträge werden automatisch gelöscht.</p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="trash-retention">Trash retention (days)</Label>
+            <Label htmlFor="trash-retention">Aufbewahrung des Papierkorbs (Tage)</Label>
             <Input
               id="trash-retention"
               type="number"
@@ -99,10 +99,10 @@ export function LocationRetentionDialog({ location, open, onOpenChange }: Locati
               value={trashRetention}
               onChange={(e) => setTrashRetention(Number(e.target.value))}
             />
-            <p className="text-[11px] text-[var(--text-tertiary)]">7–365 days. Deleted {t.bins} are permanently purged after this period.</p>
+            <p className="text-[11px] text-[var(--text-tertiary)]">7–365 Tage. Gelöschte {t.bins} werden nach diesem Zeitraum endgültig entfernt.</p>
           </div>
           <div className="space-y-1.5">
-            <Label>Default role for new members</Label>
+            <Label>Standardrolle für neue Mitglieder</Label>
             <OptionGroup
               options={joinRoleOptions}
               value={defaultJoinRole}
@@ -110,20 +110,20 @@ export function LocationRetentionDialog({ location, open, onOpenChange }: Locati
             />
             <p className="text-[11px] text-[var(--text-tertiary)]">
               {defaultJoinRole === 'viewer'
-                ? 'New members will be read-only until promoted.'
-                : 'New members can create and edit content.'}
+                ? 'Neue Mitglieder haben nur Leserechte, bis ihre Rolle geändert wird.'
+                : 'Neue Mitglieder können Inhalte erstellen und bearbeiten.'}
             </p>
           </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button
             onClick={handleSave}
             disabled={saving || activityRetention < 7 || activityRetention > 365 || trashRetention < 7 || trashRetention > 365}
           >
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? 'Wird gespeichert…' : 'Speichern'}
           </Button>
         </DialogFooter>
       </DialogContent>

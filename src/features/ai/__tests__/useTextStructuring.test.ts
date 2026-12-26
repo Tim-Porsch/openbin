@@ -66,23 +66,23 @@ describe('structureTextItems', () => {
 
 describe('mapAiError (structure fallback)', () => {
   it('maps 422 to API key message', () => {
-    expect(mapAiError(new ApiError(422, 'fail'), 'Couldn\'t find items — try describing them differently')).toBe('Invalid API key or model — check Settings > AI');
+    expect(mapAiError(new ApiError(422, 'fail'), 'Gegenstände konnten nicht extrahiert werden – versuch es mit einer anderen Beschreibung')).toBe('Ungültiger API-Schlüssel oder ungültiges Modell – prüfe Einstellungen > KI');
   });
 
   it('maps 429 to rate limit message', () => {
-    expect(mapAiError(new ApiError(429, 'fail'), 'Couldn\'t find items — try describing them differently')).toBe('AI provider rate limited — wait a moment and try again');
+    expect(mapAiError(new ApiError(429, 'fail'), 'Gegenstände konnten nicht extrahiert werden – versuch es mit einer anderen Beschreibung')).toBe('KI-Anbieter begrenzt Anfragen – warte einen Moment und versuch es noch einmal');
   });
 
   it('maps 502 to provider error message', () => {
-    expect(mapAiError(new ApiError(502, 'fail'), 'Couldn\'t find items — try describing them differently')).toBe('Your AI provider returned an error — verify your settings');
+    expect(mapAiError(new ApiError(502, 'fail'), 'Gegenstände konnten nicht extrahiert werden – versuch es mit einer anderen Beschreibung')).toBe('Dein KI-Anbieter hat einen Fehler zurückgegeben – prüfe deine Einstellungen');
   });
 
   it('maps unknown error to generic message', () => {
-    expect(mapAiError(new TypeError('oops'), 'Couldn\'t find items — try describing them differently')).toBe('Couldn\'t find items — try describing them differently');
+    expect(mapAiError(new TypeError('oops'), 'Gegenstände konnten nicht extrahiert werden – versuch es mit einer anderen Beschreibung')).toBe('Gegenstände konnten nicht extrahiert werden – versuch es mit einer anderen Beschreibung');
   });
 
   it('maps 422 VALIDATION_ERROR to actual message', () => {
-    expect(mapAiError(new ApiError(422, 'text must be 5000 characters or less', 'VALIDATION_ERROR'), 'Couldn\'t find items — try describing them differently')).toBe('text must be 5000 characters or less');
+    expect(mapAiError(new ApiError(422, 'text must be 5000 characters or less', 'VALIDATION_ERROR'), 'Gegenstände konnten nicht extrahiert werden – versuch es mit einer anderen Beschreibung')).toBe('text must be 5000 characters or less');
   });
 });
 
@@ -113,7 +113,7 @@ describe('useTextStructuring', () => {
       await result.current.structure({ text: 'some items' });
     });
 
-    expect(result.current.error).toBe('Your AI provider returned an error — verify your settings');
+    expect(result.current.error).toBe('Dein KI-Anbieter hat einen Fehler zurückgegeben – prüfe deine Einstellungen');
     expect(result.current.structuredItems).toBeNull();
   });
 

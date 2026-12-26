@@ -11,9 +11,9 @@ vi.mock('../useBinActivity', () => ({
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
-    area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas',
-    location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
   }),
 }));
 
@@ -50,8 +50,8 @@ describe('BinDetailActivitySection', () => {
 
     renderWithRouter(<BinDetailActivitySection binId="bin-1" />);
 
-    expect(screen.getByRole('heading', { name: /activity/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /show all/i })).toBeNull();
+    expect(screen.getByRole('heading', { name: /Aktivität/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Alle Ereignisse anzeigen/i })).toBeNull();
   });
 
   it('renders empty state when there are no entries', () => {
@@ -63,7 +63,7 @@ describe('BinDetailActivitySection', () => {
 
     renderWithRouter(<BinDetailActivitySection binId="bin-1" />);
 
-    expect(screen.getByText(/no activity yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/Noch keine Aktivität/i)).toBeInTheDocument();
   });
 
   it('renders error state when hook returns error', () => {
@@ -75,7 +75,7 @@ describe('BinDetailActivitySection', () => {
 
     renderWithRouter(<BinDetailActivitySection binId="bin-1" />);
 
-    expect(screen.getByText(/failed to load activity/i)).toBeInTheDocument();
+    expect(screen.getByText(/Aktivität konnte nicht geladen werden/i)).toBeInTheDocument();
     expect(screen.getByText(/network failure/i)).toBeInTheDocument();
   });
 
@@ -105,12 +105,12 @@ describe('BinDetailActivitySection', () => {
 
     renderWithRouter(<BinDetailActivitySection binId="bin-1" />);
 
-    const viewAll = screen.getByRole('button', { name: /show all/i });
+    const viewAll = screen.getByRole('button', { name: /Alle Ereignisse anzeigen/i });
     await user.click(viewAll);
 
     expect(screen.getAllByText('User5').length).toBeGreaterThan(0);
     expect(screen.getAllByText('User9').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /show less/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Weniger anzeigen/i })).toBeInTheDocument();
   });
 
   it('"Show all" is shown when hasMore is true even if loaded entries <= 5', () => {
@@ -123,7 +123,7 @@ describe('BinDetailActivitySection', () => {
 
     renderWithRouter(<BinDetailActivitySection binId="bin-1" />);
 
-    expect(screen.getByRole('button', { name: /show all/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Alle Ereignisse anzeigen/i })).toBeInTheDocument();
   });
 
   it('hides "Show all" when entries <= 5 and there is no more', () => {
@@ -136,7 +136,7 @@ describe('BinDetailActivitySection', () => {
 
     renderWithRouter(<BinDetailActivitySection binId="bin-1" />);
 
-    expect(screen.queryByRole('button', { name: /show all/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Alle Ereignisse anzeigen/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /show less/i })).toBeNull();
   });
 
@@ -151,11 +151,11 @@ describe('BinDetailActivitySection', () => {
 
     renderWithRouter(<BinDetailActivitySection binId="bin-1" />);
 
-    await user.click(screen.getByRole('button', { name: /show all/i }));
-    await user.click(screen.getByRole('button', { name: /show less/i }));
+    await user.click(screen.getByRole('button', { name: /Alle Ereignisse anzeigen/i }));
+    await user.click(screen.getByRole('button', { name: /Weniger anzeigen/i }));
 
     expect(screen.queryByText('User5')).toBeNull();
-    expect(screen.getByRole('button', { name: /show all/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Alle Ereignisse anzeigen/i })).toBeInTheDocument();
   });
 
   it('renders changed-field chips for merged update entries', () => {
@@ -175,7 +175,7 @@ describe('BinDetailActivitySection', () => {
 
     renderWithRouter(<BinDetailActivitySection binId="bin-1" />);
 
-    expect(screen.getByText('notes')).toBeInTheDocument();
-    expect(screen.getByText('tags')).toBeInTheDocument();
+    expect(screen.getByText('Notizen')).toBeInTheDocument();
+    expect(screen.getByText('Tags')).toBeInTheDocument();
   });
 });

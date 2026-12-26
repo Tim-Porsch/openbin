@@ -14,7 +14,7 @@ vi.mock('../ItemSheet', () => ({
   ItemSheet: () => <div data-testid="item-sheet">items</div>,
 }));
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bins: 'bins', bin: 'bin', location: 'location', area: 'area' }),
+  useTerminology: () => ({ bins: 'Kisten', bin: 'Kiste', Bin: 'Kiste', Bins: 'Kisten', location: 'Standort', area: 'Bereich' }),
 }));
 
 function makeBin(id = 'b1'): Bin {

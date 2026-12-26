@@ -45,10 +45,10 @@ export function DemoAiShowcase({ onNext }: { onNext: () => void }) {
         <Sparkles className="h-8 w-8 text-[var(--accent)]" />
       </div>
       <h2 className="text-[22px] font-bold text-[var(--text-primary)] mb-2">
-        Photo to inventory
+        Vom Foto zum Bestand
       </h2>
       <p className="text-[14px] text-[var(--text-tertiary)] mb-5 leading-relaxed">
-        Take a photo of any bin and AI identifies the items inside.
+        Mach ein Foto von einer Kiste und die KI erkennt die Gegenstände darin.
       </p>
       {/* Demo photo — starts hidden, reveals with transition, then collapses */}
       <div className={cn(
@@ -57,7 +57,7 @@ export function DemoAiShowcase({ onNext }: { onNext: () => void }) {
           ? 'ai-photo-shimmer ai-photo-shimmer-fast max-h-40 opacity-100 mb-4 duration-1000'
           : 'max-h-0 opacity-0 mb-0 duration-500'
       )}>
-        <img src={demoBinPhoto} alt="Bin contents" className="w-full h-40 object-cover" />
+        <img src={demoBinPhoto} alt="Inhalt der Kiste" className="w-full h-40 object-cover" />
       </div>
       {/* Revealed items */}
       {visibleCount > 0 && (
@@ -80,7 +80,7 @@ export function DemoAiShowcase({ onNext }: { onNext: () => void }) {
           onClick={onNext}
           className="w-full rounded-[var(--radius-md)] h-11 text-[15px] onboarding-step-enter"
         >
-          See the Result
+          Ergebnis ansehen
         </Button>
       )}
     </div>

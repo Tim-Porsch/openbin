@@ -76,7 +76,7 @@ export async function executeBatch(opts: ExecuteBatchOptions): Promise<Execution
       }
       if (r.type === 'delete_bin' && r.bin_id && onUndoToast) {
         const binId = r.bin_id;
-        onUndoToast(`Deleted "${r.bin_name}"`, () => {
+        onUndoToast(`„${r.bin_name}“ gelöscht`, () => {
           apiFetch(`/api/bins/${binId}/restore`, { method: 'POST' }).then(() => notifyBinsChanged());
         });
       }

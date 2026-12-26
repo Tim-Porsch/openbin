@@ -5,6 +5,13 @@ import { BinDetailTabs } from '../BinDetailTabs';
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ useAuth: vi.fn(() => ({ activeLocationId: 'loc-1', token: 't' })) }));
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
+}));
 vi.mock('../BinDetailContentsTab', () => ({
   BinDetailContentsTab: () => <div data-testid="tab-contents">contents</div>,
 }));
@@ -68,7 +75,7 @@ describe('BinDetailTabs', () => {
 
   it('switches tabs and persists the selection', () => {
     render(<BinDetailTabs {...baseProps} />);
-    fireEvent.click(screen.getByRole('tab', { name: /files/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Dateien/ }));
     expect(screen.getByTestId('tab-files')).toBeInTheDocument();
     expect(localStorage.getItem('openbin-detail-tab')).toBe('files');
   });
@@ -87,7 +94,7 @@ describe('BinDetailTabs', () => {
 
   it('does not render an Appearance tab', () => {
     render(<BinDetailTabs {...baseProps} />);
-    expect(screen.queryByRole('tab', { name: /appearance/i })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Darstellung/i })).toBeNull();
   });
 
   it('remaps legacy persisted "appearance" value to contents', () => {
@@ -110,7 +117,7 @@ describe('BinDetailTabs', () => {
 
   it('switches tabs via arrow keys', () => {
     render(<BinDetailTabs {...baseProps} />);
-    const contents = screen.getByRole('tab', { name: /contents/i });
+    const contents = screen.getByRole('tab', { name: /Inhalt/ });
     contents.focus();
     fireEvent.keyDown(contents, { key: 'ArrowRight' });
     expect(screen.getByTestId('tab-files')).toBeInTheDocument();

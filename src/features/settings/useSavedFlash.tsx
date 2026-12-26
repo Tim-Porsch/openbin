@@ -29,7 +29,7 @@ export function SavedBadge({ visible }: { visible: boolean }) {
       )}
     >
       <Check className="h-3 w-3" />
-      {visible ? 'Saved' : ''}
+      {visible ? 'Gespeichert' : ''}
     </span>
   );
 }

@@ -46,7 +46,7 @@ export function TourLauncher({ tourId, variant = 'icon', className }: TourLaunch
     );
   }
 
-  const stepCount = `${tour.steps.length} step${tour.steps.length === 1 ? '' : 's'}`;
+  const stepCount = `${tour.steps.length} Schritt${tour.steps.length === 1 ? '' : 'e'}`;
   return (
     <SettingsRow
       icon={tour.icon}

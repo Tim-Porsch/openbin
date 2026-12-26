@@ -16,6 +16,13 @@ vi.mock('@/lib/api', () => ({
 vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ activeLocationId: 'loc1', token: 'test-token', user: { id: 'u1' } }),
 }));
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
+}));
 
 vi.mock('@/components/ui/toast', () => ({
   useToast: () => ({ showToast: vi.fn() }),
@@ -32,7 +39,7 @@ describe('ChangeCodeDialog', () => {
         currentBin={{ id: 'uuid-1', short_code: 'ABCDEF', name: 'My Bin' }}
       />
     );
-    expect(screen.getByText('Change Code')).toBeTruthy();
+    expect(screen.getByText('Code ändern')).toBeTruthy();
   });
 
   it('auto-uppercases manual input', () => {
@@ -43,7 +50,7 @@ describe('ChangeCodeDialog', () => {
         currentBin={{ id: 'uuid-1', short_code: 'ABCDEF', name: 'My Bin' }}
       />
     );
-    const input = screen.getByPlaceholderText('Enter code...');
+    const input = screen.getByPlaceholderText('Code eingeben...');
     fireEvent.change(input, { target: { value: 'abcxyz' } });
     expect((input as HTMLInputElement).value).toBe('ABCXYZ');
   });
@@ -56,9 +63,9 @@ describe('ChangeCodeDialog', () => {
         currentBin={{ id: 'uuid-1', short_code: 'ABCDEF', name: 'My Bin' }}
       />
     );
-    const input = screen.getByPlaceholderText('Enter code...');
+    const input = screen.getByPlaceholderText('Code eingeben...');
     fireEvent.change(input, { target: { value: 'AB' } });
-    const btn = screen.getByRole('button', { name: /look up/i });
+    const btn = screen.getByRole('button', { name: /Prüfen/ });
     expect(btn).toBeDisabled();
   });
 
@@ -70,8 +77,8 @@ describe('ChangeCodeDialog', () => {
         currentBin={{ id: 'uuid-1', short_code: 'ABCDEF', name: 'My Bin' }}
       />
     );
-    const input = screen.getByPlaceholderText('Enter code...');
+    const input = screen.getByPlaceholderText('Code eingeben...');
     fireEvent.change(input, { target: { value: 'ABCDEF' } });
-    expect(screen.getByText("This is already this bin's code.")).toBeTruthy();
+    expect(screen.getByText('Das ist bereits der aktuelle Code.')).toBeTruthy();
   });
 });

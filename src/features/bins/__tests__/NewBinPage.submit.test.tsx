@@ -27,8 +27,8 @@ vi.mock('@/lib/auth', () => ({
   }),
 }));
 vi.mock('@/features/locations/useLocations', () => ({
-  useActiveLocation: () => ({ id: 'loc-1', name: 'Home', term_bin: 'bin', term_area: 'area', term_location: 'location' }),
-  useLocationList: () => ({ locations: [{ id: 'loc-1', name: 'Home', term_bin: 'bin', term_area: 'area', term_location: 'location' }], isLoading: false }),
+  useActiveLocation: () => ({ id: 'loc-1', name: 'Home', term_bin: 'Kiste|Kisten', term_area: 'Bereich|Bereiche', term_location: 'Standort|Standorte' }),
+  useLocationList: () => ({ locations: [{ id: 'loc-1', name: 'Home', term_bin: 'Kiste|Kisten', term_area: 'Bereich|Bereiche', term_location: 'Standort|Standorte' }], isLoading: false }),
 }));
 const { addPhotoMock, showToast } = vi.hoisted(() => ({
   addPhotoMock: vi.fn().mockResolvedValue('photo-id'),
@@ -119,7 +119,7 @@ describe('NewBinPage submit', () => {
     render(<MemoryRouter><NewBinPage /></MemoryRouter>);
 
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Garage box' } });
-    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/bin/new-bin-id'));
     expect(addBinMock).toHaveBeenCalledTimes(1);
     expect(addPhotoMock).toHaveBeenCalledTimes(count);
@@ -134,11 +134,11 @@ describe('NewBinPage submit', () => {
     render(<MemoryRouter><NewBinPage /></MemoryRouter>);
 
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Garage box' } });
-    fireEvent.click(screen.getByRole('button', { name: /create/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('1 photo failed to upload');
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('1 Foto konnte nicht hochgeladen werden');
     expect(navigateMock).not.toHaveBeenCalled();
     expect(addPhotoMock).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Retry upload' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upload wiederholen' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/bin/new-bin-id'));
     expect(addBinMock).toHaveBeenCalledTimes(1);
     expect(addPhotoMock).toHaveBeenCalledTimes(3);
@@ -154,7 +154,7 @@ describe('NewBinPage submit', () => {
 
     const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: 'Garage box' } });
-    const submit = screen.getByRole('button', { name: /create/i });
+    const submit = screen.getByRole('button', { name: /^Erstellen$/i });
     fireEvent.click(submit);
 
     await waitFor(() => expect(addBinMock).toHaveBeenCalledTimes(1));

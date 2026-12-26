@@ -29,7 +29,7 @@ export function ThinLocationGate() {
         onboarding_location_id: location.id,
       });
     } catch (_err) {
-      setError("Couldn't create the location. Try again.");
+      setError(`${t.Location} konnte nicht erstellt werden. Versuche es erneut.`);
       setLoading(false);
     }
   }
@@ -38,10 +38,10 @@ export function ThinLocationGate() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-backdrop)]">
       <div className="flat-heavy rounded-[var(--radius-xl)] w-full max-w-sm mx-5 px-8 py-8">
         <h1 className="text-[20px] font-semibold text-[var(--text-primary)] mb-1">
-          Name your first {t.location}
+          Namen für {t.location} festlegen
         </h1>
         <p className="text-[14px] text-[var(--text-tertiary)] mb-5">
-          Home, garage, office — whatever fits.
+          Zuhause, Garage, Büro – was auch immer passt.
         </p>
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <FormField label="Name" htmlFor="thin-gate-name" error={error ?? undefined}>
@@ -50,12 +50,12 @@ export function ThinLocationGate() {
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="My Home"
+              placeholder="Mein Zuhause"
               disabled={loading}
             />
           </FormField>
           <Button type="submit" disabled={!name.trim() || loading}>
-            {loading ? 'Creating…' : `Create ${t.location}`}
+            {loading ? 'Wird erstellt…' : `${t.location} erstellen`}
           </Button>
         </form>
       </div>

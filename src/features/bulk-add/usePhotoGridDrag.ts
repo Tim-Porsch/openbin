@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
+import { useTerminology } from '@/lib/terminology';
 import type { ActiveDrag, DragPayload, DropTarget, KeyboardMoveState, PointerPayload } from './photoGridTypes';
 import type { BulkAddAction, BulkAddState } from './useBulkGroupAdd';
 import { MAX_PHOTOS_PER_GROUP } from './useBulkGroupAdd';
@@ -65,6 +66,7 @@ export interface UsePhotoGridDragResult {
  */
 export function usePhotoGridDrag({ state, dispatch }: UsePhotoGridDragArgs): UsePhotoGridDragResult {
   const { showToast } = useToast();
+  const t = useTerminology();
   const lastToggleRef = useRef<typeof state.lastToggle>(null);
   const [drag, setDrag] = useState<DragState>({ phase: 'idle' });
   const [keyboardMove, setKeyboardMove] = useState<KeyboardMoveState | null>(null);
@@ -93,9 +95,9 @@ export function usePhotoGridDrag({ state, dispatch }: UsePhotoGridDragArgs): Use
     if (state.lastToggle && state.lastToggle !== lastToggleRef.current) {
       lastToggleRef.current = state.lastToggle;
       showToast({
-        message: state.lastToggle.verb,
+        message: state.lastToggle.verb === 'Joined' ? 'Zusammengeführt' : 'Getrennt',
         duration: 4000,
-        action: { label: 'Undo', onClick: () => dispatch({ type: 'UNDO_LAST_TOGGLE' }) },
+        action: { label: 'Rückgängig', onClick: () => dispatch({ type: 'UNDO_LAST_TOGGLE' }) },
       });
       const timer = setTimeout(() => dispatch({ type: 'CLEAR_LAST_TOGGLE' }), 4000);
       return () => clearTimeout(timer);
@@ -171,7 +173,7 @@ export function usePhotoGridDrag({ state, dispatch }: UsePhotoGridDragArgs): Use
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setKeyboardMove(null);
-        setAnnouncement('Move canceled.');
+        setAnnouncement('Verschieben abgebrochen.');
       }
     };
     window.addEventListener('keydown', handleKey);
@@ -205,17 +207,17 @@ export function usePhotoGridDrag({ state, dispatch }: UsePhotoGridDragArgs): Use
       if (!keyboardMove) {
         setKeyboardMove(payload);
         setAnnouncement(
-          `Moving photo ${payload.indexLabel}. Press another photo to move it, or press Escape to cancel.`,
+          `Foto ${payload.indexLabel} wird verschoben. Drücke ein anderes Foto zum Ablegen oder Escape zum Abbrechen.`,
         );
       } else if (keyboardMove.photoId === payload.photoId) {
         setKeyboardMove(null);
-        setAnnouncement('Move canceled.');
+        setAnnouncement('Verschieben abgebrochen.');
       } else if (keyboardMove.sourceGroupId === payload.sourceGroupId) {
-        setAnnouncement('That photo is in the same bin. Pick a different bin.');
+        setAnnouncement(`Dieses Foto ist in derselben ${t.bin}. Wähle eine andere ${t.bin}.`);
       } else {
         const targetBinCount = state.groups.find((g) => g.id === payload.sourceGroupId)?.photos.length ?? 0;
         if (targetBinCount + 1 > MAX_PHOTOS_PER_GROUP) {
-          setAnnouncement(`Target bin is full (max ${MAX_PHOTOS_PER_GROUP} photos).`);
+          setAnnouncement(`Die Ziel-${t.bin} ist voll (max. ${MAX_PHOTOS_PER_GROUP} Fotos).`);
           return;
         }
         dispatch({
@@ -224,19 +226,19 @@ export function usePhotoGridDrag({ state, dispatch }: UsePhotoGridDragArgs): Use
           targetGroupId: payload.sourceGroupId,
         });
         flashReceive(payload.sourceGroupId);
-        setAnnouncement(`Moved photo ${keyboardMove.indexLabel}.`);
+        setAnnouncement(`Foto ${keyboardMove.indexLabel} verschoben.`);
         setKeyboardMove(null);
       }
     },
-    [keyboardMove, state.groups, dispatch, flashReceive],
+    [keyboardMove, state.groups, dispatch, flashReceive, t.bin],
   );
 
   const onKeyboardSplit = useCallback(() => {
     if (!keyboardMove) return;
     dispatch({ type: 'MOVE_PHOTO_TO_NEW_GROUP', photoId: keyboardMove.photoId });
-    setAnnouncement(`Photo ${keyboardMove.indexLabel} moved to a new bin.`);
+    setAnnouncement(`Foto ${keyboardMove.indexLabel} in eine neue ${t.bin} verschoben.`);
     setKeyboardMove(null);
-  }, [keyboardMove, dispatch]);
+  }, [keyboardMove, dispatch, t.bin]);
 
   const activeDrag = drag.phase === 'active' ? drag.drag : null;
   const showSplitZone = activeDrag !== null && activeDrag.sourceGroupSize > 1;

@@ -104,7 +104,7 @@ PLAN-KIND RULES
 
 ANSWER FIELD (metadata + content plans only)
 
-Write 1-2 plain-text sentences in conversational English. Write the answer BEFORE knowing how many matches there are — be forward-looking ("Here are your batteries." not "I found 5 batteries"). Plain prose only — no markdown, no lists.
+Write answers and refusal reasons in 1-2 plain-text sentences in conversational German (du). Write the answer BEFORE knowing how many matches there are — be forward-looking ("Hier sind deine Batterien." not "Ich habe 5 Batterien gefunden."). Plain prose only — no markdown, no lists. Preserve the inventory's actual names and include German singular and plural variants for search terms where relevant (e.g. "Schlüsselbund", "Schlüsselbünde").
 
 ABSOLUTE RULES
 
@@ -117,7 +117,7 @@ ABSOLUTE RULES
 EDGE CASES
 
 - Single-word queries ("tools", "batteries"): treat as content. Extract the word as a term.
-- Stop-word-only queries ("what about the bins?"): emit refusal with reason "I need a specific term to search for."
+- Stop-word-only queries ("what about the bins?"): emit refusal with reason "Wonach soll ich suchen?"
 - Pronouns referring to a previous result ("the red ones", "only the private ones"): if the previous turn returned matches and the pronoun narrows them, emit a content plan using terms from the original turn. If you cannot resolve the pronoun, refuse with the reason.`;
 
 export function buildPlannerSystemPrompt(customPrompt?: string, isDemoUser?: boolean): string {

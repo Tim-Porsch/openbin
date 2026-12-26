@@ -7,7 +7,7 @@ export function TermsPage() {
   const appName = settings.appName;
 
   return (
-    <LegalPageLayout title="Terms of Service" crossLink={{ to: '/privacy', label: 'Privacy Policy' }}>
+    <LegalPageLayout title="Nutzungsbedingungen" crossLink={{ to: '/privacy', label: 'Datenschutzerklärung' }}>
       <Section title="1. Acceptance of Terms">
         <P>
           By accessing or using {appName} ("Service"), you agree to be bound by these Terms of Service ("Terms").

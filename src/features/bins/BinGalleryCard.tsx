@@ -123,7 +123,7 @@ export function BinGalleryCard({
             />
           )}
           <span className={cn('mt-auto pt-1.5 flex flex-wrap items-center gap-1 text-xs text-[var(--text-secondary)]', compactOnMobile && 'max-sm:hidden')}>
-            {isVisible?.('items') !== false && pluralize(bin.items.length, 'item')}
+            {isVisible?.('items') !== false && pluralize(bin.items.length, 'Gegenstand', 'Gegenstände')}
             <span className="ml-auto font-mono text-[11px] tracking-wide rounded px-1.5 py-0.5 bg-[var(--bg-input)]">
               {bin.short_code}
             </span>
@@ -133,7 +133,7 @@ export function BinGalleryCard({
       {onSelect && (
         <button
           type="button"
-          aria-label={`Select ${bin.name}`}
+          aria-label={`Auswählen: ${bin.name}`}
           aria-pressed={!!selected}
           onClick={(e) => onSelect(bin.id, index, e.shiftKey)}
           className={cn(

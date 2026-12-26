@@ -24,9 +24,9 @@ export function useItemBulkActions(clearSelection: () => void, showToast: ToastF
       notify(Events.BINS);
       clearSelection();
       showToast({
-        message: `Deleted ${pluralize(deleted, 'item')}`,
+        message: `${pluralize(deleted, 'Gegenstand', 'Gegenstände')} gelöscht`,
         action: {
-          label: 'Undo',
+          label: 'Rückgängig',
           onClick: async () => {
             await apiFetch('/api/items/bulk-restore', { method: 'POST', body: { ids } });
             notify(Events.BINS);
@@ -48,8 +48,8 @@ export function useItemBulkActions(clearSelection: () => void, showToast: ToastF
       notify(Events.BINS);
       notify(Events.CHECKOUTS);
       clearSelection();
-      const main = `Checked out ${pluralize(checkedOut, 'item')}`;
-      const tail = errors.length > 0 ? `. ${pluralize(errors.length, 'failed', 'failed')}.` : '';
+      const main = `${pluralize(checkedOut, 'Gegenstand', 'Gegenstände')} ausgeliehen`;
+      const tail = errors.length > 0 ? `. ${errors.length} fehlgeschlagen.` : '';
       showToast({ message: `${main}${tail}` });
     } finally {
       setIsBusy(false);
@@ -65,7 +65,7 @@ export function useItemBulkActions(clearSelection: () => void, showToast: ToastF
       });
       notify(Events.BINS);
       clearSelection();
-      showToast({ message: `Moved ${pluralize(moved, 'item')} to ${targetBinName}` });
+      showToast({ message: `${pluralize(moved, 'Gegenstand', 'Gegenstände')} nach ${targetBinName} verschoben` });
     } finally {
       setIsBusy(false);
     }
@@ -82,8 +82,8 @@ export function useItemBulkActions(clearSelection: () => void, showToast: ToastF
       );
       notify(Events.BINS);
       clearSelection();
-      const main = `Updated ${pluralize(updated, 'item')}`;
-      const tail = removed > 0 ? `. ${removed} removed.` : '';
+      const main = `${pluralize(updated, 'Gegenstand', 'Gegenstände')} aktualisiert`;
+      const tail = removed > 0 ? `. ${removed} entfernt.` : '';
       showToast({ message: `${main}${tail}` });
     } finally {
       setIsBusy(false);

@@ -54,13 +54,13 @@ async function streamPlannedQuery(
     enrichResult: async (parsed) => {
       const safe = QueryPlanSchema.safeParse(normalizePlanAliases(parsed));
       if (!safe.success) {
-        return { answer: "I couldn't understand that. Try rephrasing your question.", matches: [] };
+        return { answer: 'Das habe ich nicht verstanden. Kannst du die Frage anders formulieren?', matches: [] };
       }
       try {
         const executed = await executeQueryPlan(validateQueryPlan(safe.data), locationId, req.user!.id, scopedBinIds);
         return { answer: executed.answer, matches: executed.matches };
       } catch {
-        return { answer: "I couldn't understand that. Try rephrasing your question.", matches: [] };
+        return { answer: 'Das habe ich nicht verstanden. Kannst du die Frage anders formulieren?', matches: [] };
       }
     },
   });

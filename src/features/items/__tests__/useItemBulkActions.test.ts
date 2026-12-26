@@ -32,7 +32,7 @@ describe('useItemBulkActions', () => {
     await act(() => result.current.bulkDelete(['a', 'b']));
     expect(mockApiFetch).toHaveBeenCalledWith('/api/items/bulk-delete', { method: 'POST', body: { ids: ['a', 'b'] } });
     expect(clearSelection).toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Deleted 2 items' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '2 Gegenstände gelöscht' }));
     expect(mockNotify).toHaveBeenCalledWith('BINS');
   });
 
@@ -41,7 +41,7 @@ describe('useItemBulkActions', () => {
     const { result } = renderHook(() => useItemBulkActions(clearSelection, showToast));
     await act(() => result.current.bulkDelete(['a', 'b']));
     const toastArg = showToast.mock.calls[0][0];
-    expect(toastArg.action.label).toBe('Undo');
+    expect(toastArg.action.label).toBe('Rückgängig');
 
     mockApiFetch.mockResolvedValueOnce({ restored: 2 });
     await act(() => toastArg.action.onClick());
@@ -52,7 +52,7 @@ describe('useItemBulkActions', () => {
     mockApiFetch.mockResolvedValue({ checkedOut: 1, errors: [{ id: 'a', reason: 'ALREADY_CHECKED_OUT' }] });
     const { result } = renderHook(() => useItemBulkActions(clearSelection, showToast));
     await act(() => result.current.bulkCheckout(['a', 'b']));
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Checked out 1 item. 1 failed.' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '1 Gegenstand ausgeliehen. 1 fehlgeschlagen.' }));
     expect(mockNotify).toHaveBeenCalledWith('CHECKOUTS');
   });
 
@@ -61,7 +61,7 @@ describe('useItemBulkActions', () => {
     const { result } = renderHook(() => useItemBulkActions(clearSelection, showToast));
     await act(() => result.current.bulkMove(['a', 'b', 'c'], 'bin-target', 'Garage A'));
     expect(mockApiFetch).toHaveBeenCalledWith('/api/items/bulk-move', { method: 'POST', body: { ids: ['a', 'b', 'c'], targetBinId: 'bin-target' } });
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Moved 3 items to Garage A' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '3 Gegenstände nach Garage A verschoben' }));
   });
 
   it('bulkQuantity sends op + value', async () => {
@@ -69,7 +69,7 @@ describe('useItemBulkActions', () => {
     const { result } = renderHook(() => useItemBulkActions(clearSelection, showToast));
     await act(() => result.current.bulkQuantity(['a', 'b', 'c'], 'set', 5));
     expect(mockApiFetch).toHaveBeenCalledWith('/api/items/bulk-quantity', { method: 'POST', body: { ids: ['a', 'b', 'c'], op: 'set', value: 5 } });
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Updated 3 items. 1 removed.' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '3 Gegenstände aktualisiert. 1 entfernt.' }));
   });
 
   it('isBusy toggles around the call', async () => {

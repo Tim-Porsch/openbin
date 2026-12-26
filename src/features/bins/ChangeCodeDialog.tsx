@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { BIN_CODE_REGEX } from '@/lib/qr';
+import { useTerminology } from '@/lib/terminology';
 import { changeCode, lookupBinByCodeSafe } from './useBins';
 
 interface ChangeCodeDialogProps {
@@ -17,6 +18,7 @@ type Step = 'input' | 'confirm' | 'submitting';
 
 export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeDialogProps) {
   const { showToast } = useToast();
+  const t = useTerminology();
 
   const [step, setStep] = useState<Step>('input');
   const [code, setCode] = useState('');
@@ -46,7 +48,7 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
       const result = await lookupBinByCodeSafe(code);
 
       if (result.status === 'found') {
-        setError('Code already in use.');
+        setError('Code wird bereits verwendet.');
         setLookingUp(false);
         return;
       }
@@ -54,7 +56,7 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
       setConfirmedCode(code);
       setStep('confirm');
     } catch {
-      setError('Failed to look up code. Please try again.');
+      setError('Code konnte nicht geprüft werden. Versuche es erneut.');
     } finally {
       setLookingUp(false);
     }
@@ -68,9 +70,9 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
       const result = await changeCode(currentBin.id, confirmedCode);
 
       onOpenChange(false);
-      showToast({ message: `Code changed to ${result.short_code}` });
+      showToast({ message: `Code geändert in ${result.short_code}` });
     } catch {
-      setError('Failed to change code. Please try again.');
+      setError('Code konnte nicht geändert werden. Versuche es erneut.');
       setStep('confirm');
     }
   }
@@ -84,8 +86,8 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Change Code</DialogTitle>
-          <DialogDescription>Enter the new short code for this bin.</DialogDescription>
+          <DialogTitle>Code ändern</DialogTitle>
+          <DialogDescription>Gib den neuen Kurzcode für diese {t.bin} ein.</DialogDescription>
         </DialogHeader>
 
         {step === 'input' && (
@@ -96,9 +98,9 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
             >
               <AlertTriangle className="h-4 w-4 text-[var(--color-warning)] shrink-0 mt-0.5" />
               <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
-                Changing the code will invalidate any printed QR labels pointing to{' '}
+                Wenn du den Code änderst, werden alle gedruckten QR-Etiketten mit{' '}
                 <span className="font-mono font-semibold text-[var(--text-primary)]">{currentBin.short_code}</span>
-                . You&apos;ll need to reprint labels before they scan to this bin again.
+                ungültig. Du musst die Etiketten neu drucken, damit sie wieder hierher führen.
               </p>
             </div>
             <div>
@@ -115,7 +117,7 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
                       handleLookup();
                     }
                   }}
-                  placeholder="Enter code..."
+                  placeholder="Code eingeben..."
                   maxLength={6}
                   disabled={lookingUp}
                   className="flex-1 font-mono uppercase tracking-widest"
@@ -130,13 +132,13 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
                   ) : (
                     <>
                       <Search className="h-4 w-4 mr-1.5" />
-                      Look Up
+                      Prüfen
                     </>
                   )}
                 </Button>
               </div>
               {code && code === currentBin.short_code && (
-                <p className="mt-2 text-[13px] text-[var(--destructive)]">This is already this bin&apos;s code.</p>
+                <p className="mt-2 text-[13px] text-[var(--destructive)]">Das ist bereits der aktuelle Code.</p>
               )}
               {error && (
                 <p className="mt-2 text-[13px] text-[var(--destructive)]">{error}</p>
@@ -148,7 +150,7 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
         {step === 'confirm' && confirmedCode && (
           <div className="py-4 space-y-3">
             <p className="text-sm text-[var(--text-primary)]">
-              Change this bin&apos;s code from <span className="font-mono">{currentBin.short_code}</span> to <span className="font-mono font-semibold">{confirmedCode}</span>?
+              Code von <span className="font-mono">{currentBin.short_code}</span> auf <span className="font-mono font-semibold">{confirmedCode}</span> ändern?
             </p>
             {error && (
               <p className="text-[13px] text-[var(--destructive)]">{error}</p>
@@ -165,12 +167,12 @@ export function ChangeCodeDialog({ open, onOpenChange, currentBin }: ChangeCodeD
         {step !== 'submitting' && (
           <DialogFooter>
             {step === 'input' && (
-              <Button variant="ghost" onClick={() => handleOpenChange(false)}>Cancel</Button>
+              <Button variant="ghost" onClick={() => handleOpenChange(false)}>Abbrechen</Button>
             )}
             {step === 'confirm' && (
               <>
-                <Button variant="ghost" onClick={() => { setStep('input'); setError(''); }}>Back</Button>
-                <Button onClick={handleConfirm}>Change Code</Button>
+                <Button variant="ghost" onClick={() => { setStep('input'); setError(''); }}>Zurück</Button>
+                <Button onClick={handleConfirm}>Code ändern</Button>
               </>
             )}
           </DialogFooter>

@@ -26,15 +26,15 @@ const DEFAULT_VISIBILITY: Record<FieldKey, boolean> = {
 };
 
 export const FIELD_LABELS: Record<FieldKey, string> = {
-  icon: 'Icon',
-  area: 'Area',
-  items: 'Items',
+  icon: 'Symbol',
+  area: 'Bereich',
+  items: 'Gegenstände',
   tags: 'Tags',
-  updated: 'Updated',
-  created: 'Created',
-  notes: 'Notes',
-  createdBy: 'Created By',
-  customFields: 'Custom Fields',
+  updated: 'Aktualisiert',
+  created: 'Erstellt',
+  notes: 'Notizen',
+  createdBy: 'Erstellt von',
+  customFields: 'Eigene Felder',
 };
 
 export const ALL_FIELDS: FieldKey[] = ['icon', 'area', 'items', 'tags', 'updated', 'created', 'notes', 'createdBy', 'customFields'];

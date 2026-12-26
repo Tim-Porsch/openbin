@@ -45,7 +45,7 @@ function AttachmentMenu({ onPhotoClick, onCameraClick, disabled }: AttachmentMen
           'rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)] disabled:opacity-40 transition-colors',
           isOpen && 'bg-[var(--bg-active)] text-[var(--text-primary)]',
         )}
-        aria-label="Add attachment"
+        aria-label="Anhang hinzufügen"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         data-tour="photo-to-bin"
@@ -70,7 +70,7 @@ function AttachmentMenu({ onPhotoClick, onCameraClick, disabled }: AttachmentMen
             className="w-full flex items-center gap-3 px-3.5 py-2.5 text-[15px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
           >
             <Camera className="h-4 w-4 text-[var(--text-tertiary)]" />
-            Take photo
+            Foto aufnehmen
           </button>
           <button
             type="button"
@@ -82,7 +82,7 @@ function AttachmentMenu({ onPhotoClick, onCameraClick, disabled }: AttachmentMen
             className="w-full flex items-center gap-3 px-3.5 py-2.5 text-[15px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
           >
             <ImageIcon className="h-4 w-4 text-[var(--text-tertiary)]" />
-            Upload from gallery
+            Aus Galerie hochladen
           </button>
         </div>
       )}
@@ -140,9 +140,9 @@ export function ConversationComposer({
               send();
             }
           }}
-          placeholder="Ask anything…"
+          placeholder="Frag alles…"
           rows={1}
-          aria-label="Ask AI"
+          aria-label="KI fragen"
           enterKeyHint="send"
           autoComplete="off"
           disabled={!!isTranscribing || disabled}
@@ -160,7 +160,7 @@ export function ConversationComposer({
               focusRing,
               'rounded-[var(--radius-sm)] bg-[var(--destructive)] text-[var(--text-on-accent)] hover:bg-[var(--destructive-hover)] transition-colors',
             )}
-            aria-label="Stop"
+            aria-label="Stopp"
           >
             <Square className="h-4 w-4" fill="currentColor" />
           </button>
@@ -174,7 +174,7 @@ export function ConversationComposer({
               focusRing,
               'rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors',
             )}
-            aria-label="Send"
+            aria-label="Senden"
           >
             <Send className="h-4 w-4" />
           </button>

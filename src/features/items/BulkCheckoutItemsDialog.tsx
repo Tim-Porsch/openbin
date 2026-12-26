@@ -31,13 +31,13 @@ export function BulkCheckoutItemsDialog({ open, onOpenChange, count, onConfirm }
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Check out {count} item{count === 1 ? '' : 's'}?</DialogTitle>
-          <DialogDescription>Already-checked-out items will be skipped.</DialogDescription>
+          <DialogTitle>{count} {count === 1 ? 'Gegenstand' : 'Gegenstände'} ausleihen?</DialogTitle>
+          <DialogDescription>Bereits ausgeliehene Gegenstände werden übersprungen.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Abbrechen</Button>
           <Button onClick={handleConfirm} disabled={loading}>
-            {loading ? 'Checking out…' : 'Check out'}
+            {loading ? 'Wird ausgeliehen…' : 'Ausleihen'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -135,7 +135,7 @@ export function OptionGroup<K extends string>({
             onClick={() => !disabled && onChange(opt.key)}
             onKeyDown={(e) => handleKeyDown(e, opt.key)}
             className={cn(
-              'relative z-10 font-medium transition-colors',
+              'relative z-10 font-medium text-center leading-tight transition-colors',
               textSize,
               segmentRadius,
               padding,

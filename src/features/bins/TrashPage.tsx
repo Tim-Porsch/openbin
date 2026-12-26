@@ -42,9 +42,9 @@ export function TrashPage() {
   async function handleRestore(bin: Bin) {
     try {
       await restoreBinFromTrash(bin.id);
-      showToast({ message: `"${bin.name}" restored`, variant: 'success' });
+      showToast({ message: `„${bin.name}“ wiederhergestellt`, variant: 'success' });
     } catch {
-      showToast({ message: `Failed to restore ${t.bin}`, variant: 'error' });
+      showToast({ message: `${t.Bin} konnte nicht wiederhergestellt werden`, variant: 'error' });
     }
   }
 
@@ -53,9 +53,9 @@ export function TrashPage() {
     try {
       await permanentDeleteBin(confirmDelete.id);
       notifyBinsChanged();
-      showToast({ message: `"${confirmDelete.name}" permanently deleted`, variant: 'success' });
+      showToast({ message: `„${confirmDelete.name}“ endgültig gelöscht`, variant: 'success' });
     } catch {
-      showToast({ message: `Failed to delete ${t.bin}`, variant: 'error' });
+      showToast({ message: `${t.Bin} konnte nicht gelöscht werden`, variant: 'error' });
     } finally {
       setConfirmDelete(null);
     }
@@ -64,8 +64,8 @@ export function TrashPage() {
   return (
     <>
       <SettingsPageHeader
-        title="Trash"
-        description={`Deleted ${t.bins} are kept for ${retentionDays} day${retentionDays !== 1 ? 's' : ''} before being permanently removed.`}
+        title="Papierkorb"
+        description={`Gelöschte ${t.bins} werden ${retentionDays} ${retentionDays === 1 ? 'Tag' : 'Tage'} aufbewahrt, bevor sie endgültig entfernt werden.`}
       />
 
       {isLoading ? (
@@ -90,8 +90,8 @@ export function TrashPage() {
       ) : bins.length === 0 ? (
         <EmptyState
           icon={Trash2}
-          title="Trash is empty"
-          subtitle={`Deleted ${t.bins} will appear here`}
+          title="Papierkorb ist leer"
+          subtitle={`Gelöschte ${t.bins} erscheinen hier`}
           variant="positive"
         />
       ) : (
@@ -105,9 +105,9 @@ export function TrashPage() {
                       {bin.name}
                     </p>
                     <p className="text-[12px] text-[var(--text-tertiary)]">
-                      Deleted {relativeTime(bin.deleted_at ?? bin.updated_at)}
+                      Gelöscht {relativeTime(bin.deleted_at ?? bin.updated_at)}
                       {bin.area_name ? ` · ${bin.area_name}` : ''}
-                      {Array.isArray(bin.items) && bin.items.length > 0 ? ` · ${bin.items.length} ${bin.items.length === 1 ? 'item' : 'items'}` : ''}
+                      {Array.isArray(bin.items) && bin.items.length > 0 ? ` · ${bin.items.length} ${bin.items.length === 1 ? 'Gegenstand' : 'Gegenstände'}` : ''}
                     </p>
                   </div>
                   {isAdmin && (
@@ -119,7 +119,7 @@ export function TrashPage() {
                         className="h-8 px-2.5 text-[var(--accent)]"
                       >
                         <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                        Restore
+                        Wiederherstellen
                       </Button>
                       <Button
                         variant="ghost"
@@ -142,7 +142,7 @@ export function TrashPage() {
       <Dialog open={!!confirmDelete} onOpenChange={() => setConfirmDelete(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Permanently Delete</DialogTitle>
+            <DialogTitle>Endgültig löschen</DialogTitle>
           </DialogHeader>
           <div className="flex items-start gap-3">
             <div className="h-10 w-10 rounded-[var(--radius-xl)] bg-[var(--destructive-soft)] flex items-center justify-center shrink-0">
@@ -150,22 +150,22 @@ export function TrashPage() {
             </div>
             <div>
               <p className="text-[15px] text-[var(--text-primary)]">
-                Are you sure you want to permanently delete <strong>"{confirmDelete?.name}"</strong>?
+                Möchtest du <strong>„{confirmDelete?.name}“</strong> wirklich endgültig löschen?
               </p>
               <p className="text-[13px] text-[var(--text-tertiary)] mt-1">
-                This action cannot be undone. All photos will also be deleted.
+                Diese Aktion kann nicht rückgängig gemacht werden. Alle Fotos werden ebenfalls gelöscht.
               </p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button
               variant="destructive"
               onClick={handlePermanentDelete}
               >
-              Delete Forever
+              Endgültig löschen
             </Button>
           </DialogFooter>
         </DialogContent>

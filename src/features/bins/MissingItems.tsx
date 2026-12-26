@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch } from '@/lib/api';
 import { Events, notify } from '@/lib/eventBus';
+import { useTerminology } from '@/lib/terminology';
 import type { BinItem } from '@/types';
 import { FoundItemButton } from './FoundItemButton';
 import { InventoryStatus } from './InventoryStatus';
@@ -16,6 +17,7 @@ export function MissingItems({
   binId: string;
   readOnly?: boolean;
 }) {
+  const t = useTerminology();
   const [saving, setSaving] = useState(false);
   const { showToast } = useToast();
   async function manage(action: 'remove' | 'restore', item?: BinItem) {
@@ -25,8 +27,8 @@ export function MissingItems({
       action === 'remove' &&
       !window.confirm(
         item
-          ? `Remove “${item.name}” from this bin?`
-          : `Remove all ${ids.length} possibly missing items from this bin? This cannot be undone here.`,
+          ? `„${item.name}“ aus dieser ${t.bin} entfernen?`
+          : `Alle ${ids.length} möglicherweise fehlenden Gegenstände aus dieser ${t.bin} entfernen? Das kann hier nicht rückgängig gemacht werden.`,
       )
     )
       return;
@@ -37,14 +39,14 @@ export function MissingItems({
       showToast({
         message:
           action === 'restore'
-            ? 'Restored to active inventory'
+            ? 'Im aktiven Bestand wiederhergestellt'
             : item
-              ? 'Item removed'
-              : 'Possibly missing list cleared',
+              ? 'Gegenstand entfernt'
+              : 'Liste der möglicherweise fehlenden Gegenstände geleert',
       });
     } catch (error) {
       showToast({
-        message: error instanceof Error ? error.message : 'Could not update items',
+        message: error instanceof Error ? error.message : 'Gegenstände konnten nicht aktualisiert werden',
         variant: 'error',
       });
     } finally {
@@ -54,11 +56,11 @@ export function MissingItems({
   return (
     <details className="border-t border-[var(--border-flat)]">
       <summary className="px-3.5 py-3 text-sm cursor-pointer font-medium">
-        Possibly missing ({items.length})
+        Möglicherweise fehlend ({items.length})
       </summary>
       <div className="px-3.5 pb-3">
         <p className="text-sm text-[var(--text-secondary)]">
-          Found it records a sighting today. Restore only resets the score.
+          „Gefunden“ vermerkt eine heutige Sichtung. „Wiederherstellen“ setzt nur den Punktestand zurück.
         </p>
         {items.map((item) => (
           <div key={item.id} className="py-3 border-b border-[var(--border-subtle)]">
@@ -71,7 +73,7 @@ export function MissingItems({
               <div className="flex flex-wrap gap-2 mt-2">
                 <FoundItemButton binId={binId} item={item} />
                 <Button size="sm" variant="outline" disabled={saving} onClick={() => manage('restore', item)}>
-                  Restore
+                  Wiederherstellen
                 </Button>
                 <Button
                   size="sm"
@@ -79,7 +81,7 @@ export function MissingItems({
                   disabled={saving}
                   onClick={() => manage('remove', item)}
                 >
-                  Remove
+                  Entfernen
                 </Button>
               </div>
             )}
@@ -92,7 +94,7 @@ export function MissingItems({
             disabled={saving}
             onClick={() => manage('remove')}
           >
-            Clear all
+            Alle leeren
           </Button>
         )}
       </div>

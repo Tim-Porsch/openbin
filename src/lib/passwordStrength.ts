@@ -1,8 +1,8 @@
 export const PASSWORD_CHECKS = [
-  { key: 'length', label: 'At least 8 characters' },
-  { key: 'uppercase', label: 'Uppercase letter' },
-  { key: 'lowercase', label: 'Lowercase letter' },
-  { key: 'digit', label: 'Number' },
+  { key: 'length', label: 'Mindestens 8 Zeichen' },
+  { key: 'uppercase', label: 'Großbuchstabe' },
+  { key: 'lowercase', label: 'Kleinbuchstabe' },
+  { key: 'digit', label: 'Zahl' },
 ] as const;
 
 export type PasswordCheckKey = (typeof PASSWORD_CHECKS)[number]['key'];

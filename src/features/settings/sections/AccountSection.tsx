@@ -20,6 +20,7 @@ import { apiFetch, getAvatarUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { allChecksPassing, computePasswordChecks } from '@/lib/passwordStrength';
 import { useAuthStatusConfig } from '@/lib/qrConfig';
+import { useTerminology } from '@/lib/terminology';
 import { usePlan } from '@/lib/usePlan';
 import { useUserPreferences } from '@/lib/userPreferences';
 import { useWarnOnUnload } from '@/lib/useWarnOnUnload';
@@ -37,8 +38,8 @@ const UpgradePrompt = __EE__
   : (() => null) as React.FC<Record<string, unknown>>;
 
 function formatDate(iso: string | null): string {
-  if (!iso) return 'Never';
-  return new Date(iso).toLocaleDateString(undefined, {
+  if (!iso) return 'Nie';
+  return new Date(iso).toLocaleDateString('de-DE', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -46,12 +47,13 @@ function formatDate(iso: string | null): string {
 }
 
 function validateDisplayName(value: string): string | undefined {
-  if (!value.trim()) return 'Display name is required';
+  if (!value.trim()) return 'Anzeigename ist erforderlich';
   return undefined;
 }
 
 export function AccountSection() {
   const { user, updateUser } = useAuth();
+  const t = useTerminology();
   const { showToast } = useToast();
   const { locations } = useLocationList();
 
@@ -112,7 +114,7 @@ export function AccountSection() {
       .then((data) => setOauthLinks(data.results))
       .catch((err) => {
         if (abort.signal.aborted) return;
-        showToast({ message: getErrorMessage(err, 'Failed to load connected accounts'), variant: 'error' });
+        showToast({ message: getErrorMessage(err, 'Verbundene Konten konnten nicht geladen werden'), variant: 'error' });
       });
     return () => { abort.abort(); };
   }, [showToast]);
@@ -133,14 +135,14 @@ export function AccountSection() {
   const avatarSrc = user.avatarUrl ? `${getAvatarUrl(user.avatarUrl)}?v=${avatarKey}` : null;
 
   const memberSince = user.createdAt
-    ? new Date(user.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })
-    : 'Unknown';
+    ? new Date(user.createdAt).toLocaleDateString('de-DE', { year: 'numeric', month: 'long' })
+    : 'Unbekannt';
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     const nameError = validateDisplayName(displayName);
     const trimmedEmail = email.trim();
-    const emailError = trimmedEmail && !EMAIL_REGEX.test(trimmedEmail) ? 'Enter a valid email address' : undefined;
+    const emailError = trimmedEmail && !EMAIL_REGEX.test(trimmedEmail) ? 'Gib eine gültige E-Mail-Adresse ein' : undefined;
     if (nameError || emailError) {
       setProfileErrors({ displayName: nameError || undefined, email: emailError });
       return;
@@ -153,9 +155,9 @@ export function AccountSection() {
         body: { displayName: displayName.trim(), email: email.trim() || null },
       });
       updateUser(updated);
-      showToast({ message: 'Profile updated', variant: 'success' });
+      showToast({ message: 'Profil aktualisiert', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to update profile'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Profil konnte nicht aktualisiert werden'), variant: 'error' });
     } finally {
       setSavingProfile(false);
     }
@@ -165,11 +167,11 @@ export function AccountSection() {
     e.preventDefault();
     setPasswordError('');
     if (!allChecksPassing(passwordChecks)) {
-      setPasswordError('Password does not meet all requirements');
+      setPasswordError('Passwort erfüllt nicht alle Anforderungen');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('Passwords do not match');
+      setPasswordError('Passwörter stimmen nicht überein');
       return;
     }
     setSavingPassword(true);
@@ -182,9 +184,9 @@ export function AccountSection() {
       setNewPassword('');
       setConfirmPassword('');
       setPasswordError('');
-      showToast({ message: 'Password updated', variant: 'success' });
+      showToast({ message: 'Passwort aktualisiert', variant: 'success' });
     } catch (err) {
-      setPasswordError(getErrorMessage(err, 'Failed to change password'));
+      setPasswordError(getErrorMessage(err, 'Passwort konnte nicht geändert werden'));
     } finally {
       setSavingPassword(false);
     }
@@ -202,9 +204,9 @@ export function AccountSection() {
       });
       if (user) updateUser({ ...user, avatarUrl: result.avatarUrl });
       setAvatarKey(Date.now());
-      showToast({ message: 'Avatar updated', variant: 'success' });
+      showToast({ message: 'Profilbild aktualisiert', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to upload avatar'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Profilbild konnte nicht hochgeladen werden'), variant: 'error' });
     } finally {
       setUploadingAvatar(false);
     }
@@ -215,9 +217,9 @@ export function AccountSection() {
     try {
       await apiFetch('/api/auth/avatar', { method: 'DELETE' });
       if (user) updateUser({ ...user, avatarUrl: null });
-      showToast({ message: 'Avatar removed', variant: 'success' });
+      showToast({ message: 'Profilbild entfernt', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to remove avatar'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Profilbild konnte nicht entfernt werden'), variant: 'error' });
     } finally {
       setUploadingAvatar(false);
     }
@@ -231,7 +233,7 @@ export function AccountSection() {
       setNewKey(result.key);
       setKeyName('');
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to create API key'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'API-Schlüssel konnte nicht erstellt werden'), variant: 'error' });
     } finally {
       setCreating(false);
     }
@@ -242,10 +244,10 @@ export function AccountSection() {
     setRevoking(true);
     try {
       await revokeApiKey(revokeId);
-      showToast({ message: 'API key revoked', variant: 'success' });
+      showToast({ message: 'API-Schlüssel widerrufen', variant: 'success' });
       setRevokeId(null);
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to revoke API key'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'API-Schlüssel konnte nicht widerrufen werden'), variant: 'error' });
     } finally {
       setRevoking(false);
     }
@@ -258,18 +260,18 @@ export function AccountSection() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      showToast({ message: 'Failed to copy', variant: 'error' });
+      showToast({ message: 'Kopieren fehlgeschlagen', variant: 'error' });
     }
   }
 
   return (
     <>
       <SettingsPageHeader
-        title="Account"
-        description="Manage your profile, password, and access keys."
+        title="Konto"
+        description="Verwalte dein Profil, dein Passwort und deine Zugriffsschlüssel."
       />
 
-      <SettingsSection label="Profile">
+      <SettingsSection label="Profil">
         <SettingsProfileHeader
           avatarUrl={avatarSrc}
           displayName={user.displayName || user.email}
@@ -285,7 +287,7 @@ export function AccountSection() {
               </span>
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3 w-3" />
-                {locations.length} location{locations.length !== 1 ? 's' : ''}
+                {locations.length} {locations.length === 1 ? t.location : t.locations}
               </span>
             </>
           }
@@ -293,9 +295,9 @@ export function AccountSection() {
 
         <form onSubmit={handleSaveProfile} className="flex flex-col gap-3 pt-5">
           <FormField
-            label="Display Name"
+            label="Anzeigename"
             htmlFor="profile-name"
-            hint="Shown to other members of shared locations."
+            hint={`Anderen Mitgliedern geteilter ${t.locations} angezeigt.`}
             error={profileErrors.displayName}
           >
             <Input
@@ -315,9 +317,9 @@ export function AccountSection() {
             />
           </FormField>
           <FormField
-            label="Email"
+            label="E-Mail"
             htmlFor="profile-email"
-            hint="Optional — used for account recovery"
+            hint="Optional — wird zur Kontowiederherstellung verwendet"
             error={profileErrors.email}
           >
             <Input
@@ -328,7 +330,7 @@ export function AccountSection() {
                 setEmail(e.target.value);
                 if (profileErrors.email) setProfileErrors((prev) => ({ ...prev, email: undefined }));
               }}
-              placeholder="you@example.com"
+              placeholder="du@beispiel.de"
               autoComplete="email"
               aria-invalid={!!profileErrors.email}
             />
@@ -338,18 +340,18 @@ export function AccountSection() {
             disabled={savingProfile || !displayName.trim() || !profileDirty}
             className="self-start mt-1"
           >
-            {savingProfile ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</> : 'Save Profile'}
+            {savingProfile ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Wird gespeichert...</> : 'Profil speichern'}
           </Button>
         </form>
       </SettingsSection>
 
       {hasPassword && (
-        <SettingsSection label="Password" dividerAbove>
+        <SettingsSection label="Passwort" dividerAbove>
           <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
             <FormField
-              label="Current Password"
+              label="Aktuelles Passwort"
               htmlFor="current-password"
-              hint="Required to verify it's you."
+              hint="Erforderlich, um zu bestätigen, dass du es bist."
             >
               <Input
                 id="current-password"
@@ -362,9 +364,9 @@ export function AccountSection() {
             </FormField>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               <FormField
-                label="New Password"
+                label="Neues Passwort"
                 htmlFor="new-password"
-                hint="Must meet the requirements below."
+                hint="Muss die Anforderungen unten erfüllen."
               >
                 <div className="relative">
                   <Input
@@ -383,7 +385,7 @@ export function AccountSection() {
                     type="button"
                     onClick={() => setShowNewPassword((v) => !v)}
                     className="absolute right-1 top-1/2 -translate-y-1/2 p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors duration-150"
-                    aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showNewPassword ? 'Passwort ausblenden' : 'Passwort anzeigen'}
                     tabIndex={-1}
                   >
                     {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -391,9 +393,9 @@ export function AccountSection() {
                 </div>
               </FormField>
               <FormField
-                label="Confirm Password"
+                label="Passwort bestätigen"
                 htmlFor="confirm-password"
-                hint="Re-type the new password exactly."
+                hint="Gib das neue Passwort erneut exakt ein."
               >
                 <Input
                   id="confirm-password"
@@ -420,14 +422,14 @@ export function AccountSection() {
               disabled={savingPassword || !currentPassword || !newPassword || !confirmPassword}
               className="self-start mt-1"
             >
-              {savingPassword ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Updating...</> : 'Update Password'}
+              {savingPassword ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Wird aktualisiert...</> : 'Passwort aktualisieren'}
             </Button>
           </form>
         </SettingsSection>
       )}
 
       {oauthProviders.length > 0 && (
-        <SettingsSection label="Connected Accounts" dividerAbove>
+        <SettingsSection label="Verbundene Konten" dividerAbove>
           {oauthProviders.map((provider) => {
             const link = oauthLinks.find((l) => l.provider === provider);
             const providerLabel = provider === 'google'
@@ -445,9 +447,9 @@ export function AccountSection() {
                 title={providerLabel}
                 meta={
                   <>
-                    {link ? (link.email || 'Connected') : 'Not connected'}
+                    {link ? (link.email || 'Verbunden') : 'Nicht verbunden'}
                     {link && !canUnlink && (
-                      <span id={hintId} className="block mt-0.5">Set a password to disconnect</span>
+                      <span id={hintId} className="block mt-0.5">Lege ein Passwort fest, um die Verbindung zu trennen</span>
                     )}
                   </>
                 }
@@ -463,16 +465,16 @@ export function AccountSection() {
                         try {
                           await apiFetch(`/api/auth/oauth/link/${provider}`, { method: 'DELETE' });
                           setOauthLinks((prev) => prev.filter((l) => l.provider !== provider));
-                          showToast({ message: `${providerLabel} disconnected`, variant: 'success' });
+                          showToast({ message: `${providerLabel} getrennt`, variant: 'success' });
                         } catch (err) {
-                          showToast({ message: getErrorMessage(err, `Failed to disconnect ${providerLabel}`), variant: 'error' });
+                          showToast({ message: getErrorMessage(err, `${providerLabel} konnte nicht getrennt werden`), variant: 'error' });
                         } finally {
                           setUnlinking(null);
                         }
                       }}
                     >
                       {unlinking === provider ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2Off className="h-4 w-4 mr-1.5" />}
-                      Disconnect
+                      Trennen
                     </Button>
                   ) : (
                     <Button
@@ -481,7 +483,7 @@ export function AccountSection() {
                       onClick={() => { window.location.href = `/api/auth/oauth/${provider}`; }}
                     >
                       <Link2 className="h-4 w-4 mr-1.5" />
-                      Connect
+                      Verbinden
                     </Button>
                   )
                 }
@@ -493,11 +495,11 @@ export function AccountSection() {
 
       {apiKeysGated ? (
         __EE__ && !apiKeysDismissed && (
-          <SettingsSection label="API Keys" dividerAbove>
+          <SettingsSection label="API-Schlüssel" dividerAbove>
             <Suspense fallback={null}>
               <UpgradePrompt
-                feature="API Keys"
-                description="Create API keys to integrate with external tools."
+                feature="API-Schlüssel"
+                description="Erstelle API-Schlüssel, um externe Tools anzubinden."
                 upgradeAction={planInfo.upgradeAction}
                 dismissKey="apiKeys"
               />
@@ -506,15 +508,15 @@ export function AccountSection() {
         )
       ) : (
         <SettingsSection
-          label="API Keys"
+          label="API-Schlüssel"
           dividerAbove
-          description="API keys are tied to your account and work across all your locations. Use them for smart home integrations and automation."
+          description={`API-Schlüssel sind an dein Konto gebunden und gelten für all deine ${t.locations}. Nutze sie für Smart-Home-Integrationen und Automatisierung.`}
           action={
-            <Tooltip content="Create API key" side="bottom">
+            <Tooltip content="API-Schlüssel erstellen" side="bottom">
               <Button
                 onClick={() => setCreateOpen(true)}
                 size="icon"
-                aria-label="Create API key"
+                aria-label="API-Schlüssel erstellen"
               >
                 <Plus className="h-4 w-4" />
               </Button>
@@ -523,7 +525,7 @@ export function AccountSection() {
         >
           {keysLoading ? null : keys.length === 0 ? (
             <p className="settings-row-desc py-4 text-center">
-              No API keys yet. Create one to connect integrations.
+              Noch keine API-Schlüssel. Erstelle einen, um Integrationen zu verbinden.
             </p>
           ) : (
             keys.map((k) => (
@@ -533,18 +535,18 @@ export function AccountSection() {
                 title={k.name || k.key_prefix}
                 meta={
                   <>
-                    {k.key_prefix}... &middot; Created {formatDate(k.created_at)}
-                    {k.last_used_at ? ` \u00b7 Last used ${formatDate(k.last_used_at)}` : ''}
+                    {k.key_prefix}... &middot; Erstellt {formatDate(k.created_at)}
+                    {k.last_used_at ? ` \u00b7 Zuletzt verwendet ${formatDate(k.last_used_at)}` : ''}
                   </>
                 }
                 action={
-                  <Tooltip content="Revoke API key" side="bottom">
+                  <Tooltip content="API-Schlüssel widerrufen" side="bottom">
                     <Button
                       variant="ghost"
                       size="icon"
                       className="text-[var(--destructive)] shrink-0"
                       onClick={() => setRevokeId(k.id)}
-                      aria-label="Revoke API key"
+                      aria-label="API-Schlüssel widerrufen"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -557,11 +559,11 @@ export function AccountSection() {
       )}
 
       <SettingsSection
-        label="Danger Zone"
+        label="Gefahrenbereich"
         dividerAbove
         status="danger"
         tintLabel
-        statusMessage="Deleting your account removes all locations where you are the only member. Shared locations are preserved. This action cannot be undone."
+        statusMessage={`Wenn du dein Konto löschst, werden alle ${t.locations} entfernt, in denen du das einzige Mitglied bist. Geteilte ${t.locations} bleiben erhalten. Dies kann nicht rückgängig gemacht werden.`}
       >
         {user.deletionRequestedAt && user.deletionScheduledAt && (
           <DeletionPendingBanner scheduledAt={user.deletionScheduledAt} />
@@ -573,7 +575,7 @@ export function AccountSection() {
             disabled={!!user.deletionRequestedAt}
           >
             <Trash2 className="h-4 w-4 mr-2.5" />
-            Delete Account
+            Konto löschen
           </Button>
         </div>
       </SettingsSection>
@@ -583,11 +585,11 @@ export function AccountSection() {
       <Dialog open={createOpen} onOpenChange={(open) => !open && setCreateOpen(false)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{newKey ? 'API Key Created' : 'Create API Key'}</DialogTitle>
+            <DialogTitle>{newKey ? 'API-Schlüssel erstellt' : 'API-Schlüssel erstellen'}</DialogTitle>
             <DialogDescription>
               {newKey
-                ? 'Copy this key now — it won\'t be shown again.'
-                : 'Give your key a name to help you identify it later.'}
+                ? 'Kopiere diesen Schlüssel jetzt — er wird nicht noch einmal angezeigt.'
+                : 'Gib deinem Schlüssel einen Namen, damit du ihn später wiedererkennst.'}
             </DialogDescription>
           </DialogHeader>
           {newKey ? (
@@ -601,14 +603,14 @@ export function AccountSection() {
                   size="icon"
                   className="shrink-0"
                   onClick={handleCopy}
-                  aria-label={copied ? 'Copied' : 'Copy API key'}
+                  aria-label={copied ? 'Kopiert' : 'API-Schlüssel kopieren'}
                 >
                   {copied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
               <DialogFooter>
                 <Button onClick={() => setCreateOpen(false)}>
-                  Done
+                  Fertig
                 </Button>
               </DialogFooter>
             </div>
@@ -617,21 +619,21 @@ export function AccountSection() {
               <FormField
                 label="Name"
                 htmlFor="key-name"
-                hint="A label to help you recognize this key later."
+                hint="Eine Bezeichnung, damit du diesen Schlüssel später wiedererkennst."
               >
                 <Input
                   id="key-name"
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
-                  placeholder="e.g., Home Assistant, Alexa"
+                  placeholder="z. B. Home Assistant, Alexa"
                 />
               </FormField>
               <DialogFooter>
                 <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
-                  Cancel
+                  Abbrechen
                 </Button>
                 <Button type="submit" disabled={creating}>
-                  {creating ? 'Creating...' : 'Create'}
+                  {creating ? 'Wird erstellt...' : 'Erstellen'}
                 </Button>
               </DialogFooter>
             </form>
@@ -642,21 +644,21 @@ export function AccountSection() {
       <Dialog open={!!revokeId} onOpenChange={(open) => !open && setRevokeId(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Revoke API Key?</DialogTitle>
+            <DialogTitle>API-Schlüssel widerrufen?</DialogTitle>
             <DialogDescription>
-              Any integrations using this key will stop working immediately. This cannot be undone.
+              Alle Integrationen mit diesem Schlüssel funktionieren sofort nicht mehr. Dies kann nicht rückgängig gemacht werden.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setRevokeId(null)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button
               variant="destructive"
               onClick={handleRevoke}
               disabled={revoking}
             >
-              {revoking ? 'Revoking...' : 'Revoke'}
+              {revoking ? 'Wird widerrufen...' : 'Widerrufen'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -25,9 +25,9 @@ vi.mock('@/features/items/itemActions', () => ({
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
-    area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas',
-    location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
   }),
 }));
 
@@ -48,7 +48,7 @@ describe('ConversationThread', () => {
   it('renders a thinking turn with a busy indicator', () => {
     const turns: Turn[] = [{ kind: 'ai-thinking', id: 'a1', phase: 'parsing' }];
     render(<ConversationThread turns={turns} {...handlers} />);
-    expect(screen.getByLabelText(/AI is thinking/)).toBeDefined();
+    expect(screen.getByLabelText(/KI denkt nach/)).toBeDefined();
   });
 
   it('renders a pending command-preview turn with Apply button', () => {
@@ -60,7 +60,7 @@ describe('ConversationThread', () => {
       status: 'pending',
     }];
     render(<ConversationThread turns={turns} {...handlers} />);
-    expect(screen.getByRole('button', { name: /apply/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /anwenden/i })).toBeDefined();
   });
 
   it('renders an executed command-preview as an execution-result summary', () => {
@@ -78,7 +78,7 @@ describe('ConversationThread', () => {
       },
     }];
     render(<ConversationThread turns={turns} {...handlers} />);
-    expect(screen.getByText(/Applied 1 change/i)).toBeDefined();
+    expect(screen.getByText(/Angewendet: 1 Änderung/i)).toBeDefined();
   });
 
   it('renders a query-result turn', () => {
@@ -98,7 +98,7 @@ describe('ConversationThread', () => {
     const turns: Turn[] = [{ kind: 'ai-error', id: 'e1', error: 'nope', canRetry: true }];
     render(<ConversationThread turns={turns} {...handlers} />);
     expect(screen.getByText('nope')).toBeDefined();
-    expect(screen.getByRole('button', { name: /retry/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /erneut versuchen/i })).toBeDefined();
   });
 
   it('has role="log" with aria-live polite', () => {

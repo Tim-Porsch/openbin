@@ -74,7 +74,7 @@ export function ItemListRow({ text, quantity, saved, onCheckout, onSave, onDelet
           });
         }}
         className="flex-1 min-w-0 bg-transparent text-[15px] text-[var(--text-primary)] leading-relaxed outline-none resize-none [field-sizing:content] min-h-[1.5em]"
-        aria-label="Item name"
+        aria-label="Gegenstandsname"
       />
 
       <input
@@ -100,7 +100,7 @@ export function ItemListRow({ text, quantity, saved, onCheckout, onSave, onDelet
           'bg-transparent text-right text-[15px] text-[var(--text-primary)] leading-relaxed outline-none tabular-nums'
         )}
         inputMode="numeric"
-        aria-label="Quantity"
+        aria-label="Menge"
       />
 
       <div className={cn(ACTIONS_COL_WIDTH, 'inline-flex items-center justify-end')}>

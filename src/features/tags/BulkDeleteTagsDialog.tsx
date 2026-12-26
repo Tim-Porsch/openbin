@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useTerminology } from '@/lib/terminology';
 import type { TagEntry } from './useTags';
 
 interface BulkDeleteTagsDialogProps {
@@ -19,6 +20,7 @@ interface BulkDeleteTagsDialogProps {
 }
 
 export function BulkDeleteTagsDialog({ open, onOpenChange, tags, binsAffected, onConfirm }: BulkDeleteTagsDialogProps) {
+  const t = useTerminology();
   const [loading, setLoading] = useState(false);
   async function handle() {
     setLoading(true);
@@ -30,24 +32,24 @@ export function BulkDeleteTagsDialog({ open, onOpenChange, tags, binsAffected, o
     }
   }
   const preview =
-    tags.slice(0, 5).map((t) => `"${t}"`).join(', ') + (tags.length > 5 ? `, +${tags.length - 5} more` : '');
+    tags.slice(0, 5).map((tag) => `"${tag}"`).join(', ') + (tags.length > 5 ? `, +${tags.length - 5} weitere` : '');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            Delete {tags.length} tag{tags.length === 1 ? '' : 's'}?
+            {tags.length} {tags.length === 1 ? 'Tag' : 'Tags'} löschen?
           </DialogTitle>
           <DialogDescription>
-            Removes {preview} from this location. ~{binsAffected} bin{binsAffected === 1 ? '' : 's'} will be updated. Children become top-level.
+            Entfernt {preview} aus diesem {t.location}. Etwa {binsAffected} {binsAffected === 1 ? t.bin : t.bins} werden aktualisiert. Untergeordnete Tags werden auf die oberste Ebene verschoben.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
-            Cancel
+            Abbrechen
           </Button>
           <Button variant="destructive" onClick={handle} disabled={loading}>
-            {loading ? 'Deleting…' : 'Delete'}
+            {loading ? 'Wird gelöscht…' : 'Löschen'}
           </Button>
         </DialogFooter>
       </DialogContent>

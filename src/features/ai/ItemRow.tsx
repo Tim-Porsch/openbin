@@ -18,6 +18,7 @@ import {
   renameItemSafe,
   updateQuantitySafe,
 } from '@/features/items/itemActions';
+import { useTerminology } from '@/lib/terminology';
 import { getErrorMessage } from '@/lib/utils';
 import { ItemActionMenu } from './ItemActionMenu';
 import { SelectionCheckbox } from './SelectionCheckbox';
@@ -46,6 +47,7 @@ export function ItemRow({
   externallyRemoved = false,
 }: ItemRowProps) {
   const navigate = useNavigate();
+  const t = useTerminology();
   const { showToast } = useToast();
 
   // The Ask AI turn holds a frozen snapshot of the AI response, so the `item`
@@ -85,7 +87,7 @@ export function ItemRow({
   async function handleCheckout() {
     const result = await checkoutItemSafe(binId, item.id);
     if (result.ok) {
-      showToast({ message: `Checked out "${displayName}"` });
+      showToast({ message: `„${displayName}“ ausgeliehen` });
     } else {
       showToast({ message: result.error, variant: 'error' });
     }
@@ -100,7 +102,7 @@ export function ItemRow({
     const r = await renameItemSafe(binId, item.id, trimmed);
     if (r.ok) {
       setDisplayName(trimmed);
-      showToast({ message: `Renamed to "${trimmed}"` });
+      showToast({ message: `In „${trimmed}“ umbenannt` });
     } else {
       showToast({ message: r.error, variant: 'error' });
     }
@@ -118,7 +120,7 @@ export function ItemRow({
       if (r.removed) {
         // Server deletes the item when quantity <= 0. Mirror that in the UI.
         setRemoved(true);
-        showToast({ message: `Removed "${displayName}"` });
+        showToast({ message: `„${displayName}“ entfernt` });
       } else {
         setDisplayQuantity(r.quantity);
       }
@@ -132,7 +134,7 @@ export function ItemRow({
     const r = await removeItemSafe(binId, item.id);
     if (r.ok) {
       setRemoved(true);
-      showToast({ message: `Removed "${displayName}"` });
+      showToast({ message: `„${displayName}“ entfernt` });
     } else {
       showToast({ message: r.error, variant: 'error' });
     }
@@ -142,10 +144,10 @@ export function ItemRow({
   async function handleRestoreBin() {
     try {
       await restoreBinFromTrash(binId);
-      showToast({ message: 'Bin restored' });
+      showToast({ message: `${t.Bin} wiederhergestellt` });
       navigate(`/bin/${binId}`);
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Restore failed'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Wiederherstellen fehlgeschlagen'), variant: 'error' });
     }
   }
 
@@ -158,13 +160,13 @@ export function ItemRow({
           <SelectionCheckbox
             checked={!!selected}
             onToggle={onToggleSelect}
-            label={`Select ${displayName}`}
+            label={`${displayName} auswählen`}
           />
         )}
         {editingName ? (
           <input
             ref={nameInputRef}
-            aria-label="Item name"
+            aria-label="Gegenstandsname"
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             onKeyDown={(e) => {
@@ -190,7 +192,7 @@ export function ItemRow({
           <div className="flex items-center gap-0.5 bg-[var(--bg-input)] border border-[var(--border-flat)] rounded-[var(--radius-xs)]">
             <button
               type="button"
-              aria-label="Decrement"
+              aria-label="Verringern"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setQtyDraft((q) => Math.max(0, q - 1))}
               className="inline-flex items-center justify-center h-7 w-7 rounded-[var(--radius-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)] transition-colors"
@@ -199,7 +201,7 @@ export function ItemRow({
             </button>
             <input
               ref={qtyInputRef}
-              aria-label="Quantity"
+              aria-label="Menge"
               type="number"
               min={0}
               value={qtyDraft}
@@ -213,7 +215,7 @@ export function ItemRow({
             />
             <button
               type="button"
-              aria-label="Increment"
+              aria-label="Erhöhen"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setQtyDraft((q) => q + 1)}
               className="inline-flex items-center justify-center h-7 w-7 rounded-[var(--radius-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)] transition-colors"
@@ -256,17 +258,17 @@ export function ItemRow({
       <Dialog open={confirmRemove} onOpenChange={setConfirmRemove}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove item?</DialogTitle>
+            <DialogTitle>Gegenstand entfernen?</DialogTitle>
             <DialogDescription>
-              This will permanently remove &quot;{displayName}&quot; from the bin.
+              Dadurch wird „{displayName}“ dauerhaft aus der {t.bin} entfernt.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirmRemove(false)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button variant="destructive" onClick={handleRemove}>
-              Remove
+              Entfernen
             </Button>
           </DialogFooter>
         </DialogContent>

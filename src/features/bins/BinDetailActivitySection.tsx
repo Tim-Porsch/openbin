@@ -4,6 +4,7 @@ import { Crossfade } from '@/components/ui/crossfade';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ActivityTableSkeleton } from '@/features/activity/ActivityTableSkeleton';
 import { ActivityTableView } from '@/features/activity/ActivityTableView';
+import { useTerminology } from '@/lib/terminology';
 import { sectionHeader, sectionHeaderRow } from '@/lib/utils';
 import { useBinActivity } from './useBinActivity';
 
@@ -15,6 +16,7 @@ interface BinDetailActivitySectionProps {
 }
 
 export function BinDetailActivitySection({ binId }: BinDetailActivitySectionProps) {
+  const t = useTerminology();
   const [expanded, setExpanded] = useState(false);
   const { entries, isLoading, isLoadingMore, hasMore, error, loadMore } = useBinActivity(
     binId,
@@ -28,7 +30,7 @@ export function BinDetailActivitySection({ binId }: BinDetailActivitySectionProp
   return (
     <section>
       <header className={sectionHeaderRow}>
-        <h3 className={sectionHeader}>Activity</h3>
+        <h3 className={sectionHeader}>Aktivität</h3>
       </header>
 
       <Crossfade
@@ -38,15 +40,15 @@ export function BinDetailActivitySection({ binId }: BinDetailActivitySectionProp
         {error ? (
           <EmptyState
             icon={AlertTriangle}
-            title="Failed to load activity"
+            title="Aktivität konnte nicht geladen werden"
             subtitle={error}
             compact
           />
         ) : entries.length === 0 ? (
           <EmptyState
             icon={Clock}
-            title="No activity yet"
-            subtitle="Changes to this bin will appear here"
+            title="Noch keine Aktivität"
+            subtitle={`Änderungen an dieser ${t.bin} erscheinen hier`}
             compact
           />
         ) : (
@@ -68,7 +70,7 @@ export function BinDetailActivitySection({ binId }: BinDetailActivitySectionProp
             aria-expanded={expanded}
             className="text-[13px] text-[var(--accent)] underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none rounded-sm"
           >
-            {expanded ? 'Show less' : 'Show all events'}
+            {expanded ? 'Weniger anzeigen' : 'Alle Ereignisse anzeigen'}
           </button>
         </div>
       )}

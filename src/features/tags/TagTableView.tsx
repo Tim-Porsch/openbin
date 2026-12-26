@@ -60,12 +60,12 @@ function TagRowMenu({
 
   return (
     <div ref={ref} className="relative">
-      <Tooltip content="Tag actions">
+      <Tooltip content="Tag-Aktionen">
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); toggle(); }}
           className="h-9 w-9 rounded-[var(--radius-lg)] flex items-center justify-center hover:bg-[var(--bg-active)] transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
-          aria-label={`Actions for tag ${tag}`}
+          aria-label={`Aktionen für Tag ${tag}`}
         >
           <MoreHorizontal className="h-4 w-4 text-[var(--text-tertiary)]" />
         </button>
@@ -81,7 +81,7 @@ function TagRowMenu({
             className={menuItemClass}
           >
             <Pencil className="h-4 w-4 text-[var(--text-tertiary)]" />
-            Rename
+            Umbenennen
           </button>
           {onSetParent && !hasChildren && (
             <button
@@ -90,7 +90,7 @@ function TagRowMenu({
               className={menuItemClass}
             >
               <ArrowUpFromLine className="h-4 w-4 text-[var(--text-tertiary)]" />
-              Set Parent...
+              Überordnen…
             </button>
           )}
           <button
@@ -99,7 +99,7 @@ function TagRowMenu({
             className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[14px] text-[var(--destructive)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer outline-none focus-visible:bg-[var(--bg-hover)]"
           >
             <Trash2 className="h-4 w-4" />
-            Delete
+            Löschen
           </button>
         </div>
       )}
@@ -161,7 +161,7 @@ function TagRow({
       tabIndex={0}
       role={selectable ? 'option' : 'button'}
       aria-selected={selectable ? selected : undefined}
-      aria-label={`Filter by tag: ${tag}`}
+      aria-label={`Nach Tag filtern: ${tag}`}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       onTouchStart={longPress.onTouchStart}
@@ -306,7 +306,7 @@ export function TagTableView({
         <TableHeader>
           <span className="w-6 shrink-0" aria-hidden />
           <SortHeader label="Tag" column="alpha" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} className="flex-[2]" />
-          <SortHeader label="Count" column="count" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} defaultDirection="desc" className="w-20 justify-end" />
+          <SortHeader label="Anzahl" column="count" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} defaultDirection="desc" className="w-20 justify-end" />
           <span className="w-10 shrink-0" />
           {showActionsCol && <span className="w-10 shrink-0" />}
         </TableHeader>

@@ -5,19 +5,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { OptionGroup } from '@/components/ui/option-group';
 import type { SortDirection } from '@/components/ui/sort-header';
 import { useTagStyle } from '@/features/tags/useTagStyle';
+import { useTerminology } from '@/lib/terminology';
 import { cn } from '@/lib/utils';
 import type { Area } from '@/types';
 import { buildAreaTree, flattenAreaTree } from '../areas/useAreas';
 import type { BinFilters, SortOption } from './useBins';
 import { countActiveFilters, EMPTY_FILTERS } from './useBins';
-
-const sortLabels: Record<SortOption, string> = {
-  updated: 'Updated',
-  created: 'Created',
-  name: 'Name',
-  area: 'Area',
-  last_used: 'Last used',
-};
 
 function SectionHeader({ label, count }: { label: string; count?: number }) {
   return (
@@ -91,6 +84,7 @@ export function BinFilterDialog({
   searchQuery,
   onSaveView,
 }: BinFilterDialogProps) {
+  const t = useTerminology();
   const [draft, setDraft] = useState<BinFilters>(filters);
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const getTagStyle = useTagStyle();
@@ -144,19 +138,26 @@ export function BinFilterDialog({
   }
 
   const activeCount = countActiveFilters(draft);
+  const sortLabels: Record<SortOption, string> = {
+    updated: 'Aktualisiert',
+    created: 'Erstellt',
+    name: 'Name',
+    area: t.Area,
+    last_used: 'Zuletzt verwendet',
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Filter Bins</DialogTitle>
+          <DialogTitle>{t.Bins} filtern</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-5">
           {/* Sort */}
           <div className="space-y-2.5">
             <div className="row-spread">
-              <SectionHeader label="Sort" />
+              <SectionHeader label="Sortierung" />
               <button
                 type="button"
                 onClick={() => onSortDirChange(sortDir === 'asc' ? 'desc' : 'asc')}
@@ -166,7 +167,7 @@ export function BinFilterDialog({
                 )}
               >
                 {sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-                {sortDir === 'asc' ? 'Asc' : 'Desc'}
+                {sortDir === 'asc' ? 'Aufsteigend' : 'Absteigend'}
               </button>
             </div>
             <OptionGroup
@@ -184,8 +185,8 @@ export function BinFilterDialog({
               {draft.tags.length >= 2 && (
                 <OptionGroup
                   options={[
-                    { key: 'any' as const, label: 'Any' },
-                    { key: 'all' as const, label: 'All' },
+                    { key: 'any' as const, label: 'Ein Tag' },
+                    { key: 'all' as const, label: 'Alle' },
                   ]}
                   value={draft.tagMode}
                   onChange={(mode) => setDraft((d) => ({ ...d, tagMode: mode }))}
@@ -194,7 +195,7 @@ export function BinFilterDialog({
               )}
             </div>
             {availableTags.length === 0 ? (
-              <p className="text-[13px] text-[var(--text-tertiary)] italic">No tags in this location</p>
+              <p className="text-[13px] text-[var(--text-tertiary)] italic">Noch keine Tags in diesem {t.location}</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {(() => {
@@ -235,7 +236,7 @@ export function BinFilterDialog({
                           onClick={() => setTagsExpanded((v) => !v)}
                           className="inline-flex items-center px-2.5 py-1 text-[12px] font-medium text-[var(--accent)] hover:underline cursor-pointer"
                         >
-                          {tagsExpanded ? 'Show less' : `+${hiddenCount} more`}
+                          {tagsExpanded ? 'Weniger anzeigen' : `+${hiddenCount} mehr`}
                         </button>
                       )}
                     </>
@@ -248,10 +249,10 @@ export function BinFilterDialog({
           {/* Area */}
           {areas.length > 0 && (
             <div className="space-y-2.5">
-              <SectionHeader label="Area" count={draft.areas.length} />
+              <SectionHeader label={t.Area} count={draft.areas.length} />
               <div className="flex flex-wrap gap-1">
                 <AreaPill
-                  name="Unassigned"
+                  name="Nicht zugeordnet"
                   selected={draft.areas.includes('__unassigned__')}
                   onToggle={() => toggleArea('__unassigned__')}
                 />
@@ -270,9 +271,9 @@ export function BinFilterDialog({
 
           {/* Usage — filter by last-used date */}
           <div className="space-y-2.5">
-            <SectionHeader label="Usage" count={draft.unusedSince ? 1 : 0} />
+            <SectionHeader label="Nutzung" count={draft.unusedSince ? 1 : 0} />
             <div className="flex items-center gap-2">
-              <label htmlFor="unused-since-date" className="text-[13px] text-[var(--text-secondary)]">Unused since</label>
+              <label htmlFor="unused-since-date" className="text-[13px] text-[var(--text-secondary)]">Unbenutzt seit</label>
               <input
                 id="unused-since-date"
                 type="date"
@@ -288,7 +289,7 @@ export function BinFilterDialog({
                   onClick={() => setDraft((d) => ({ ...d, unusedSince: undefined }))}
                   className="text-[12px] text-[var(--accent)] hover:underline"
                 >
-                  Clear
+                  Leeren
                 </button>
               )}
             </div>
@@ -300,7 +301,7 @@ export function BinFilterDialog({
           <div className="row-spread w-full">
             <div className="row">
               <Button variant="ghost" onClick={reset}>
-                Reset
+                Zurücksetzen
               </Button>
             </div>
             <div className="row">
@@ -309,11 +310,11 @@ export function BinFilterDialog({
                   variant="ghost"
                   onClick={() => { onSaveView(); onOpenChange(false); }}
                 >
-                  Save View
+                  Ansicht speichern
                 </Button>
               )}
               <Button onClick={apply}>
-                {activeCount > 0 ? `Apply (${activeCount})` : 'Apply'}
+                {activeCount > 0 ? `Anwenden (${activeCount})` : 'Anwenden'}
               </Button>
             </div>
           </div>

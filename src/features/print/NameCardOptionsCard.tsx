@@ -9,10 +9,10 @@ import { CopiesStepper } from './CopiesStepper';
 import type { NameCardOptions } from './usePrintSettings';
 
 const FONT_SCALE_PRESETS = [
-  { label: 'Compact', value: 0.75 },
+  { label: 'Kompakt', value: 0.75 },
   { label: 'Normal', value: 1 },
-  { label: 'Large', value: 1.25 },
-  { label: 'X-Large', value: 1.5 },
+  { label: 'Groß', value: 1.25 },
+  { label: 'XL', value: 1.5 },
 ];
 
 interface NameCardOptionsCardProps {
@@ -38,7 +38,7 @@ export function NameCardOptionsCard({ options, onUpdate, copies, onUpdateCopies,
         >
           <div className="row">
             <Type className="h-4 w-4 text-[var(--text-tertiary)]" />
-            <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">Name Options</Label>
+            <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">Namensoptionen</Label>
           </div>
           <ChevronDown className={cn(
             'h-5 w-5 text-[var(--text-tertiary)] transition-transform duration-200',
@@ -50,8 +50,8 @@ export function NameCardOptionsCard({ options, onUpdate, copies, onUpdateCopies,
           <div className="mt-3 space-y-4">
             <div className="space-y-1 px-1">
               {([
-                { key: 'showIcon' as const, label: `${t.Bin} Icon`, icon: Smile },
-                { key: 'showColor' as const, label: 'Color Background', icon: Palette },
+                { key: 'showIcon' as const, label: `${t.Bin}-Symbol`, icon: Smile },
+                { key: 'showColor' as const, label: 'Farbhintergrund', icon: Palette },
               ] as const).map(({ key, label, icon: Icon }) => (
                 <label key={key} htmlFor={`name-opt-${key}`} className="flex items-center gap-3 px-2 py-1.5 cursor-pointer rounded-[var(--radius-sm)] hover:bg-[var(--bg-hover)] transition-colors">
                   <Checkbox
@@ -66,11 +66,11 @@ export function NameCardOptionsCard({ options, onUpdate, copies, onUpdateCopies,
             </div>
 
             <div className="px-1">
-              <span className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2">Font Sizing</span>
+              <span className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2">Schriftgröße</span>
               <OptionGroup
                 options={[
-                  { key: 'auto', label: 'Auto-fit' },
-                  { key: 'uniform', label: 'Uniform' },
+                  { key: 'auto', label: 'Automatisch anpassen' },
+                  { key: 'uniform', label: 'Einheitlich' },
                 ]}
                 value={options.sizingMode}
                 onChange={(v) => onUpdate('sizingMode', v as 'auto' | 'uniform')}
@@ -80,7 +80,7 @@ export function NameCardOptionsCard({ options, onUpdate, copies, onUpdateCopies,
 
             {options.sizingMode === 'uniform' && (
               <div className="px-1">
-                <span className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2">Font Size</span>
+                <span className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2">Schriftgröße</span>
                 <OptionGroup
                   options={FONT_SCALE_PRESETS.map((p) => ({ key: String(p.value), label: p.label }))}
                   value={String(options.fontScale)}
@@ -90,7 +90,7 @@ export function NameCardOptionsCard({ options, onUpdate, copies, onUpdateCopies,
               </div>
             )}
 
-            <CopiesStepper label="Copies per card" value={copies} onChange={onUpdateCopies} />
+            <CopiesStepper label="Kopien pro Karte" value={copies} onChange={onUpdateCopies} />
           </div>
         )}
       </CardContent>

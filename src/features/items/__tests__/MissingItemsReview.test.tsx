@@ -38,7 +38,7 @@ it('confirms only the item seen and refreshes the queue if another user already 
       <MissingItemsReview items={[item, { ...item, id: 'b', name: 'Drill' }]} query="" canWrite />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Found Drill' }));
+  fireEvent.click(screen.getByRole('button', { name: /Drill/ }));
   expect(apiFetch).toHaveBeenCalledWith('/api/bins/b1/inventory/missing', {
     method: 'POST', body: { action: 'confirm', ids: ['b'] },
   });

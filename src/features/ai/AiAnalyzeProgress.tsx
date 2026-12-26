@@ -75,12 +75,12 @@ export function AiAnalyzeProgress({
           {showCancel && (
             <button
               type="button"
-              aria-label="Cancel scan"
+              aria-label="Scan abbrechen"
               onClick={onCancel}
               className="shrink-0 -my-1 inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-1.5 py-1 text-[12px] font-medium text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-secondary)] transition-colors"
             >
               <X className="h-3 w-3" />
-              Cancel
+              Abbrechen
             </button>
           )}
         </output>

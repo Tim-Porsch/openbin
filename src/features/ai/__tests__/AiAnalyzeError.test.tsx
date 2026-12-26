@@ -29,22 +29,22 @@ describe('classifyAiError', () => {
 describe('AiAnalyzeError', () => {
   it('renders "Rate limit reached" title for rate-limit messages', () => {
     render(<AiAnalyzeError error="AI provider rate limited — wait" onRetry={vi.fn()} />);
-    expect(screen.getByText('Rate limit reached')).toBeTruthy();
+    expect(screen.getByText('Anfragelimit erreicht')).toBeTruthy();
   });
 
   it('renders "Provider unavailable" title for 502 messages', () => {
     render(<AiAnalyzeError error="502 Bad Gateway" onRetry={vi.fn()} />);
-    expect(screen.getByText('Provider unavailable')).toBeTruthy();
+    expect(screen.getByText('Anbieter nicht verfügbar')).toBeTruthy();
   });
 
   it('renders "AI configuration issue" title for invalid-config messages', () => {
     render(<AiAnalyzeError error="Invalid API key — check Settings > AI" onRetry={vi.fn()} />);
-    expect(screen.getByText('AI configuration issue')).toBeTruthy();
+    expect(screen.getByText('Problem mit der KI-Konfiguration')).toBeTruthy();
   });
 
   it('renders "Analysis failed" title for generic errors', () => {
     render(<AiAnalyzeError error="Something else broke" onRetry={vi.fn()} />);
-    expect(screen.getByText('Analysis failed')).toBeTruthy();
+    expect(screen.getByText('Analyse fehlgeschlagen')).toBeTruthy();
   });
 
   it('renders the original error message in the body', () => {
@@ -54,19 +54,19 @@ describe('AiAnalyzeError', () => {
 
   it('always renders a Retry button', () => {
     render(<AiAnalyzeError error="anything" onRetry={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /retry/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /erneut versuchen/i })).toBeTruthy();
   });
 
   it('invokes onRetry when Retry is clicked', () => {
     const onRetry = vi.fn();
     render(<AiAnalyzeError error="anything" onRetry={onRetry} />);
-    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /erneut versuchen/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('renders "Check AI Settings" when onConfigureAi is supplied AND variant is generic', () => {
     render(<AiAnalyzeError error="generic failure" onRetry={vi.fn()} onConfigureAi={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /check ai settings/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /ki-einstellungen prüfen/i })).toBeTruthy();
   });
 
   it('renders "Check AI Settings" when onConfigureAi is supplied AND variant is invalid-config', () => {
@@ -77,7 +77,7 @@ describe('AiAnalyzeError', () => {
         onConfigureAi={vi.fn()}
       />,
     );
-    expect(screen.getByRole('button', { name: /check ai settings/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /ki-einstellungen prüfen/i })).toBeTruthy();
   });
 
   it('hides "Check AI Settings" for rate-limit (transient external issue)', () => {
@@ -88,7 +88,7 @@ describe('AiAnalyzeError', () => {
         onConfigureAi={vi.fn()}
       />,
     );
-    expect(screen.queryByRole('button', { name: /check ai settings/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /ki-einstellungen prüfen/i })).toBeNull();
   });
 
   it('hides "Check AI Settings" for provider-down (transient external issue)', () => {
@@ -99,18 +99,18 @@ describe('AiAnalyzeError', () => {
         onConfigureAi={vi.fn()}
       />,
     );
-    expect(screen.queryByRole('button', { name: /check ai settings/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /ki-einstellungen prüfen/i })).toBeNull();
   });
 
   it('hides "Check AI Settings" when onConfigureAi is omitted', () => {
     render(<AiAnalyzeError error="generic failure" onRetry={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /check ai settings/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /ki-einstellungen prüfen/i })).toBeNull();
   });
 
   it('invokes onConfigureAi when "Check AI Settings" is clicked', () => {
     const onConfigureAi = vi.fn();
     render(<AiAnalyzeError error="generic failure" onRetry={vi.fn()} onConfigureAi={onConfigureAi} />);
-    fireEvent.click(screen.getByRole('button', { name: /check ai settings/i }));
+    fireEvent.click(screen.getByRole('button', { name: /ki-einstellungen prüfen/i }));
     expect(onConfigureAi).toHaveBeenCalledTimes(1);
   });
 });

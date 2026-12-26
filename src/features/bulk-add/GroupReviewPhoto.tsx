@@ -15,7 +15,7 @@ export function GroupReviewPhoto({ photos, overlay }: GroupReviewPhotoProps) {
     <div className="relative overflow-hidden rounded-[var(--radius-lg)]">
       <img
         src={photos[0].previewUrl}
-        alt={photos.length === 1 ? 'Preview' : `${photos.length} photos, showing first`}
+        alt={photos.length === 1 ? 'Vorschau' : `${photos.length} Fotos, erstes wird angezeigt`}
         className="block w-full aspect-[16/9] object-cover bg-black/5 dark:bg-white/5"
       />
       {photos.length > 1 && (

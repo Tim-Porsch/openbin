@@ -32,18 +32,18 @@ const CELL_TRANSITION =
 // All formatters pin timeZone: 'UTC' because the Date inputs are UTC-constructed
 // (Date.UTC / ISO YYYY-MM-DD). Without this, locales west of UTC render midnight-UTC
 // as the prior local day — shifting month labels and tooltips by one (e.g. Jan → "Dec").
-const DATE_FMT = new Intl.DateTimeFormat(undefined, {
+const DATE_FMT = new Intl.DateTimeFormat('de-DE', {
   month: 'short',
   day: 'numeric',
   year: 'numeric',
   timeZone: 'UTC',
 });
 
-const MONTH_SHORT_FMT = new Intl.DateTimeFormat(undefined, {
+const MONTH_SHORT_FMT = new Intl.DateTimeFormat('de-DE', {
   month: 'short',
   timeZone: 'UTC',
 });
-const WEEKDAY_SHORT_FMT = new Intl.DateTimeFormat(undefined, {
+const WEEKDAY_SHORT_FMT = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
   timeZone: 'UTC',
 });
@@ -259,7 +259,7 @@ function DailyView({
       key={year}
       className="flex flex-col gap-2 animate-fade-in motion-reduce:animate-none"
       role="img"
-      aria-label={`Daily usage heatmap for ${year}. ${activeDays} active ${plural(activeDays, 'day')}.`}
+      aria-label={`Nutzungs-Heatmap (täglich) für ${year}. ${activeDays} ${plural(activeDays, 'aktiver Tag', 'aktive Tage')}.`}
     >
       <div className="overflow-x-auto scrollbar-thin -mx-1 px-1 pb-0.5" style={{ overscrollBehaviorX: 'contain' }}>
         <div className="inline-flex gap-2 items-start">
@@ -296,13 +296,13 @@ function DailyView({
                 const intensity = intensityStep(cell.count, 'daily');
                 const date = cell.date;
                 const isToday = date === todayIso;
-                const tooltipBase = `${formatPrettyDate(date)} — ${cell.count} ${plural(cell.count, 'hit')}`;
+                const tooltipBase = `${formatPrettyDate(date)} — ${cell.count} ${plural(cell.count, 'Nutzung', 'Nutzungen')}`;
                 return (
                   <Cell
                     key={cell.key}
                     intensity={intensity}
                     highlight={isToday}
-                    tooltip={isToday ? `${tooltipBase} (today)` : tooltipBase}
+                    tooltip={isToday ? `${tooltipBase} (heute)` : tooltipBase}
                     onClick={onDayClick ? () => onDayClick(date) : undefined}
                   />
                 );
@@ -338,7 +338,7 @@ function WeeklyView({
       key={year}
       className="flex flex-col gap-2 animate-fade-in motion-reduce:animate-none"
       role="img"
-      aria-label={`Weekly usage heatmap for ${year}. ${activeWeeks} active ${plural(activeWeeks, 'week')}.`}
+      aria-label={`Nutzungs-Heatmap (wöchentlich) für ${year}. ${activeWeeks} ${plural(activeWeeks, 'aktive Woche', 'aktive Wochen')}.`}
     >
       <div className="overflow-x-auto scrollbar-thin -mx-1 px-1 pb-0.5" style={{ overscrollBehaviorX: 'contain' }}>
         <div className="inline-flex flex-col gap-1">
@@ -357,7 +357,7 @@ function WeeklyView({
                 <Cell
                   key={bucket.index}
                   intensity={intensity}
-                  tooltip={`Week ${bucket.index + 1}, ${year} — ${bucket.activeDays} active ${plural(bucket.activeDays, 'day')}`}
+                  tooltip={`Woche ${bucket.index + 1}, ${year} — ${bucket.activeDays} ${plural(bucket.activeDays, 'aktiver Tag', 'aktive Tage')}`}
                 />
               );
             })}
@@ -386,7 +386,7 @@ function MonthlyView({
       key={year}
       className="flex flex-col gap-2 animate-fade-in motion-reduce:animate-none"
       role="img"
-      aria-label={`Monthly usage heatmap for ${year}. ${activeMonths} active ${plural(activeMonths, 'month')}.`}
+      aria-label={`Nutzungs-Heatmap (monatlich) für ${year}. ${activeMonths} ${plural(activeMonths, 'aktiver Monat', 'aktive Monate')}.`}
     >
       <div className="grid grid-cols-12 gap-[6px]">
         {buckets.map((bucket) => {
@@ -397,7 +397,7 @@ function MonthlyView({
               <Cell
                 intensity={intensity}
                 fill
-                tooltip={`${label} ${year} — ${bucket.activeDays} active ${plural(bucket.activeDays, 'day')}`}
+                tooltip={`${label} ${year} — ${bucket.activeDays} ${plural(bucket.activeDays, 'aktiver Tag', 'aktive Tage')}`}
               />
               <span className="text-[11px] text-[var(--text-tertiary)] leading-none">
                 {label}
@@ -469,7 +469,7 @@ export function InlineRetryError({
         onClick={onRetry}
         className="self-start -mx-2 -my-1 px-2 py-1 text-[13px] font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] rounded-[var(--radius-xs)]"
       >
-        Try again
+        Erneut versuchen
       </button>
     </div>
   );

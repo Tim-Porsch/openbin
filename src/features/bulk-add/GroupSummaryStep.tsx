@@ -46,19 +46,19 @@ export function GroupSummaryStep({
       <header className="space-y-1">
         <h2 className="text-[18px] font-semibold leading-tight text-[var(--text-primary)]">
           {isCreating
-            ? `Creating ${createdCount}/${totalToCreate}...`
+            ? `Erstelle ${createdCount}/${totalToCreate}...`
             : allCreated
-              ? `All ${t.bins} created!`
-              : failed.length ? 'Saving incomplete' : `Create ${createReady.length} ${createReady.length !== 1 ? t.Bins : t.Bin}`}
+              ? `Alle ${t.Bins} erstellt!`
+              : failed.length ? 'Speichern unvollständig' : `${createReady.length} ${createReady.length !== 1 ? t.Bins : t.Bin} erstellen`}
         </h2>
         {!isCreating && !allCreated && !failed.length && (
           <p className="text-[13px] leading-snug text-[var(--text-secondary)]">
-            Tap any {t.bin} to edit before creating.
+            Tippe auf eine {t.bin}, um sie vor dem Erstellen zu bearbeiten.
             {unnamedCount > 0 && (
               <>
                 {' '}
                 <span className="text-[var(--text-tertiary)]">
-                  {unnamedCount} unnamed {unnamedCount === 1 ? t.bin : t.bins} won't be created.
+                  {unnamedCount} unbenannte {unnamedCount === 1 ? t.bin : t.bins} {unnamedCount === 1 ? 'wird' : 'werden'} nicht erstellt.
                 </span>
               </>
             )}
@@ -83,8 +83,8 @@ export function GroupSummaryStep({
           const colorPreset = group.color ? resolveColor(group.color) : undefined;
           const bgColor = colorPreset?.bgCss;
           const hasName = group.name.trim().length > 0;
-          const displayName = hasName ? group.name : 'Untitled bin';
-          const editLabel = hasName ? `Edit ${group.name}` : `Edit untitled bin ${realIndex + 1}`;
+          const displayName = hasName ? group.name : `Unbenannte ${t.bin}`;
+          const editLabel = hasName ? `Bearbeite ${group.name}` : `Unbenannte ${t.bin} ${realIndex + 1} bearbeiten`;
 
           return (
             <div
@@ -109,11 +109,11 @@ export function GroupSummaryStep({
                 </div>
                 <div className="text-[12px] text-[var(--text-secondary)] flex gap-2">
                   <span>
-                    {group.items.length} item{group.items.length !== 1 ? 's' : ''}
+                    {group.items.length} {group.items.length === 1 ? 'Gegenstand' : 'Gegenstände'}
                   </span>
-                  {group.photos.length > 1 && <span>· {group.photos.length} photos</span>}
+                  {group.photos.length > 1 && <span>· {group.photos.length} Fotos</span>}
                   {!hasName && (
-                    <span className="text-[var(--text-tertiary)]">· needs a name</span>
+                    <span className="text-[var(--text-tertiary)]">· Name fehlt</span>
                   )}
                 </div>
               </div>
@@ -149,7 +149,7 @@ export function GroupSummaryStep({
       {failed.length > 0 && (
         <div className="space-y-2">
           <p role="alert" className="text-[13px] font-medium text-[var(--destructive)]">
-            {failed.length} {failed.length !== 1 ? t.bins : t.bin} need{failed.length === 1 ? 's' : ''} a retry
+            {failed.length} {failed.length !== 1 ? t.bins : t.bin} {failed.length === 1 ? 'braucht' : 'brauchen'} einen neuen Versuch
           </p>
           {failed.map((group) => (
             <div
@@ -175,15 +175,15 @@ export function GroupSummaryStep({
             <Button
               onClick={onCreateAll}
               data-tour="bulk-add-confirm"
-              aria-label={`Create ${createReady.length} ${createReady.length !== 1 ? t.Bins : t.Bin}`}
+              aria-label={`${createReady.length} ${createReady.length !== 1 ? t.Bins : t.Bin} erstellen`}
               className="w-full"
             >
-              Create All ({createReady.length} {createReady.length !== 1 ? t.bins : t.bin})
+              Alle erstellen ({createReady.length} {createReady.length !== 1 ? t.bins : t.bin})
             </Button>
           )}
           {failed.length > 0 && (
             <Button variant="ghost" onClick={onRetryFailed} className="w-full">
-              Retry {failed.length} failed
+              Fehlgeschlagene wiederholen ({failed.length})
             </Button>
           )}
         </div>

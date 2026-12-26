@@ -43,7 +43,7 @@ const CUSTOM_FIELDS: {
   isDimensional: boolean;
 }[] = [
   {
-    label: 'Page Width',
+    label: 'Seitenbreite',
     key: 'pageWidth',
     minIn: 1,
     stepIn: '0.5',
@@ -52,7 +52,7 @@ const CUSTOM_FIELDS: {
     isDimensional: true,
   },
   {
-    label: 'Page Height',
+    label: 'Seitenhöhe',
     key: 'pageHeight',
     minIn: 1,
     stepIn: '0.5',
@@ -60,9 +60,9 @@ const CUSTOM_FIELDS: {
     isNumber: true,
     isDimensional: true,
   },
-  { label: 'Label Width', key: 'cellWidth', minIn: 0.1, stepIn: '0.0625', stepMm: '1', isDimensional: true },
+  { label: 'Etikettenbreite', key: 'cellWidth', minIn: 0.1, stepIn: '0.0625', stepMm: '1', isDimensional: true },
   {
-    label: 'Label Height',
+    label: 'Etikettenhöhe',
     key: 'cellHeight',
     minIn: 0.1,
     stepIn: '0.0625',
@@ -70,7 +70,7 @@ const CUSTOM_FIELDS: {
     isDimensional: true,
   },
   {
-    label: 'Columns',
+    label: 'Spalten',
     key: 'columns',
     minIn: 1,
     max: '10',
@@ -79,10 +79,10 @@ const CUSTOM_FIELDS: {
     isNumber: true,
     isDimensional: false,
   },
-  { label: 'QR Size', key: 'qrSize', minIn: 0.1, stepIn: '0.0625', stepMm: '1', isDimensional: true },
-  { label: 'Top Margin', key: 'pageMarginTop', minIn: 0, stepIn: '0.0625', stepMm: '1', isDimensional: true },
+  { label: 'QR-Größe', key: 'qrSize', minIn: 0.1, stepIn: '0.0625', stepMm: '1', isDimensional: true },
+  { label: 'Oberer Rand', key: 'pageMarginTop', minIn: 0, stepIn: '0.0625', stepMm: '1', isDimensional: true },
   {
-    label: 'Bottom Margin',
+    label: 'Unterer Rand',
     key: 'pageMarginBottom',
     minIn: 0,
     stepIn: '0.0625',
@@ -90,7 +90,7 @@ const CUSTOM_FIELDS: {
     isDimensional: true,
   },
   {
-    label: 'Left Margin',
+    label: 'Linker Rand',
     key: 'pageMarginLeft',
     minIn: 0,
     stepIn: '0.0625',
@@ -98,7 +98,7 @@ const CUSTOM_FIELDS: {
     isDimensional: true,
   },
   {
-    label: 'Right Margin',
+    label: 'Rechter Rand',
     key: 'pageMarginRight',
     minIn: 0,
     stepIn: '0.0625',

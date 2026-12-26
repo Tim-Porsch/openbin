@@ -13,15 +13,15 @@ import { cn, formatElapsed } from '@/lib/utils';
 const DICTATION_COST = 2;
 
 const TRANSCRIBE_LABELS: LabelThreshold[] = [
-  [0, 'Sending audio...'],
-  [30, 'Transcribing...'],
-  [70, 'Almost done...'],
+  [0, 'Audio wird gesendet…'],
+  [30, 'Wird transkribiert…'],
+  [70, 'Fast fertig…'],
 ];
 
 const STRUCTURE_LABELS: LabelThreshold[] = [
-  [0, 'Parsing items...'],
-  [30, 'Extracting items...'],
-  [70, 'Almost done...'],
+  [0, 'Gegenstände werden ausgewertet…'],
+  [30, 'Gegenstände werden extrahiert…'],
+  [70, 'Fast fertig…'],
 ];
 
 interface DictationButtonProps {
@@ -76,7 +76,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
   }
 
   const elapsed = formatElapsed(duration);
-  const { label: dictateLabel } = useCreditCostLabel('Dictate items', DICTATION_COST);
+  const { label: dictateLabel } = useCreditCostLabel('Gegenstände diktieren', DICTATION_COST);
 
   if (state === 'idle') {
     return (
@@ -95,14 +95,14 @@ export function DictationButton({ dictation }: DictationButtonProps) {
 
   if (state === 'recording') {
     return (
-      <output className="shrink-0 flex items-center gap-1.5" aria-label={`Recording: ${elapsed}`}>
+      <output className="shrink-0 flex items-center gap-1.5" aria-label={`Aufnahme: ${elapsed}`}>
         <span className="text-[11px] text-[var(--text-tertiary)] tabular-nums">{elapsed}</span>
-        <Tooltip content="Stop recording">
+        <Tooltip content="Aufnahme beenden">
           <button
             type="button"
             onClick={stop}
             className="relative flex items-center justify-center size-11 rounded-full bg-[var(--destructive)] text-[var(--text-on-accent)] hover:bg-[var(--destructive-hover)] active:bg-[var(--destructive-active)] transition-colors"
-            aria-label="Stop recording"
+            aria-label="Aufnahme beenden"
           >
             <span className="absolute inset-[-3px] rounded-full bg-[var(--destructive)]/25 animate-pulse motion-reduce:animate-none" />
             <Square className="h-3.5 w-3.5 fill-current" />
@@ -114,7 +114,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
 
   if (state === 'transcribing') {
     return (
-      <output className="w-full" aria-live="polite" aria-label="Transcribing audio">
+      <output className="w-full" aria-live="polite" aria-label="Audio wird transkribiert">
         <AiProgressBar active compact labels={TRANSCRIBE_LABELS} />
       </output>
     );
@@ -126,7 +126,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
         <div className="rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-3">
           <div className="flex items-center gap-2 mb-1.5">
             <Check className="h-3.5 w-3.5 text-emerald-500" />
-            <span className="text-xs font-medium text-emerald-500">Heard:</span>
+            <span className="text-xs font-medium text-emerald-500">Gehört:</span>
             <div className="flex-1" />
             {!editing && (
               <button
@@ -134,7 +134,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
                 onClick={handleEditClick}
                 className="text-[11px] text-[var(--text-quaternary)] underline hover:text-[var(--text-tertiary)]"
               >
-                edit
+                bearbeiten
               </button>
             )}
           </div>
@@ -153,7 +153,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
                   onClick={cancel}
                   className="text-[13px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                 >
-                  Cancel
+                  Abbrechen
                 </button>
                 <Button
                   type="button"
@@ -164,7 +164,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
                   }}
                   disabled={!transcript?.trim()}
                 >
-                  Use this
+                  Übernehmen
                 </Button>
               </div>
             </div>
@@ -179,7 +179,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
             <div className="flex-1 h-0.5 rounded-full bg-[var(--border-subtle)] overflow-hidden">
               <div className="h-full bg-[var(--accent)] rounded-full animate-[dictation-progress_1.5s_linear]" />
             </div>
-            <span className="text-[11px] text-[var(--text-quaternary)]">Parsing items...</span>
+            <span className="text-[11px] text-[var(--text-quaternary)]">Gegenstände werden ausgewertet…</span>
           </div>
         )}
       </output>
@@ -188,7 +188,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
 
   if (state === 'structuring') {
     return (
-      <output className="w-full" aria-live="polite" aria-label="Parsing items">
+      <output className="w-full" aria-live="polite" aria-label="Gegenstände werden ausgewertet">
         <AiProgressBar active compact labels={STRUCTURE_LABELS} />
       </output>
     );
@@ -199,7 +199,7 @@ export function DictationButton({ dictation }: DictationButtonProps) {
     return (
       <output className="w-full space-y-2" aria-live="polite">
         <div className="text-xs text-[var(--text-quaternary)]">
-          {structuredItems.length} item{structuredItems.length !== 1 ? 's' : ''} parsed from dictation
+          {structuredItems.length} {structuredItems.length === 1 ? 'Gegenstand' : 'Gegenstände'} aus dem Diktat erkannt
         </div>
         <div className="flex flex-wrap gap-1.5">
           {structuredItems.map((item, i) => (
@@ -221,11 +221,11 @@ export function DictationButton({ dictation }: DictationButtonProps) {
         </div>
         <div className="row pt-1">
           <Button type="button" variant="ghost" size="sm" onClick={cancel} className="gap-0.5">
-            Cancel
+            Abbrechen
           </Button>
           <div className="flex-1" />
           <Button type="button" size="sm" onClick={handleConfirm} disabled={selectedCount === 0}>
-            Add {selectedCount}
+            {selectedCount} hinzufügen
           </Button>
         </div>
       </output>

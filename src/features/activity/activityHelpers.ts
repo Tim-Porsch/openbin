@@ -20,12 +20,20 @@ import type { ActivityLogEntry } from '@/types';
 export type EntityTypeFilter = '' | 'bin' | 'area' | 'member' | 'location';
 
 export const ENTITY_TYPE_FILTERS: { value: EntityTypeFilter; label: string; tKey?: keyof Terminology }[] = [
-  { value: '', label: 'All' },
-  { value: 'bin', label: 'Bins', tKey: 'Bins' },
-  { value: 'area', label: 'Areas', tKey: 'Areas' },
-  { value: 'member', label: 'Members' },
-  { value: 'location', label: 'Location', tKey: 'Location' },
+  { value: '', label: 'Alle' },
+  { value: 'bin', label: 'Kisten', tKey: 'Bins' },
+  { value: 'area', label: 'Bereiche', tKey: 'Areas' },
+  { value: 'member', label: 'Mitglieder' },
+  { value: 'location', label: 'Standort', tKey: 'Location' },
 ];
+
+export function getEntityTypeLabel(entityType: string, t: Terminology): string {
+  if (entityType === 'bin') return t.Bin;
+  if (entityType === 'area') return t.Area;
+  if (entityType === 'member') return 'Mitglied';
+  if (entityType === 'location') return t.Location;
+  return entityType;
+}
 
 export function getActionIcon(entry: ActivityLogEntry): ReactNode {
   const cls = 'h-3 w-3';
@@ -57,20 +65,20 @@ export function getActionColor(action: string): string {
 }
 
 const ACTION_BADGE_LABELS: Record<string, string> = {
-  create: 'Created',
-  update: 'Updated',
-  delete: 'Deleted',
-  permanent_delete: 'Deleted',
-  restore: 'Restored',
-  add_photo: 'Photo',
-  delete_photo: 'Photo',
-  move_in: 'Moved',
-  move_out: 'Moved',
-  join: 'Joined',
-  leave: 'Left',
-  remove_member: 'Removed',
-  change_role: 'Role',
-  regenerate_invite: 'Invite',
+  create: 'Erstellt',
+  update: 'Geändert',
+  delete: 'Gelöscht',
+  permanent_delete: 'Gelöscht',
+  restore: 'Wiederhergestellt',
+  add_photo: 'Foto',
+  delete_photo: 'Foto',
+  move_in: 'Verschoben',
+  move_out: 'Verschoben',
+  join: 'Beigetreten',
+  leave: 'Verlassen',
+  remove_member: 'Entfernt',
+  change_role: 'Rolle',
+  regenerate_invite: 'Einladung',
 };
 
 export function getActionBadgeLabel(action: string): string {
@@ -83,34 +91,34 @@ export function getActionLabel(entry: ActivityLogEntry, t: Terminology): string 
   const { action, entity_type } = entry;
 
   if (entity_type === 'bin') {
-    if (action === 'create') return `created ${t.bin} ${name}`;
-    if (action === 'update') return `updated ${t.bin} ${name}`;
-    if (action === 'delete') return `deleted ${t.bin} ${name}`;
-    if (action === 'restore') return `restored ${t.bin} ${name}`;
-    if (action === 'permanent_delete') return `permanently deleted ${t.bin} ${name}`;
+    if (action === 'create') return `hat ${t.Bin} ${name} erstellt`;
+    if (action === 'update') return `hat ${t.Bin} ${name} aktualisiert`;
+    if (action === 'delete') return `hat ${t.Bin} ${name} gelöscht`;
+    if (action === 'restore') return `hat ${t.Bin} ${name} wiederhergestellt`;
+    if (action === 'permanent_delete') return `hat ${t.Bin} ${name} endgültig gelöscht`;
     if (action === 'move_in' || action === 'move_out') {
       const from = entry.changes?.location?.old;
       const to = entry.changes?.location?.new;
-      return `moved ${t.bin} ${name} from ${from ?? '?'} to ${to ?? '?'}`;
+      return `hat ${t.Bin} ${name} von ${from ?? '?'} nach ${to ?? '?'} verschoben`;
     }
-    if (action === 'add_photo') return `added photo to ${t.bin} ${name}`;
-    if (action === 'delete_photo') return `removed photo from ${t.bin} ${name}`;
+    if (action === 'add_photo') return `hat ein Foto zu ${t.Bin} ${name} hinzugefügt`;
+    if (action === 'delete_photo') return `hat ein Foto von ${t.Bin} ${name} entfernt`;
   }
   if (entity_type === 'area') {
-    if (action === 'create') return `created ${t.area} ${name}`;
-    if (action === 'update') return `renamed ${t.area} to ${name}`;
-    if (action === 'delete') return `deleted ${t.area} ${name}`;
+    if (action === 'create') return `hat ${t.Area} ${name} erstellt`;
+    if (action === 'update') return `hat ${t.Area} in ${name} umbenannt`;
+    if (action === 'delete') return `hat ${t.Area} ${name} gelöscht`;
   }
   if (entity_type === 'member') {
-    if (action === 'join') return `joined the ${t.location}`;
-    if (action === 'leave') return `left the ${t.location}`;
-    if (action === 'remove_member') return `removed ${name}`;
-    if (action === 'change_role') return `changed role for ${name}`;
+    if (action === 'join') return `ist dem ${t.Location} beigetreten`;
+    if (action === 'leave') return `hat den ${t.Location} verlassen`;
+    if (action === 'remove_member') return `hat ${name} entfernt`;
+    if (action === 'change_role') return `hat die Rolle von ${name} geändert`;
   }
   if (entity_type === 'location') {
-    if (action === 'create') return `created ${t.location} ${name}`;
-    if (action === 'update') return `updated ${t.location} ${name}`;
-    if (action === 'regenerate_invite') return `regenerated invite code`;
+    if (action === 'create') return `hat ${t.Location} ${name} erstellt`;
+    if (action === 'update') return `hat ${t.Location} ${name} aktualisiert`;
+    if (action === 'regenerate_invite') return 'hat den Einladungscode neu generiert';
   }
 
   return `${action} ${entity_type} ${name}`;
@@ -119,14 +127,24 @@ export function getActionLabel(entry: ActivityLogEntry, t: Terminology): string 
 const ITEM_FIELDS = new Set(['items_added', 'items_removed', 'items_renamed', 'items']);
 const SKIP_FIELDS = new Set(['location', 'area_id', 'items_quantity']);
 
-export function renderChangeDiff(entry: ActivityLogEntry): { field: string; old: string; new: string }[] | null {
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Name',
+  notes: 'Notizen',
+  tags: 'Tags',
+  icon: 'Symbol',
+  color: 'Farbe',
+  visibility: 'Sichtbarkeit',
+  card_style: 'Stil',
+  items_quantity: 'Menge',
+};
+
+export function renderChangeDiff(entry: ActivityLogEntry, t?: Terminology): { field: string; old: string; new: string }[] | null {
   if (!entry.changes) return null;
 
   const fieldDiffs = Object.entries(entry.changes)
     .filter(([f]) => !ITEM_FIELDS.has(f) && !SKIP_FIELDS.has(f))
     .map(([field, diff]) => {
-      const label =
-        field === 'area' ? 'area' : field === 'name' ? 'name' : field === 'card_style' ? 'style' : field;
+      const label = field === 'area' ? (t?.Area ?? 'Bereich') : (FIELD_LABELS[field] ?? field);
       const formatVal = (val: unknown) => {
         if (field === 'card_style') {
           try {
@@ -136,7 +154,7 @@ export function renderChangeDiff(entry: ActivityLogEntry): { field: string; old:
             return String(val || 'default');
           }
         }
-        return String(val ?? 'none');
+        return String(val ?? '–');
       };
       return { field: label, old: formatVal(diff.old), new: formatVal(diff.new) };
     });
@@ -147,24 +165,24 @@ export function renderChangeDiff(entry: ActivityLogEntry): { field: string; old:
   if (c.items_added) {
     const added = c.items_added.new as string[] | null;
     if (added && added.length > 0) {
-      itemDiffs.push({ field: '+ items', old: '', new: added.join(', ') });
+      itemDiffs.push({ field: '+ Gegenstände', old: '', new: added.join(', ') });
     }
   }
   if (c.items_removed) {
     const removed = c.items_removed.old as string[] | null;
     if (removed && removed.length > 0) {
-      itemDiffs.push({ field: '− items', old: removed.join(', '), new: '' });
+      itemDiffs.push({ field: '− Gegenstände', old: removed.join(', '), new: '' });
     }
   }
   if (c.items_renamed) {
     const renamed = c.items_renamed;
     if (Array.isArray(renamed.new)) {
       for (const pair of renamed.new as Array<{ old: string; new: string }>) {
-        itemDiffs.push({ field: 'renamed', old: String(pair.old), new: String(pair.new) });
+        itemDiffs.push({ field: 'umbenannt', old: String(pair.old), new: String(pair.new) });
       }
     } else {
       itemDiffs.push({
-        field: 'renamed',
+        field: 'umbenannt',
         old: String(renamed.old ?? ''),
         new: String(renamed.new ?? ''),
       });
@@ -183,24 +201,24 @@ export function getEntityDescription(entry: ActivityLogEntry, t: Terminology): s
     if (action === 'move_in' || action === 'move_out') {
       const from = entry.changes?.location?.old;
       const to = entry.changes?.location?.new;
-      return `${t.bin} ${name} from ${from ?? '?'} to ${to ?? '?'}`;
+      return `${t.Bin} ${name} von ${from ?? '?'} nach ${to ?? '?'}`;
     }
     if (action === 'add_photo' || action === 'delete_photo') {
-      return `photo on ${t.bin} ${name}`;
+      return `Foto an ${t.Bin} ${name}`;
     }
-    return `${t.bin} ${name}`;
+    return `${t.Bin} ${name}`;
   }
-  if (entity_type === 'area') return `${t.area} ${name}`;
+  if (entity_type === 'area') return `${t.Area} ${name}`;
   if (entity_type === 'member') {
-    if (action === 'join') return `the ${t.location}`;
-    if (action === 'leave') return `the ${t.location}`;
+    if (action === 'join') return `${t.Location}`;
+    if (action === 'leave') return `${t.Location}`;
     if (action === 'remove_member') return name;
-    if (action === 'change_role') return `role for ${name}`;
+    if (action === 'change_role') return `Rolle für ${name}`;
     return name;
   }
   if (entity_type === 'location') {
-    if (action === 'regenerate_invite') return 'invite code';
-    return `${t.location} ${name}`;
+    if (action === 'regenerate_invite') return 'Einladungscode';
+    return `${t.Location} ${name}`;
   }
   return `${entity_type} ${name}`;
 }
@@ -208,13 +226,13 @@ export function getEntityDescription(entry: ActivityLogEntry, t: Terminology): s
 type ScalarField = 'name' | 'notes' | 'tags' | 'icon' | 'color' | 'visibility' | 'card_style';
 
 const SCALAR_LABEL_MAP: Record<ScalarField, string> = {
-  name: 'name',
-  notes: 'notes',
-  tags: 'tags',
-  icon: 'icon',
-  color: 'color',
-  visibility: 'visibility',
-  card_style: 'style',
+  name: 'Name',
+  notes: 'Notizen',
+  tags: 'Tags',
+  icon: 'Symbol',
+  color: 'Farbe',
+  visibility: 'Sichtbarkeit',
+  card_style: 'Stil',
 };
 
 export function getChangedFieldLabels(entry: ActivityLogEntry, t: Terminology): string[] {
@@ -234,28 +252,28 @@ export function getChangedFieldLabels(entry: ActivityLogEntry, t: Terminology): 
 
     if (field === 'items_added') {
       const n = Array.isArray(diff.new) ? diff.new.length : 0;
-      if (n > 0) labels.push(`+${n} item${n === 1 ? '' : 's'}`);
+      if (n > 0) labels.push(`+${n} ${n === 1 ? 'Gegenstand' : 'Gegenstände'}`);
       continue;
     }
 
     if (field === 'items_removed') {
       const n = Array.isArray(diff.old) ? (diff.old as unknown[]).length : 0;
-      if (n > 0) labels.push(`\u2212${n} item${n === 1 ? '' : 's'}`);
+      if (n > 0) labels.push(`\u2212${n} ${n === 1 ? 'Gegenstand' : 'Gegenstände'}`);
       continue;
     }
 
     if (field === 'items_renamed') {
       if (Array.isArray(diff.new)) {
         const n = diff.new.length;
-        if (n > 0) labels.push(n === 1 ? 'renamed item' : `renamed ${n} items`);
+        if (n > 0) labels.push(n === 1 ? 'Gegenstand umbenannt' : `${n} Gegenstände umbenannt`);
       } else {
-        labels.push('renamed item');
+        labels.push('Gegenstand umbenannt');
       }
       continue;
     }
 
     if (field === 'items_quantity') {
-      labels.push('quantity');
+      labels.push('Menge');
       continue;
     }
 

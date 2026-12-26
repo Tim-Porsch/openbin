@@ -8,9 +8,9 @@ const steps: TourStep[] = [
     id: 'dashboard-overview',
     selector: '[data-tour="dashboard-overview"]',
     placement: 'bottom',
-    title: 'Welcome home',
+    title: 'Willkommen zu Hause',
     body: (ctx) =>
-      `Your dashboard surfaces pinned ${ctx.terminology.bins}, recent scans, checkouts, and an activity heatmap so you can see what's moving.`,
+      `Deine Übersicht zeigt angeheftete ${ctx.terminology.bins}, letzte Scans, Ausleihen und eine Aktivitäts-Heatmap, damit du siehst, was gerade läuft.`,
     route: '/',
     mobilePlacement: 'bottom',
   },
@@ -18,16 +18,16 @@ const steps: TourStep[] = [
     id: 'ask-ai',
     selector: (ctx) =>
       ctx.isMobile
-        ? 'nav[aria-label="Main navigation"] button[aria-label="Ask AI"]'
+        ? 'nav[aria-label="Hauptnavigation"] button[aria-label="KI fragen"]'
         : '[data-tour="ask-ai-button"]',
     placement: 'bottom',
-    title: (ctx) => (ctx.aiEnabled ? 'Ask AI anything' : `Find your ${ctx.terminology.bins}`),
+    title: (ctx) => (ctx.aiEnabled ? 'Frag die KI alles' : `Finde deine ${ctx.terminology.bins}`),
     body: (ctx) => {
       if (!ctx.aiEnabled) {
-        return `Use the search bar to find ${ctx.terminology.bins} by name, tag, or contents.`;
+        return `Nutze die Suchleiste, um ${ctx.terminology.bins} nach Name, Tag oder Inhalt zu finden.`;
       }
       const [shortcut] = formatKeys('mod+j');
-      return `Ask where something is, or tell it what to do — AI can create, edit, and find ${ctx.terminology.bins}. Try ${shortcut}.`;
+      return `Frag, wo etwas ist, oder sag, was zu tun ist – die KI kann ${ctx.terminology.bins} erstellen, bearbeiten und finden. Probier ${shortcut}.`;
     },
     route: '/',
     condition: (ctx) => ctx.aiEnabled,
@@ -37,9 +37,9 @@ const steps: TourStep[] = [
     id: 'scan-qr',
     selector: scanButtonSelector,
     placement: 'bottom',
-    title: 'Scan or search',
+    title: 'Scannen oder suchen',
     body: (ctx) =>
-      `Point your camera at a label to jump straight to that ${ctx.terminology.bin}, or type its 6-character code.`,
+      `Richte deine Kamera auf ein Etikett, um direkt zu dieser ${ctx.terminology.bin} zu springen, oder tippe den 6-stelligen Code ein.`,
     route: '/',
     mobilePlacement: 'bottom',
   },
@@ -47,11 +47,11 @@ const steps: TourStep[] = [
     id: 'nav-sidebar',
     selector: '[data-tour="nav-sidebar"]',
     placement: 'right',
-    title: 'Cross-bin views',
+    title: (ctx) => `Ansichten über ${ctx.terminology.bins} hinweg`,
     body: (ctx) =>
-      `Open Items, Tags, or ${ctx.terminology.Areas} for cross-${ctx.terminology.bin} views and bulk edits — plus the trash and activity log.`,
+      `Öffne Gegenstände, Tags oder ${ctx.terminology.Areas} für Ansichten über ${ctx.terminology.bins} hinweg und Massenbearbeitung – plus Papierkorb und Aktivitätsprotokoll.`,
     route: '/',
-    mobileSelector: 'nav[aria-label="Main navigation"]',
+    mobileSelector: 'nav[aria-label="Hauptnavigation"]',
     mobilePlacement: 'top',
   },
   {
@@ -62,22 +62,22 @@ const steps: TourStep[] = [
       return '[data-shortcut-search]';
     },
     placement: 'bottom',
-    title: 'That was the highlights',
+    title: 'Das waren die Highlights',
     body: (ctx) => {
       if (ctx.canWrite && ctx.aiEnabled) {
-        return `Try "create a ${ctx.terminology.bin} for kitchen utensils" to get started. More tours are available from the "?" button on each page, or from Settings.`;
+        return `Probier „Erstelle eine ${ctx.terminology.bin} für Küchenutensilien“, um loszulegen. Weitere Touren findest du über die „?“-Schaltfläche auf jeder Seite oder in den Einstellungen.`;
       }
       if (ctx.canWrite) {
-        return `Create your next ${ctx.terminology.bin} to get going. More tours are available from the "?" button on each page, or from Settings.`;
+        return `Erstelle deine nächste ${ctx.terminology.bin}, um loszulegen. Weitere Touren findest du über die „?“-Schaltfläche auf jeder Seite oder in den Einstellungen.`;
       }
-      return `More tours are available from the "?" button on each page, or from Settings.`;
+      return `Weitere Touren findest du über die „?“-Schaltfläche auf jeder Seite oder in den Einstellungen.`;
     },
     route: '/',
     mobilePlacement: 'bottom',
     buttonLabel: (ctx) => {
-      if (ctx.canWrite && ctx.aiEnabled) return 'Try it';
-      if (ctx.canWrite) return `New ${ctx.terminology.bin}`;
-      return 'Got it';
+      if (ctx.canWrite && ctx.aiEnabled) return 'Ausprobieren';
+      if (ctx.canWrite) return `${ctx.terminology.bin} erstellen`;
+      return 'Verstanden';
     },
   },
 ];
@@ -85,7 +85,7 @@ const steps: TourStep[] = [
 export const highlights: TourDefinition = {
   id: 'highlights',
   title: 'Highlights',
-  summary: 'Dashboard, Ask AI, scan, and cross-bin views',
+  summary: 'Übersicht, KI fragen, Scannen und Ansichten über Kisten hinweg',
   icon: Sparkles,
   steps,
   autoFire: true,

@@ -14,9 +14,9 @@ export const PLAN_OPTIONS: Array<{ key: PlanKey; label: string }> = [
 ];
 
 export const SUB_STATUS_OPTIONS: Array<{ key: SubStatusKey; label: string }> = [
-  { key: 'inactive', label: 'Inactive' },
-  { key: 'trial', label: 'Trial' },
-  { key: 'active', label: 'Active' },
+  { key: 'inactive', label: 'Inaktiv' },
+  { key: 'trial', label: 'Testphase' },
+  { key: 'active', label: 'Aktiv' },
 ];
 
 export type NumericOverrideKey =
@@ -28,12 +28,12 @@ export type NumericOverrideKey =
   | 'activityRetentionDays';
 
 export const OVERRIDE_FIELDS: Array<{ key: NumericOverrideKey; label: string; htmlId: string }> = [
-  { key: 'maxBins', label: 'Max Bins', htmlId: 'ov-bins' },
-  { key: 'maxLocations', label: 'Max Locations', htmlId: 'ov-locs' },
-  { key: 'maxPhotoStorageMb', label: 'Photo Storage (MB)', htmlId: 'ov-storage' },
-  { key: 'maxMembersPerLocation', label: 'Members/Location', htmlId: 'ov-members' },
-  { key: 'aiCreditsPerMonth', label: 'AI Credits/Month', htmlId: 'ov-ai' },
-  { key: 'activityRetentionDays', label: 'Retention (days)', htmlId: 'ov-retention' },
+  { key: 'maxBins', label: 'Max. Kisten', htmlId: 'ov-bins' },
+  { key: 'maxLocations', label: 'Max. Standorte', htmlId: 'ov-locs' },
+  { key: 'maxPhotoStorageMb', label: 'Foto-Speicher (MB)', htmlId: 'ov-storage' },
+  { key: 'maxMembersPerLocation', label: 'Mitglieder/Standort', htmlId: 'ov-members' },
+  { key: 'aiCreditsPerMonth', label: 'KI-Credits/Monat', htmlId: 'ov-ai' },
+  { key: 'activityRetentionDays', label: 'Aufbewahrung (Tage)', htmlId: 'ov-retention' },
 ];
 
 export function isPendingDeletion(detail: Pick<AdminUserDetail, 'deletionScheduledAt'>): boolean {

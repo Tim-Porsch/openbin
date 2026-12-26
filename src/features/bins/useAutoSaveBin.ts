@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
+import { useTerminology } from '@/lib/terminology';
 import type { Bin, BinVisibility } from '@/types';
 import { updateBin } from './useBins';
 
 type FieldName = 'name' | 'notes' | 'tags' | 'areaId' | 'icon' | 'color' | 'cardStyle' | 'visibility' | 'customFields';
 
+
 export function useAutoSaveBin(bin: Bin | null) {
   const { showToast } = useToast();
+  const t = useTerminology();
+  const fieldLabels: Record<FieldName, string> = {
+    name: 'Name', notes: 'Notizen', tags: 'Tags', areaId: t.Area, icon: 'Symbol',
+    color: 'Farbe', cardStyle: 'Stil', visibility: 'Sichtbarkeit', customFields: 'Benutzerdefinierte Felder',
+  };
   const [savedFields, setSavedFields] = useState<Set<FieldName>>(new Set());
   const [savingFields, setSavingFields] = useState<Set<FieldName>>(new Set());
 
@@ -52,7 +59,7 @@ export function useAutoSaveBin(bin: Bin | null) {
       await updateBin(binRef.current.id, changes);
       markSaved(field);
     } catch {
-      showToast({ message: `Failed to save ${field === 'areaId' ? 'area' : field === 'cardStyle' ? 'style' : field}` });
+      showToast({ message: `Speichern fehlgeschlagen (${fieldLabels[field]})` });
     } finally {
       setSavingFields((prev) => { const next = new Set(prev); next.delete(field); return next; });
     }

@@ -5,7 +5,7 @@ import type { SourceCard } from '../deriveMoveList';
 import { MoveListSheet } from '../MoveListSheet';
 
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins' }),
+  useTerminology: () => ({ bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten' }),
 }));
 
 function makeBin(overrides: Partial<Bin> = {}): Bin {
@@ -63,9 +63,9 @@ const baseProps = {
 describe('MoveListSheet', () => {
   it('renders header with title, date, and counts', async () => {
     render(<MoveListSheet {...baseProps} />);
-    await waitFor(() => expect(screen.getByText('Move List')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Umzugsliste')).toBeTruthy());
     expect(screen.getByText('Group by type')).toBeTruthy();
-    expect(screen.getByText(/1 → 1 bin · 2 items · 1 move/)).toBeTruthy();
+    expect(screen.getByText(/1 → 1 Kiste · 2 Gegenstände · 1 Umzug/)).toBeTruthy();
   });
 
   it('renders a section per source bin with short code (no QR)', async () => {
@@ -90,10 +90,10 @@ describe('MoveListSheet', () => {
     expect(screen.getByText(/5× Screw/)).toBeTruthy();
   });
 
-  it('renders `(new)` tag next to destination names', async () => {
+  it('renders `(neu)` tag next to destination names', async () => {
     render(<MoveListSheet {...baseProps} />);
     await waitFor(() => expect(screen.getByText('Hand Tools')).toBeTruthy());
-    expect(screen.getByText('new')).toBeTruthy();
+    expect(screen.getByText('neu')).toBeTruthy();
   });
 
   it('renders two sections when given two source cards', async () => {
@@ -115,7 +115,7 @@ describe('MoveListSheet', () => {
 
   it('renders "No source bins selected" when list is empty', () => {
     render(<MoveListSheet {...baseProps} sourceCards={[]} totalItems={0} totalMoves={0} totalDestinationBins={0} />);
-    expect(screen.getByText(/No source bins/i)).toBeTruthy();
+    expect(screen.getByText(/Keine Quell-Kisten/i)).toBeTruthy();
   });
 
   it('renders `will be kept` header when source is preserved', async () => {
@@ -132,14 +132,14 @@ describe('MoveListSheet', () => {
     });
     render(<MoveListSheet {...baseProps} sourceCards={[preservedCard]} />);
     await waitFor(() => expect(screen.getAllByText('Garage Bench').length).toBeGreaterThan(0));
-    expect(screen.getByText('will be kept')).toBeTruthy();
-    expect(screen.getByText('kept')).toBeTruthy();
+    expect(screen.getByText('wird beibehalten')).toBeTruthy();
+    expect(screen.getByText('behalten')).toBeTruthy();
   });
 
   it('renders `will be emptied` header and `new` tag by default', async () => {
     render(<MoveListSheet {...baseProps} />);
     await waitFor(() => expect(screen.getByText('Garage Bench')).toBeTruthy());
-    expect(screen.getByText('will be emptied')).toBeTruthy();
-    expect(screen.getByText('new')).toBeTruthy();
+    expect(screen.getByText('wird geleert')).toBeTruthy();
+    expect(screen.getByText('neu')).toBeTruthy();
   });
 });

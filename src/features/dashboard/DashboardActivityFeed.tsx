@@ -24,15 +24,15 @@ export function DashboardActivityFeed({ showTimestamps = true }: DashboardActivi
       <SectionHeader
         id="dash-recent-activity"
         icon={Activity}
-        title="Recent activity"
-        action={{ label: 'View all', onClick: () => navigate('/activity') }}
+        title="Letzte Aktivität"
+        action={{ label: 'Alle anzeigen', onClick: () => navigate('/activity') }}
       />
       <div className={cn(flatCard, 'p-2')}>
         {isLoading && entries.length === 0 ? (
           <ActivityFeedSkeleton />
         ) : entries.length === 0 ? (
           <p className="px-3 py-6 text-[13px] text-[var(--text-tertiary)] text-center">
-            No activity yet
+            Noch keine Aktivität
           </p>
         ) : (
           <ul className="flex flex-col">
@@ -61,7 +61,7 @@ export function DashboardActivityFeed({ showTimestamps = true }: DashboardActivi
                     >
                       {getActionIcon(entry)}
                     </div>
-                    <p className="flex-1 min-w-0 text-[13px] text-[var(--text-primary)] truncate leading-snug">
+                    <p className="flex-1 min-w-0 text-[13px] text-[var(--text-primary)] line-clamp-2 [overflow-wrap:anywhere] leading-snug">
                       <span className="font-medium">{firstName(entry.display_name)}</span>{' '}
                       <span className="text-[var(--text-secondary)]">{getActionLabel(entry, t)}</span>
                     </p>

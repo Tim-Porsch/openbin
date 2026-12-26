@@ -79,9 +79,9 @@ export function BinAiFillSection({
       <div className="flex flex-col gap-2 w-full">
         <output className="rounded-[var(--radius-md)] bg-emerald-500/8 border border-emerald-500/20 px-3.5 py-2.5 text-[13px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
           <Check className="h-3.5 w-3.5 shrink-0" />
-          <span className="flex-1 min-w-0">AI filled {filledCount} {plural(filledCount, 'field')}</span>
+          <span className="flex-1 min-w-0">KI hat {filledCount} {plural(filledCount, 'Feld', 'Felder')} ausgefüllt</span>
           {photos.length > 0 && (
-            <Tooltip content="Re-run AI analysis on your photos and text with current field values as context">
+            <Tooltip content="KI-Analyse deiner Fotos und deines Textes mit den aktuellen Feldern als Kontext erneut ausführen">
               <button
                 type="button"
                 onClick={() => onReanalyze({
@@ -89,7 +89,7 @@ export function BinAiFillSection({
                   items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
                 })}
                 className={cn('shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-[var(--ai-accent)]/10 text-[var(--ai-accent)] hover:bg-[var(--ai-accent)]/20 transition-colors', focusRing)}
-                aria-label="Reanalyze photos and text with AI"
+                aria-label="Fotos und Text mit KI neu analysieren"
               >
                 <RefreshCw className="h-3 w-3" />
               </button>
@@ -105,7 +105,7 @@ export function BinAiFillSection({
             className="w-full gap-1.5 min-h-[44px]"
           >
             <Sparkles className="h-4 w-4" />
-            Populate using AI
+            Mit KI ausfüllen
           </Button>
         )}
       </div>
@@ -132,7 +132,7 @@ export function BinAiFillSection({
         {onBackground && (
           <Button type="button" onClick={(e) => { if (e.currentTarget.form?.reportValidity()) onBackground(); }}
             variant="ai" className="w-full gap-1.5 min-h-11 whitespace-normal">
-            <Sparkles className="size-4 shrink-0" /> Save &amp; analyze in background
+            <Sparkles className="size-4 shrink-0" /> Speichern &amp; im Hintergrund analysieren
           </Button>
         )}
         <Button
@@ -143,16 +143,12 @@ export function BinAiFillSection({
           className="w-full gap-1.5 min-h-[44px]"
         >
           <Sparkles className="h-4 w-4" />
-          Populate using AI
+          Mit KI ausfüllen
         </Button>
-        {photos.length > 0 && (
-          __EE__ ? (
-            <Suspense fallback={<CreditCost cost={aiFillCost} />}>
-              <AiCreditEstimate cost={aiFillCost} />
-            </Suspense>
-          ) : (
-            <CreditCost cost={aiFillCost} />
-          )
+        {photos.length > 0 && __EE__ && (
+          <Suspense fallback={<CreditCost cost={aiFillCost} />}>
+            <AiCreditEstimate cost={aiFillCost} />
+          </Suspense>
         )}
       </div>
     );
@@ -166,7 +162,7 @@ export function BinAiFillSection({
         className="w-full min-h-[44px] rounded-[var(--radius-md)] bg-[var(--ai-accent)]/6 border border-[var(--ai-accent)]/15 text-[var(--ai-accent)] text-[14px] font-medium flex items-center justify-center gap-1.5 hover:bg-[var(--ai-accent)]/10 transition-colors"
       >
         <Sparkles className="h-4 w-4" />
-        Set up AI to auto-fill details
+        KI einrichten, um Details automatisch auszufüllen
       </button>
     );
   }

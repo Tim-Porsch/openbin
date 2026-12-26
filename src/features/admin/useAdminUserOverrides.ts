@@ -26,7 +26,7 @@ export function useAdminUserOverrides({ detail, selfHosted, refresh }: UseAdminU
       })
       .catch((err) => {
         if (!ignore) {
-          showToast({ message: getErrorMessage(err, 'Failed to load user overrides'), variant: 'error' });
+          showToast({ message: getErrorMessage(err, 'Benutzer-Limit-Anpassungen konnten nicht geladen werden'), variant: 'error' });
         }
       });
     return () => {
@@ -39,10 +39,10 @@ export function useAdminUserOverrides({ detail, selfHosted, refresh }: UseAdminU
     setSavingOverrides(true);
     try {
       await updateOverrides(detail.id, overrides);
-      showToast({ message: 'Overrides saved', variant: 'success' });
+      showToast({ message: 'Anpassungen gespeichert', variant: 'success' });
       refresh();
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to save overrides'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Anpassungen konnten nicht gespeichert werden'), variant: 'error' });
     } finally {
       setSavingOverrides(false);
     }
@@ -53,10 +53,10 @@ export function useAdminUserOverrides({ detail, selfHosted, refresh }: UseAdminU
     try {
       await clearOverrides(detail.id);
       setOverrides({});
-      showToast({ message: 'Overrides cleared', variant: 'success' });
+      showToast({ message: 'Anpassungen zurückgesetzt', variant: 'success' });
       refresh();
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to clear overrides'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Anpassungen konnten nicht zurückgesetzt werden'), variant: 'error' });
     }
   }, [detail, showToast, refresh]);
 
@@ -64,11 +64,11 @@ export function useAdminUserOverrides({ detail, selfHosted, refresh }: UseAdminU
     if (!detail || !grantAmount) return;
     try {
       await grantAiCredits(detail.id, Number(grantAmount));
-      showToast({ message: `${grantAmount} AI credits granted`, variant: 'success' });
+      showToast({ message: `${grantAmount} KI-Credits gewährt`, variant: 'success' });
       setGrantAmount('');
       refresh();
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to grant credits'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Credits konnten nicht gewährt werden'), variant: 'error' });
     }
   }, [detail, grantAmount, showToast, refresh]);
 
@@ -76,10 +76,10 @@ export function useAdminUserOverrides({ detail, selfHosted, refresh }: UseAdminU
     if (!detail) return;
     try {
       await resetAiCredits(detail.id);
-      showToast({ message: 'AI credits reset', variant: 'success' });
+      showToast({ message: 'KI-Credits zurückgesetzt', variant: 'success' });
       refresh();
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to reset credits'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Credits konnten nicht zurückgesetzt werden'), variant: 'error' });
     }
   }, [detail, showToast, refresh]);
 

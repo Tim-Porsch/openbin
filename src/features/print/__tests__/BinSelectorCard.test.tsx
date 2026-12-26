@@ -4,7 +4,7 @@ import type { Area, Bin } from '@/types';
 import { BinSelectorCard } from '../BinSelectorCard';
 
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bins: 'bins', bin: 'bin', Bin: 'Bin', Bins: 'Bins', location: 'location', area: 'area' }),
+  useTerminology: () => ({ bins: 'Kisten', bin: 'Kiste', Bin: 'Kiste', Bins: 'Kisten', location: 'Standort', area: 'Bereich' }),
 }));
 
 function makeBin(overrides: Partial<Bin> = {}): Bin {

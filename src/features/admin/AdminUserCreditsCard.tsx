@@ -10,27 +10,27 @@ interface AdminUserCreditsCardProps {
 export function AdminUserCreditsCard({ overrides }: AdminUserCreditsCardProps) {
   return (
     <Card>
-      <CardHeader><CardTitle>AI Credits</CardTitle></CardHeader>
+      <CardHeader><CardTitle>KI-Credits</CardTitle></CardHeader>
       <CardContent>
         <div className="flex flex-col divide-y divide-[var(--border-subtle)]">
           <div className="row-spread py-3 first:pt-0">
-            <span className="text-[14px] text-[var(--text-secondary)]">Grant credits</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">Credits gewähren</span>
             <div className="flex items-center gap-2">
               <Input
                 type="number"
                 min={1}
                 max={10000}
-                placeholder="Amount"
+                placeholder="Betrag"
                 value={overrides.grantAmount}
                 onChange={(e) => overrides.setGrantAmount(e.target.value)}
                 className="w-24 h-8 text-[14px]"
               />
-              <Button size="sm" onClick={overrides.handleGrantCredits} disabled={!overrides.grantAmount}>Grant</Button>
+              <Button size="sm" onClick={overrides.handleGrantCredits} disabled={!overrides.grantAmount}>Gewähren</Button>
             </div>
           </div>
           <div className="row-spread py-3 last:pb-0">
-            <span className="text-[14px] text-[var(--text-secondary)]">Reset credits to 0</span>
-            <Button variant="outline" size="sm" onClick={overrides.handleResetCredits}>Reset</Button>
+            <span className="text-[14px] text-[var(--text-secondary)]">Credits auf 0 zurücksetzen</span>
+            <Button variant="outline" size="sm" onClick={overrides.handleResetCredits}>Zurücksetzen</Button>
           </div>
         </div>
       </CardContent>

@@ -62,7 +62,7 @@ export function useCapture(binId?: string) {
               ? {
                   ...p,
                   status: 'failed' as const,
-                  error: getErrorMessage(err, 'Upload failed'),
+                  error: getErrorMessage(err, 'Hochladen fehlgeschlagen'),
                 }
               : p,
           ),
@@ -119,15 +119,15 @@ export function useCapture(binId?: string) {
         if (err instanceof DOMException) {
           if (err.name === 'NotAllowedError') {
             setError(
-              'Camera access denied. Please allow camera access in your browser settings and try again.',
+              'Kamerazugriff verweigert. Erlaube den Kamerazugriff in deinen Browsereinstellungen und versuche es erneut.',
             );
           } else if (err.name === 'NotFoundError') {
-            setError('No camera found on this device.');
+            setError('Keine Kamera auf diesem Gerät gefunden.');
           } else {
-            setError(`Camera error: ${err.message}`);
+            setError(`Kamerafehler: ${err.message}`);
           }
         } else {
-          setError('Failed to access camera.');
+          setError('Zugriff auf die Kamera fehlgeschlagen.');
         }
       }
     },

@@ -33,18 +33,18 @@ export function ConsentCheckboxes({
           id={tosId}
           checked={tosAccepted}
           onCheckedChange={(v) => onTosChange(Boolean(v))}
-          aria-label="Accept Terms of Service and Privacy Policy"
+          aria-label="Nutzungsbedingungen und Datenschutzerklärung akzeptieren"
         />
         <span>
-          I agree to the{' '}
+          Ich stimme den{' '}
           <Link to="/terms" target="_blank" rel="noopener noreferrer" className={linkClass}>
-            Terms of Service
+            Nutzungsbedingungen
           </Link>
-          {' '}and{' '}
+          {' '}und der{' '}
           <Link to="/privacy" target="_blank" rel="noopener noreferrer" className={linkClass}>
-            Privacy Policy
+            Datenschutzerklärung
           </Link>
-          .
+          {' '}zu.
         </span>
       </label>
 
@@ -54,9 +54,9 @@ export function ConsentCheckboxes({
             id={marketingId}
             checked={marketingOptIn}
             onCheckedChange={(v) => onMarketingChange(Boolean(v))}
-            aria-label="Send me product updates"
+            aria-label="Produkt-Updates senden"
           />
-          <span>Send me occasional product updates. (Optional)</span>
+          <span>Schick mir gelegentlich Produkt-Updates. (Optional)</span>
         </label>
       )}
     </>

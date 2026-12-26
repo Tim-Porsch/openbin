@@ -34,7 +34,7 @@ export function CommandActionList({
 
       {actions.length === 0 ? (
         <p className="text-[14px] text-[var(--text-tertiary)] py-4 text-center">
-          No matching {t.bins} found, or the command was ambiguous. Try using exact {t.bin} names.
+          Keine passenden {t.bins} gefunden oder der Befehl war mehrdeutig. Versuch es mit exakten {t.bin}-Namen.
         </p>
       ) : (
         <ul className="space-y-1.5">
@@ -86,7 +86,7 @@ export function CommandActionList({
         <div className="flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--destructive)]/10 px-3 py-2">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[var(--destructive)]" />
           <p className="text-[13px] text-[var(--destructive)]">
-            {destructiveCount} destructive {plural(destructiveCount, 'action')} selected. Click apply again to confirm.
+            {destructiveCount} destruktive {plural(destructiveCount, 'Aktion', 'Aktionen')} ausgewählt. Klick erneut auf „Anwenden“, um zu bestätigen.
           </p>
         </div>
       )}

@@ -99,9 +99,9 @@ vi.mock('@/lib/auth', () => ({
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
-    area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas',
-    location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
   }),
 }));
 
@@ -158,8 +158,8 @@ describe('GroupReviewStep skeleton', () => {
 
   it('renders Back and Next buttons', () => {
     renderStep(makeState());
-    expect(screen.getByRole('button', { name: /back/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /next|review all|create bin/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /zurück/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /^(Weiter|Alle prüfen|Kiste erstellen)$/ })).toBeDefined();
   });
 });
 
@@ -180,7 +180,7 @@ describe('GroupReviewStep AI flow', () => {
     const aiSettings = { id: 's1', provider: 'openai', apiKey: 'k', model: 'gpt-4o', endpointUrl: null } as any;
     renderStep(makeState({ status: 'pending' }), { aiSettings });
     // Wait for the auto-analyze useEffect to fire
-    await screen.findByRole('button', { name: /back/i });
+    await screen.findByRole('button', { name: /zurück/i });
     expect(mockStream).toHaveBeenCalled();
   });
 
@@ -200,7 +200,7 @@ describe('GroupReviewStep AI flow', () => {
     const grp = createGroupFromPhoto(p1, null);
     state = { ...state, step: 'review', groups: [{ ...grp, photos: [p1, p2], description: 'Unter den Kabeln ist ein Router.' }], currentIndex: 0 };
     renderStep(state, { aiSettings });
-    await screen.findByRole('button', { name: /back/i });
+    await screen.findByRole('button', { name: /zurück/i });
     // The first call to mockStream should be the analyze call
     const formData = mockStream.mock.calls[0][0] as FormData;
     expect(formData.getAll('photos')).toHaveLength(2);
@@ -211,7 +211,7 @@ describe('GroupReviewStep AI flow', () => {
   it('single-photo group sends `photo` field (singular) in FormData', async () => {
     const aiSettings = { id: 's1', provider: 'openai', apiKey: 'k', model: 'gpt-4o', endpointUrl: null } as any;
     renderStep(makeState({ status: 'pending' }), { aiSettings });
-    await screen.findByRole('button', { name: /back/i });
+    await screen.findByRole('button', { name: /zurück/i });
     const formData = mockStream.mock.calls[0][0] as FormData;
     expect(formData.getAll('photos')).toHaveLength(0);
     expect(formData.has('photo')).toBe(true);
@@ -249,37 +249,37 @@ describe('GroupReviewStep streaming UI', () => {
   it('shows the streaming label "Scanning" while analyzing with no items yet', () => {
     setAnalyzeStreaming();
     renderStep(makeState({ status: 'analyzing' }));
-    expect(screen.getByText(/^Scanning/)).toBeTruthy();
+    expect(screen.getByText(/^Scan läuft/)).toBeTruthy();
   });
 
   it('shows "Found 1 item" once one item has streamed', () => {
     setAnalyzeStreaming('{"name": "Box", "items": ["Hammer"');
     renderStep(makeState({ status: 'analyzing' }));
-    expect(screen.getByText(/Found 1 item$/)).toBeTruthy();
+    expect(screen.getByText(/1 Gegenstand gefunden$/)).toBeTruthy();
   });
 
   it('shows "Found 4 items" once four items have streamed', () => {
     setAnalyzeStreaming('{"name": "Box", "items": ["A", "B", "C", "D"');
     renderStep(makeState({ status: 'analyzing' }));
-    expect(screen.getByText(/Found 4 items$/)).toBeTruthy();
+    expect(screen.getByText(/4 Gegenstände gefunden$/)).toBeTruthy();
   });
 
   it('shows the Cancel button while streaming', () => {
     setAnalyzeStreaming();
     renderStep(makeState({ status: 'analyzing' }));
-    expect(screen.getByRole('button', { name: /cancel scan/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Scan abbrechen/i })).toBeTruthy();
   });
 
   it('hides the Cancel button when not streaming', () => {
     renderStep(makeState({ status: 'reviewed', name: 'Box' }));
-    expect(screen.queryByRole('button', { name: /cancel scan/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Scan abbrechen/i })).toBeNull();
   });
 
   it('clicking Cancel reverts group status to pending', () => {
     setAnalyzeStreaming();
     const dispatch = vi.fn();
     renderStep(makeState({ status: 'analyzing' }), { dispatch });
-    fireEvent.click(screen.getByRole('button', { name: /cancel scan/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Scan abbrechen/i }));
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'UPDATE_GROUP',
@@ -291,7 +291,7 @@ describe('GroupReviewStep streaming UI', () => {
   it('clicking Cancel calls the stream cancel hook', () => {
     setAnalyzeStreaming();
     renderStep(makeState({ status: 'analyzing' }));
-    fireEvent.click(screen.getByRole('button', { name: /cancel scan/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Scan abbrechen/i }));
     expect(mockCancel).toHaveBeenCalled();
   });
 
@@ -325,17 +325,17 @@ describe('GroupReviewStep retry band (post-cancel)', () => {
 
   it('renders a primary "Scan with AI" button when status is pending and AI is configured', () => {
     renderStep(makeState({ status: 'pending' }), { aiSettings });
-    expect(screen.getByRole('button', { name: /scan with ai/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Mit KI analysieren/i })).toBeTruthy();
   });
 
   it('renders a secondary "Continue manually" button alongside Scan with AI', () => {
     renderStep(makeState({ status: 'pending' }), { aiSettings });
-    expect(screen.getByRole('button', { name: /continue manually/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Manuell weitermachen/i })).toBeTruthy();
   });
 
   it('positions the retry band before the Name field in DOM order', () => {
     renderStep(makeState({ status: 'pending' }), { aiSettings });
-    const scanBtn = screen.getByRole('button', { name: /scan with ai/i });
+    const scanBtn = screen.getByRole('button', { name: /Mit KI analysieren/i });
     const nameLabel = screen.getByText('Name');
     // DOCUMENT_POSITION_FOLLOWING (4) means scanBtn is BEFORE nameLabel.
     // eslint-disable-next-line no-bitwise
@@ -347,34 +347,34 @@ describe('GroupReviewStep retry band (post-cancel)', () => {
     // Reset to ignore the auto-analyze call that fires on mount.
     mockStream.mockClear();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /scan with ai/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Mit KI analysieren/i }));
     });
     expect(mockStream).toHaveBeenCalled();
   });
 
   it('clicking "Continue manually" hides both retry-band buttons', () => {
     renderStep(makeState({ status: 'pending' }), { aiSettings });
-    fireEvent.click(screen.getByRole('button', { name: /continue manually/i }));
-    expect(screen.queryByRole('button', { name: /scan with ai/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /continue manually/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Manuell weitermachen/i }));
+    expect(screen.queryByRole('button', { name: /Mit KI analysieren/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Manuell weitermachen/i })).toBeNull();
   });
 
   it('hides the retry band while streaming', () => {
     setAnalyzeStreaming();
     renderStep(makeState({ status: 'analyzing' }), { aiSettings });
-    expect(screen.queryByRole('button', { name: /scan with ai/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /continue manually/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mit KI analysieren/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Manuell weitermachen/i })).toBeNull();
   });
 
   it('hides the retry band when AI settings are missing', () => {
     renderStep(makeState({ status: 'pending' }), { aiSettings: null });
-    expect(screen.queryByRole('button', { name: /scan with ai/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /continue manually/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mit KI analysieren/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Manuell weitermachen/i })).toBeNull();
   });
 
   it('does not render the legacy "Try AI again" ghost button', () => {
     renderStep(makeState({ status: 'pending' }), { aiSettings });
-    expect(screen.queryByRole('button', { name: /try ai again/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /KI erneut versuchen/i })).toBeNull();
   });
 
   it('reshows the retry band after dismiss when navigating to a new group', () => {
@@ -397,8 +397,8 @@ describe('GroupReviewStep retry band (post-cancel)', () => {
       </ToastProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /continue manually/i }));
-    expect(screen.queryByRole('button', { name: /scan with ai/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Manuell weitermachen/i }));
+    expect(screen.queryByRole('button', { name: /Mit KI analysieren/i })).toBeNull();
 
     rerender(
       <ToastProvider>
@@ -412,7 +412,7 @@ describe('GroupReviewStep retry band (post-cancel)', () => {
       </ToastProvider>,
     );
 
-    expect(screen.getByRole('button', { name: /scan with ai/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Mit KI analysieren/i })).toBeTruthy();
   });
 });
 
@@ -518,7 +518,7 @@ describe('GroupReviewStep lock confirmation beat', () => {
       await vi.advanceTimersByTimeAsync(50);
     });
 
-    expect(screen.queryByRole('button', { name: /cancel scan/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Scan abbrechen/i })).toBeNull();
   });
 
   it('shows the final item-count label during the lock beat', async () => {
@@ -535,7 +535,7 @@ describe('GroupReviewStep lock confirmation beat', () => {
       await vi.advanceTimersByTimeAsync(50);
     });
 
-    expect(screen.getByText('1 item found')).toBeTruthy();
+    expect(screen.getByText('1 Gegenstand gefunden')).toBeTruthy();
   });
 
   it('switches AiProgressBar to its complete (green) state during the lock beat', async () => {
@@ -635,7 +635,7 @@ describe('GroupReviewStep lock confirmation beat', () => {
 
     // User clicks Next mid-lock.
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^next/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^Weiter/i }));
     });
 
     // The pending result must have been applied before navigation.
@@ -661,19 +661,19 @@ describe('GroupReviewStep single-bin create flow', () => {
 
   it('shows "Create bin" button (not "Review all") when there is exactly one group', () => {
     renderStep(makeState({ name: 'My bin', status: 'reviewed' }));
-    expect(screen.getByRole('button', { name: /create bin/i })).toBeDefined();
-    expect(screen.queryByRole('button', { name: /review all/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Kiste erstellen/i })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /Alle prüfen/i })).toBeNull();
   });
 
   it('disables the "Create bin" button when the group name is empty', () => {
     renderStep(makeState({ name: '', status: 'reviewed' }));
-    const button = screen.getByRole('button', { name: /create bin/i }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: /Kiste erstellen/i }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
   });
 
   it('enables the "Create bin" button once the group has a non-empty trimmed name', () => {
     renderStep(makeState({ name: '  Box  ', status: 'reviewed' }));
-    const button = screen.getByRole('button', { name: /create bin/i }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: /Kiste erstellen/i }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
   });
 
@@ -681,7 +681,7 @@ describe('GroupReviewStep single-bin create flow', () => {
     const dispatch = vi.fn();
     const onCreateNow = vi.fn();
     renderStep(makeState({ name: 'Box', status: 'reviewed' }), { dispatch, onCreateNow });
-    fireEvent.click(screen.getByRole('button', { name: /create bin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Kiste erstellen/i }));
     expect(onCreateNow).toHaveBeenCalledTimes(1);
     const summaryDispatches = dispatch.mock.calls.filter(
       (call) => call[0]?.type === 'GO_TO_SUMMARY',
@@ -699,24 +699,24 @@ describe('GroupReviewStep single-bin create flow', () => {
     const state: BulkAddState = { ...initialState, step: 'review', groups: [g1, g2], currentIndex: 1 };
     renderStep(state, { dispatch, onCreateNow });
 
-    expect(screen.getByRole('button', { name: /review all/i })).toBeDefined();
-    expect(screen.queryByRole('button', { name: /create bin/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Alle prüfen/i })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /Kiste erstellen/i })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /review all/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Alle prüfen/i }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'GO_TO_SUMMARY' });
     expect(onCreateNow).not.toHaveBeenCalled();
   });
 
   it('places the data-tour="bulk-add-confirm" anchor on the "Create bin" button in single-bin mode', () => {
     renderStep(makeState({ name: 'Box', status: 'reviewed' }));
-    const button = screen.getByRole('button', { name: /create bin/i });
+    const button = screen.getByRole('button', { name: /Kiste erstellen/i });
     expect(button.getAttribute('data-tour')).toBe('bulk-add-confirm');
   });
 
   it('swaps the button label to "Creating..." and disables it while a single-bin create is in flight', () => {
     renderStep(makeState({ name: 'Box', status: 'creating' }), { isCreating: true });
-    const button = screen.getByRole('button', { name: /creating/i }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: /Wird erstellt/i }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: /^create bin$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Kiste erstellen$/i })).toBeNull();
   });
 });

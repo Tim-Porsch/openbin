@@ -47,7 +47,7 @@ describe('getMatchDisplay', () => {
     expect(getMatchDisplay({ ...baseMatch, total_item_count: 12 })).toEqual({
       mode: 'nav-disclosure',
       defaultExpanded: false,
-      countLabel: '12 items',
+      countLabel: '12 Gegenstände',
     });
   });
 
@@ -55,7 +55,7 @@ describe('getMatchDisplay', () => {
     expect(getMatchDisplay({ ...baseMatch, total_item_count: 1 })).toEqual({
       mode: 'nav-disclosure',
       defaultExpanded: false,
-      countLabel: '1 item',
+      countLabel: '1 Gegenstand',
     });
   });
 
@@ -69,7 +69,7 @@ describe('getMatchDisplay', () => {
     expect(getMatchDisplay(match)).toEqual({
       mode: 'inline-disclosure',
       defaultExpanded: false,
-      countLabel: '1 item',
+      countLabel: '1 Gegenstand',
     });
   });
 
@@ -83,7 +83,7 @@ describe('getMatchDisplay', () => {
     expect(getMatchDisplay(match)).toEqual({
       mode: 'inline-disclosure',
       defaultExpanded: true,
-      countLabel: '1 item',
+      countLabel: '1 Gegenstand',
     });
   });
 

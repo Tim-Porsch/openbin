@@ -95,9 +95,9 @@ export function BinDetailPage() {
 
   if (!bin) {
     return (
-      <EmptyState icon={PackageOpen} title={`${t.Bin} not found`} subtitle="It may have been deleted or moved to another location.">
+      <EmptyState icon={PackageOpen} title={`${t.Bin} nicht gefunden`} subtitle={`Vielleicht gelöscht oder an einen anderen ${t.location} verschoben.`}>
         <Button variant="outline" onClick={() => navigate('/bins')}>
-          Back to {t.bins}
+          Zurück zu den {t.bins}
         </Button>
       </EmptyState>
     );
@@ -112,8 +112,8 @@ export function BinDetailPage() {
   }
 
   const detailLabels: LabelThreshold[] = actions.isReanalysis
-    ? [[0, 'Preparing reanalysis...'], [15, 'Comparing changes...'], [45, 'Updating suggestions...'], [75, 'Almost done...']]
-    : [[0, 'Uploading photos...'], [15, 'Identifying items...'], [45, 'Generating details...'], [75, 'Almost done...']];
+    ? [[0, 'Reanalyse wird vorbereitet…'], [15, 'Änderungen werden verglichen…'], [45, 'Vorschläge werden aktualisiert…'], [75, 'Fast fertig…']]
+    : [[0, 'Fotos werden hochgeladen…'], [15, 'Gegenstände werden erkannt…'], [45, 'Details werden erstellt…'], [75, 'Fast fertig…']];
 
   return (
     <div className="page-content max-w-5xl">
@@ -207,8 +207,8 @@ export function BinDetailPage() {
           <UpgradeDialog
             open={upgradeOpen}
             onOpenChange={setUpgradeOpen}
-            feature="AI Features"
-            description="AI-powered analysis and suggestions are available on the Pro plan."
+            feature="KI-Funktionen"
+            description="KI-gestützte Analyse und Vorschläge sind im Pro-Tarif verfügbar."
           />
         </Suspense>
       )}

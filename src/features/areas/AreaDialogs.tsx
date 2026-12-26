@@ -51,7 +51,7 @@ export function CreateAreaDialog({ open, onOpenChange, locationId, areas, defaul
       setParentId(null);
       onOpenChange(false);
     } catch (err) {
-      showToast({ message: err instanceof ApiError && err.status === 409 ? `${t.Area} name already exists` : 'Something went wrong', variant: 'error' });
+      showToast({ message: err instanceof ApiError && err.status === 409 ? `${t.Area}-Name existiert bereits` : 'Etwas ist schiefgelaufen', variant: 'error' });
     } finally {
       setCreatingArea(false);
     }
@@ -61,9 +61,9 @@ export function CreateAreaDialog({ open, onOpenChange, locationId, areas, defaul
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{`Create ${t.Area}`}</DialogTitle>
+          <DialogTitle>{`${t.Area} erstellen`}</DialogTitle>
           <DialogDescription>
-            {`${t.Areas} help organize ${t.bins} by zone (e.g. Garage, Kitchen, Closet).`}
+            {`${t.Areas} helfen dir, ${t.Bins} übersichtlich zu gruppieren (z. B. Garage, Küche, Schrank).`}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleCreateArea} className="space-y-5">
@@ -71,7 +71,7 @@ export function CreateAreaDialog({ open, onOpenChange, locationId, areas, defaul
             <Input
               value={newAreaName}
               onChange={(e) => setNewAreaName(e.target.value)}
-              placeholder={`${t.Area} name...`}
+              placeholder={`${t.Area}-Name…`}
               maxLength={255}
               autoFocus
               required
@@ -79,13 +79,13 @@ export function CreateAreaDialog({ open, onOpenChange, locationId, areas, defaul
           </div>
           {flatAreas.length > 0 && (
             <div className="space-y-2">
-              <Label className="text-[13px]">{`Parent ${t.Area}`}</Label>
+              <Label className="text-[13px]">Übergeordneter {t.Area}</Label>
               <select
                 value={parentId ?? ''}
                 onChange={(e) => setParentId(e.target.value || null)}
                 className={cn(inputBase, 'h-10 focus-visible:ring-2 focus-visible:ring-[var(--accent)]')}
               >
-                <option value="">No parent (root {t.area})</option>
+                <option value="">Kein übergeordneter Eintrag</option>
                 {flatAreas.map((a) => (
                   <option key={a.id} value={a.id}>
                     {'\u00A0\u00A0'.repeat(a.depth)}{a.name}
@@ -96,10 +96,10 @@ export function CreateAreaDialog({ open, onOpenChange, locationId, areas, defaul
           )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button type="submit" disabled={!newAreaName.trim() || creatingArea}>
-              {creatingArea ? 'Creating...' : 'Create'}
+              {creatingArea ? 'Wird erstellt…' : 'Erstellen'}
             </Button>
           </DialogFooter>
         </form>
@@ -138,7 +138,7 @@ export function DeleteAreaDialog({ target, onOpenChange, locationId }: DeleteAre
       await deleteArea(locationId, target.id);
       onOpenChange(false);
     } catch {
-      showToast({ message: 'Something went wrong', variant: 'error' });
+      showToast({ message: 'Etwas ist schiefgelaufen', variant: 'error' });
     } finally {
       setDeletingArea(false);
     }
@@ -151,37 +151,38 @@ export function DeleteAreaDialog({ target, onOpenChange, locationId }: DeleteAre
 
     if (hasDescendantAreas) {
       const parts: string[] = [];
-      parts.push(`${target.descendantAreaCount} sub-${target.descendantAreaCount !== 1 ? t.areas : t.area}`);
+      const n = target.descendantAreaCount ?? 0;
+      parts.push(`${n} ${n === 1 ? `weiterer ${t.Area}` : `weitere ${t.areas}`}`);
       if (totalBins > 0) {
         parts.push(`${totalBins} ${totalBins !== 1 ? t.bins : t.bin}`);
       }
-      return `This will also delete ${parts.join(' and ')}. ${t.Bins} will become unassigned.`;
+      return `Dadurch werden außerdem ${parts.join(' und ')} gelöscht. Die ${t.Bins} werden danach keinem ${t.Area} mehr zugeordnet.`;
     }
 
     if (target.binCount > 0) {
-      return `"${target.name}" has ${target.binCount} ${target.binCount !== 1 ? t.bins : t.bin}. They will become unassigned.`;
+      return `"${target.name}" hat ${target.binCount} ${target.binCount !== 1 ? t.bins : t.bin}. ${target.binCount !== 1 ? 'Sie werden' : 'Sie wird'} danach keinem ${t.Area} mehr zugeordnet.`;
     }
 
-    return `Delete "${target.name}"?`;
+    return `"${target.name}" löschen?`;
   }
 
   return (
     <Dialog open={!!target} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{`Delete ${t.area}?`}</DialogTitle>
+          <DialogTitle>{`${t.Area} löschen?`}</DialogTitle>
           <DialogDescription>{getDescription()}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button
             variant="destructive"
             onClick={handleDeleteArea}
             disabled={deletingArea}
           >
-            {deletingArea ? 'Deleting...' : 'Delete'}
+            {deletingArea ? 'Wird gelöscht…' : 'Löschen'}
           </Button>
         </DialogFooter>
       </DialogContent>

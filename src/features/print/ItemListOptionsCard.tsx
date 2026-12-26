@@ -34,22 +34,22 @@ export function ItemListOptionsCard({ options, onUpdate, expanded, onExpandedCha
   // `as const` narrows each `key` to its literal type so onUpdate's generic K
   // resolves per-row and type inference works without casts.
   const headerRows = [
-    { key: 'showQrCode', label: 'QR code', icon: QrCode },
-    { key: 'showIcon', label: 'Icon & color', icon: Palette },
-    { key: 'showAreaPath', label: 'Area path', icon: MapPin },
-    { key: 'showBinCode', label: `${t.Bin} code`, icon: Hash },
-    { key: 'showItemCount', label: 'Item count', icon: ListOrdered },
+    { key: 'showQrCode', label: 'QR-Code', icon: QrCode },
+    { key: 'showIcon', label: 'Symbol & Farbe', icon: Palette },
+    { key: 'showAreaPath', label: 'Bereichspfad', icon: MapPin },
+    { key: 'showBinCode', label: `${t.Bin}-Code`, icon: Hash },
+    { key: 'showItemCount', label: 'Gegenstandsanzahl', icon: ListOrdered },
   ] as const;
 
   const contentRows = [
-    { key: 'showCheckboxes', label: 'Checkboxes', icon: CheckSquare },
-    { key: 'showQuantity', label: 'Quantity', icon: Hash },
-    { key: 'showNotesColumn', label: 'Write-in notes column', icon: Edit3 },
-    { key: 'showBinNotes', label: `${t.Bin} notes`, icon: StickyNote },
+    { key: 'showCheckboxes', label: 'Checkboxen', icon: CheckSquare },
+    { key: 'showQuantity', label: 'Menge', icon: Hash },
+    { key: 'showNotesColumn', label: 'Notizspalte zum Schreiben', icon: Edit3 },
+    { key: 'showBinNotes', label: `${t.Bin}-Notizen`, icon: StickyNote },
   ] as const;
 
   const layoutRows = [
-    { key: 'zebraStripes', label: 'Alternating row shading', icon: Rows },
+    { key: 'zebraStripes', label: 'Abwechselnde Zeilenfärbung', icon: Rows },
   ] as const;
 
   const renderRow = <K extends 'showQrCode' | 'showIcon' | 'showAreaPath' | 'showBinCode' | 'showItemCount' | 'showCheckboxes' | 'showQuantity' | 'showNotesColumn' | 'showBinNotes' | 'zebraStripes'>({
@@ -83,7 +83,7 @@ export function ItemListOptionsCard({ options, onUpdate, expanded, onExpandedCha
         >
           <div className="row">
             <LayoutList className="h-4 w-4 text-[var(--text-tertiary)]" />
-            <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">List Options</Label>
+            <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">Listenoptionen</Label>
           </div>
           <ChevronDown className={cn(
             'h-5 w-5 text-[var(--text-tertiary)] transition-transform duration-200',
@@ -93,12 +93,12 @@ export function ItemListOptionsCard({ options, onUpdate, expanded, onExpandedCha
 
         {expanded && (
           <div className="mt-3 space-y-4">
-            <Subsection title="Header">{headerRows.map(renderRow)}</Subsection>
-            <Subsection title="Content">{contentRows.map(renderRow)}</Subsection>
+            <Subsection title="Kopfzeile">{headerRows.map(renderRow)}</Subsection>
+            <Subsection title="Inhalt">{contentRows.map(renderRow)}</Subsection>
             <Subsection title="Layout">{layoutRows.map(renderRow)}</Subsection>
 
             <CopiesStepper
-              label="Blank rows at end"
+              label="Leere Zeilen am Ende"
               icon={PlusSquare}
               value={options.blankRowCount}
               onChange={(v) => onUpdate('blankRowCount', Math.max(0, Math.min(20, v)))}

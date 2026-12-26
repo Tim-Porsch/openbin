@@ -53,7 +53,7 @@ describe('useLocationList', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.locations).toEqual(locations);
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/locations');
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/locations', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it('returns empty array when no token', async () => {
@@ -110,7 +110,7 @@ describe('useLocationMembers', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.members).toEqual(members);
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/locations/loc-1/members');
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/locations/loc-1/members', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it('returns empty array when no locationId', async () => {

@@ -22,6 +22,15 @@ async function setup() {
 }
 
 describe('findLiteralMatches — bin name', () => {
+  it('matches uppercase German umlauts in names, tags and items', async () => {
+    const s = await setup();
+    await createTestBin(app, s.token, s.locationId, { name: 'Ölfarben', tags: ['Ärmel'], items: ['Überzug'] });
+    for (const term of ['ölfarben', 'ärmel', 'überzug']) {
+      const hits = await findLiteralMatches(s.locationId, s.userId, [term]);
+      expect(hits.map(bin => bin.name)).toEqual(['Ölfarben']);
+    }
+  });
+
   it('matches bin name substring (literal)', async () => {
     const s = await setup();
     await createTestBin(app, s.token, s.locationId, { name: 'Battery Bin' });

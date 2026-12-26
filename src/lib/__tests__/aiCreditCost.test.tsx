@@ -2,8 +2,10 @@ import { render, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../usePlan', () => ({ usePlan: vi.fn() }));
+vi.mock('../qrConfig', () => ({ isSelfHostedInstance: vi.fn(() => false) }));
 
 import { CreditCost, computeCreditEstimate, formatCreditCompactSuffix, formatCreditSuffix, reorganizeWeight, useCreditCostLabel, visionWeight } from '../aiCreditCost';
+import { isSelfHostedInstance } from '../qrConfig';
 import { usePlan } from '../usePlan';
 
 describe('visionWeight (client mirror)', () => {
@@ -40,14 +42,20 @@ describe('reorganizeWeight (client mirror)', () => {
 });
 
 describe('<CreditCost>', () => {
+  it('does not imply a credit charge for self-hosted users', () => {
+    vi.mocked(isSelfHostedInstance).mockReturnValueOnce(true);
+    const { container } = render(<CreditCost cost={5} />);
+    expect(container.firstChild).toBeNull();
+  });
+
   it('renders the cost as small "Uses X credits" text', () => {
     const { getByText } = render(<CreditCost cost={5} />);
-    expect(getByText(/Uses 5 credits/)).toBeTruthy();
+    expect(getByText(/Verbraucht 5 KI-Credits/)).toBeTruthy();
   });
 
   it('uses the singular form when cost is 1', () => {
     const { getByText } = render(<CreditCost cost={1} />);
-    expect(getByText(/Uses 1 credit\b/)).toBeTruthy();
+    expect(getByText(/Verbraucht 1 KI-Credit\b/)).toBeTruthy();
   });
 
   it('renders nothing when cost is 0', () => {
@@ -133,12 +141,12 @@ describe('formatCreditSuffix', () => {
 
   it('returns "would exceed monthly limit" for over-limit, non-trial', () => {
     const e = computeCreditEstimate(50, { used: 90, limit: 100, resetsAt: '2026-06-01' }, 'active');
-    expect(formatCreditSuffix(e)).toBe(' (would exceed monthly limit)');
+    expect(formatCreditSuffix(e)).toBe(' (würde Monatslimit überschreiten)');
   });
 
   it('returns "would exceed trial credits" for over-limit on trial', () => {
     const e = computeCreditEstimate(20, { used: 70, limit: 75, resetsAt: null }, 'trial');
-    expect(formatCreditSuffix(e)).toBe(' (would exceed trial credits)');
+    expect(formatCreditSuffix(e)).toBe(' (würde Testguthaben überschreiten)');
   });
 });
 
@@ -154,7 +162,7 @@ describe('formatCreditCompactSuffix', () => {
 
   it('returns " · over" for over-limit estimate', () => {
     const e = computeCreditEstimate(50, { used: 90, limit: 100, resetsAt: '2026-06-01' }, 'active');
-    expect(formatCreditCompactSuffix(e)).toBe(' · over');
+    expect(formatCreditCompactSuffix(e)).toBe(' · über Limit');
   });
 });
 
@@ -171,22 +179,22 @@ describe('useCreditCostLabel', () => {
 
   it('composes label and compactSuffix from plan info', () => {
     setupPlan({ used: 10, limit: 100, resetsAt: '2026-06-01' });
-    const { result } = renderHook(() => useCreditCostLabel('Reanalyze with AI', 5));
-    expect(result.current.label).toBe('Reanalyze with AI · 5 credits (5%)');
+    const { result } = renderHook(() => useCreditCostLabel('Mit KI neu analysieren', 5));
+    expect(result.current.label).toBe('Mit KI neu analysieren · 5 KI-Credits (5%)');
     expect(result.current.compactSuffix).toBe(' · 5%');
   });
 
   it('omits the percent when aiCredits is null (self-host)', () => {
     setupPlan(null);
-    const { result } = renderHook(() => useCreditCostLabel('Voice input', 1));
-    expect(result.current.label).toBe('Voice input · 1 credit');
+    const { result } = renderHook(() => useCreditCostLabel('Spracheingabe', 1));
+    expect(result.current.label).toBe('Spracheingabe');
     expect(result.current.compactSuffix).toBe('');
   });
 
   it('renders "would exceed" copy when projected exceeds limit', () => {
     setupPlan({ used: 95, limit: 100, resetsAt: '2026-06-01' });
-    const { result } = renderHook(() => useCreditCostLabel('Reorganize', 20));
-    expect(result.current.label).toBe('Reorganize · 20 credits (would exceed monthly limit)');
-    expect(result.current.compactSuffix).toBe(' · over');
+    const { result } = renderHook(() => useCreditCostLabel('Neu organisieren', 20));
+    expect(result.current.label).toBe('Neu organisieren · 20 KI-Credits (würde Monatslimit überschreiten)');
+    expect(result.current.compactSuffix).toBe(' · über Limit');
   });
 });

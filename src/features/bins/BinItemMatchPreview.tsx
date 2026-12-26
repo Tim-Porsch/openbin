@@ -66,7 +66,7 @@ export function BinItemMatchPreview({
     <span
       id={id}
       role="list"
-      aria-label="Matching items"
+      aria-label="Passende Gegenstände"
       className={cn(
         'flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] leading-snug',
         className,
@@ -95,12 +95,12 @@ export function BinItemMatchPreview({
                 <span aria-hidden="true" className="shrink-0 tabular-nums opacity-75">
                   ×{item.quantity}
                 </span>
-                <span className="sr-only">, quantity {item.quantity}</span>
+                <span className="sr-only">, Menge {item.quantity}</span>
               </>
             )}
             {availability && (
               <span className="shrink-0 rounded bg-[var(--bg-input)] px-1 text-[10px] font-medium leading-tight text-[var(--text-secondary)]">
-                {availability === 'checked_out' ? 'Checked out' : 'Possibly missing'}
+                {availability === 'checked_out' ? 'Ausgeliehen' : 'Möglicherweise fehlend'}
               </span>
             )}
           </span>
@@ -111,7 +111,7 @@ export function BinItemMatchPreview({
         <span role="listitem" className="shrink-0 tabular-nums opacity-75">
           <span aria-hidden="true">+{remaining}</span>
           <span className="sr-only">
-            {remaining} more matching {remaining === 1 ? 'item' : 'items'}
+            {remaining === 1 ? '1 weiterer passender Gegenstand' : `${remaining} weitere passende Gegenstände`}
           </span>
         </span>
       )}

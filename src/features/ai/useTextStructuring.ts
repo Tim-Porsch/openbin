@@ -47,7 +47,7 @@ export function useTextStructuring() {
       setAiSuggestedItems(items);
       return items;
     } catch (err) {
-      setError(mapAiError(err, 'Couldn\'t extract items — try describing them differently'));
+      setError(mapAiError(err, 'Gegenstände konnten nicht extrahiert werden – versuch es mit einer anderen Beschreibung'));
       return null;
     } finally {
       setIsStructuring(false);

@@ -61,8 +61,8 @@ describe('SettingsLayout', () => {
   it('mobile: /settings shows category list', () => {
     setDesktop(false);
     renderSettings('/settings');
-    expect(screen.getByText('Account')).toBeTruthy();
-    expect(screen.getByText('Preferences')).toBeTruthy();
+    expect(screen.getByText('Konto')).toBeTruthy();
+    expect(screen.getByText('Allgemein')).toBeTruthy();
     expect(screen.queryByTestId('account-content')).toBeNull();
   });
 
@@ -75,15 +75,15 @@ describe('SettingsLayout', () => {
   it('desktop: shows sidebar nav with aria-label', () => {
     setDesktop(true);
     renderSettings('/settings/account');
-    expect(screen.getByRole('navigation', { name: 'Settings' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Einstellungen' })).toBeTruthy();
   });
 
   it('desktop: active nav link has aria-current="page"', () => {
     setDesktop(true);
     renderSettings('/settings/account');
-    const activeLink = screen.getByRole('link', { name: /account/i });
+    const activeLink = screen.getByRole('link', { name: /konto/i });
     expect(activeLink.getAttribute('aria-current')).toBe('page');
-    const inactiveLink = screen.getByRole('link', { name: /preferences/i });
+    const inactiveLink = screen.getByRole('link', { name: /allgemein/i });
     expect(inactiveLink.getAttribute('aria-current')).toBeNull();
   });
 });

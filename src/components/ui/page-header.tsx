@@ -17,34 +17,34 @@ export function PageHeader({ title, actions, back, backTo, className }: PageHead
   const navigate = useNavigate();
 
   return (
-    <div className={cn(actions ? 'flex items-center justify-between' : 'flex items-center gap-2', className)}>
-      <div className="flex items-center gap-2">
+    <div className={cn('flex items-center gap-2', actions ? 'justify-between' : '', className)}>
+      <div className="flex items-center gap-2 min-w-0">
         {backTo ? (
-          <Tooltip content="Go back" side="bottom">
+          <Tooltip content="Zurück" side="bottom">
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={() => navigate(backTo)}
               className="shrink-0"
-              aria-label="Go back"
+              aria-label="Zurück"
             >
               <ChevronLeft className="h-5 w-5" />
             </Button>
           </Tooltip>
         ) : back && (
-          <Tooltip content="Go back" side="bottom">
+          <Tooltip content="Zurück" side="bottom">
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={() => navigate(-1)}
               className="hidden lg:inline-flex shrink-0"
-              aria-label="Go back"
+              aria-label="Zurück"
             >
               <ChevronLeft className="h-5 w-5" />
             </Button>
           </Tooltip>
         )}
-        <h1 className="font-heading text-[28px] lg:text-[34px] font-bold text-[var(--text-primary)] tracking-tight leading-none">
+        <h1 className="font-heading text-[28px] lg:text-[34px] font-bold text-[var(--text-primary)] tracking-tight leading-none break-words">
           {title}
         </h1>
       </div>

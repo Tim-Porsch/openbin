@@ -40,13 +40,13 @@ export function RecoverAccountDialog({
       onOpenChange(false);
       await onRecovered();
     } catch (err) {
-      setError(getErrorMessage(err, 'Recovery failed'));
+      setError(getErrorMessage(err, 'Wiederherstellung fehlgeschlagen'));
     } finally {
       setSubmitting(false);
     }
   }
 
-  const scheduledDate = new Date(scheduledAt).toLocaleDateString(undefined, {
+  const scheduledDate = new Date(scheduledAt).toLocaleDateString('de-DE', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -56,9 +56,9 @@ export function RecoverAccountDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Account scheduled for deletion</DialogTitle>
+          <DialogTitle>Konto zur Löschung vorgemerkt</DialogTitle>
           <DialogDescription>
-            This account is scheduled for permanent deletion on {scheduledDate}. Recover it now to continue using your account.
+            Dieses Konto ist zur dauerhaften Löschung am {scheduledDate} vorgemerkt. Stelle es jetzt wieder her, um dein Konto weiter zu nutzen.
           </DialogDescription>
         </DialogHeader>
         {error && (
@@ -68,10 +68,10 @@ export function RecoverAccountDialog({
         )}
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancel
+            Abbrechen
           </Button>
           <Button type="button" onClick={handleRecover} disabled={submitting}>
-            {submitting ? 'Recovering...' : 'Recover account'}
+            {submitting ? 'Wird wiederhergestellt...' : 'Konto wiederherstellen'}
           </Button>
         </DialogFooter>
       </DialogContent>

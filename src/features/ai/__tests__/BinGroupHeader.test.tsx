@@ -23,7 +23,7 @@ describe('BinGroupHeader', () => {
     render(
       <BinGroupHeader name="X" areaName="" icon="" color="#000" isTrashed={false} onOpen={onOpen} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /open/i }));
+    fireEvent.click(screen.getByRole('button', { name: /öffnen/i }));
     expect(onOpen).toHaveBeenCalled();
   });
 
@@ -90,7 +90,7 @@ describe('BinGroupHeader', () => {
     );
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(2);
-    expect(screen.getByRole('button', { name: /open/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /öffnen/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /toggle items/i })).toBeDefined();
   });
 
@@ -113,7 +113,7 @@ describe('BinGroupHeader', () => {
         }
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /open/i }));
+    fireEvent.click(screen.getByRole('button', { name: /öffnen/i }));
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onToggle).not.toHaveBeenCalled();
   });

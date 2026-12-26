@@ -39,7 +39,10 @@ export function haptic(pattern: number | number[] = 10) {
 }
 
 /** Extract a human-readable message from an unknown catch value. */
-export function getErrorMessage(err: unknown, fallback = 'Something went wrong'): string {
+export function getErrorMessage(err: unknown, fallback = 'Etwas ist schiefgelaufen.'): string {
+  if (err instanceof TypeError && /Failed to fetch|Load failed|NetworkError/.test(err.message)) {
+    return 'Keine Verbindung zum Server. Prüfe deine Internetverbindung.';
+  }
   if (err instanceof Error) return err.message;
   if (typeof err === 'string') return err;
   return fallback;
@@ -48,9 +51,9 @@ export function getErrorMessage(err: unknown, fallback = 'Something went wrong')
 /** Format a byte count as B/KB/MB/GB with one-decimal precision. */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1).replace('.', ',')} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1).replace('.', ',')} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2).replace('.', ',')} GB`;
 }
 
 /** Returns true if `url` uses http: or https: protocol (blocks javascript:, data:, etc.). */
@@ -108,24 +111,27 @@ export const stickyDialogFooter =
 export const rowAction =
   'shrink-0 flex items-center justify-center size-11 text-[var(--text-tertiary)] opacity-30 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity';
 
-/** Human-readable relative time string from an ISO timestamp (e.g. "5m ago", "3d ago"). */
+const relative = new Intl.RelativeTimeFormat('de-DE', { style: 'short', numeric: 'auto' });
+
 export function relativeTime(iso: string | null): string {
   if (!iso) return '—';
   const ms = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(ms / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (!Number.isFinite(mins)) return '—';
+  if (mins < 1) return 'gerade eben';
+  if (mins < 60) return relative.format(-mins, 'minute');
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return relative.format(-hours, 'hour');
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
+  if (days < 30) return relative.format(-days, 'day');
   const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo ago`;
-  return `${Math.floor(months / 12)}y ago`;
+  if (months < 12) return relative.format(-months, 'month');
+  return relative.format(-Math.floor(months / 12), 'year');
 }
 
-/** Short numeric date string (M/D/YYYY) from an ISO timestamp. */
+const shortDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
 export function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
-  return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+  return Number.isNaN(date.getTime()) ? '—' : shortDate.format(date);
 }

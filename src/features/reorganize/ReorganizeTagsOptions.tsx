@@ -11,14 +11,13 @@ interface Props {
   form: ReorganizeTagsForm;
 }
 
-const changeLevelHints: Record<string, string> = {
-  additive: "Add or remove tags on bins — don't touch the vocabulary",
-  moderate: 'Also rename and merge duplicates, propose parents',
-  full: 'Aggressive restructuring — merge broadly and trim mis-tags',
-};
-
 export function ReorganizeTagsOptions({ form }: Props) {
   const t = useTerminology();
+  const changeLevelHints: Record<string, string> = {
+    additive: `Tags an ${t.bins} hinzufügen oder entfernen – das Vokabular bleibt unverändert`,
+    moderate: 'Außerdem Tags umbenennen, Duplikate zusammenführen und übergeordnete Tags vorschlagen',
+    full: 'Starke Umstrukturierung – breit zusammenführen und Fehl-Tags entfernen',
+  };
 
   return (
     <Disclosure
@@ -26,7 +25,7 @@ export function ReorganizeTagsOptions({ form }: Props) {
         <span className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-[var(--text-tertiary)]" />
           <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">
-            Options
+            Optionen
           </Label>
         </span>
       }
@@ -34,16 +33,16 @@ export function ReorganizeTagsOptions({ form }: Props) {
       <div className="space-y-5">
         <fieldset className="border-0 m-0 px-0 pt-0 pb-2">
           <legend className="text-[12px] text-[var(--text-secondary)] font-medium block p-0">
-            Change level
+            Änderungsgrad
           </legend>
           <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5 mb-2">
             {changeLevelHints[form.changeLevel]}
           </p>
           <OptionGroup
             options={[
-              { key: 'additive', label: 'Additive' },
-              { key: 'moderate', label: 'Moderate' },
-              { key: 'full', label: 'Full' },
+              { key: 'additive', label: 'Additiv' },
+              { key: 'moderate', label: 'Moderat' },
+              { key: 'full', label: 'Vollständig' },
             ]}
             value={form.changeLevel}
             onChange={(v) => form.setChangeLevel(v as ReorganizeTagsForm['changeLevel'])}
@@ -53,13 +52,13 @@ export function ReorganizeTagsOptions({ form }: Props) {
 
         <fieldset className="border-0 m-0 px-0 pt-0 pb-2">
           <legend className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2 p-0">
-            Tag granularity
+            Tag-Granularität
           </legend>
           <OptionGroup
             options={[
-              { key: 'broad', label: 'Broad' },
-              { key: 'medium', label: 'Medium' },
-              { key: 'specific', label: 'Specific' },
+              { key: 'broad', label: 'Grob' },
+              { key: 'medium', label: 'Mittel' },
+              { key: 'specific', label: 'Fein' },
             ]}
             value={form.granularity}
             onChange={(v) => form.setGranularity(v as ReorganizeTagsForm['granularity'])}
@@ -72,7 +71,7 @@ export function ReorganizeTagsOptions({ form }: Props) {
             htmlFor="tag-max"
             className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2"
           >
-            Max tags per {t.bin}
+            Max. Tags pro {t.bin}
           </Label>
           <Input
             id="tag-max"
@@ -81,7 +80,7 @@ export function ReorganizeTagsOptions({ form }: Props) {
             max={10}
             value={form.maxTagsPerBin}
             onChange={(e) => form.setMaxTagsPerBin(e.target.value)}
-            placeholder="Auto"
+            placeholder="Automatisch"
           />
         </div>
 
@@ -90,13 +89,13 @@ export function ReorganizeTagsOptions({ form }: Props) {
             htmlFor="tag-notes"
             className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2"
           >
-            Additional instructions
+            Zusätzliche Anweisungen
           </Label>
           <Textarea
             id="tag-notes"
             value={form.userNotes}
             onChange={(e) => form.setUserNotes(e.target.value)}
-            placeholder="e.g. emphasize kitchen categories"
+            placeholder="z. B. Küchenkategorien betonen"
             rows={2}
           />
         </div>

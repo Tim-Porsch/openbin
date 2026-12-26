@@ -6,12 +6,12 @@ import { CAMERA_TIPS } from '../tips';
 describe('HelpSheet', () => {
 	it('does not render its content when closed', () => {
 		render(<HelpSheet isOpen={false} onClose={() => {}} />);
-		expect(screen.queryByText(/Photo tips/i)).toBeNull();
+		expect(screen.queryByText(/Fototipps/i)).toBeNull();
 	});
 
 	it('renders the title and every tip headline on a single page when open', () => {
 		render(<HelpSheet isOpen onClose={() => {}} />);
-		expect(screen.getByText('Photo tips')).toBeTruthy();
+		expect(screen.getByText('Fototipps')).toBeTruthy();
 		for (const tip of CAMERA_TIPS) {
 			expect(screen.getByText(tip.headline)).toBeTruthy();
 		}
@@ -20,7 +20,7 @@ describe('HelpSheet', () => {
 	it('calls onClose when the primary button is clicked', () => {
 		const onClose = vi.fn();
 		render(<HelpSheet isOpen onClose={onClose} />);
-		fireEvent.click(screen.getByRole('button', { name: /got it/i }));
+		fireEvent.click(screen.getByRole('button', { name: /Verstanden/i }));
 		expect(onClose).toHaveBeenCalled();
 	});
 

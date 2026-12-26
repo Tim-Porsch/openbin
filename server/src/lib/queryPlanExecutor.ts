@@ -33,10 +33,10 @@ export interface ExecutedPlan {
 }
 
 const METADATA_EMPTY_ANSWER: Record<'pinned' | 'private' | 'checked_out' | 'trashed', string> = {
-  pinned: "You don't have any pinned bins yet.",
-  private: "You don't have any private bins.",
-  checked_out: 'Nothing is currently checked out.',
-  trashed: 'Your trash is empty.',
+  pinned: 'Du hast noch keine Kisten angeheftet.',
+  private: 'Du hast keine privaten Kisten.',
+  checked_out: 'Zurzeit ist nichts ausgeliehen.',
+  trashed: 'Dein Papierkorb ist leer.',
 };
 
 function hydrate(c: CandidateBin, relevance: string): HydratedMatch {
@@ -109,8 +109,8 @@ async function executeContent(
     ? allFuzzy.filter((m) => scopedBinIds.includes(m.bin_id)).slice(0, 3)
     : allFuzzy.slice(0, 3);
   const answer = fuzzy.length > 0
-    ? `I couldn't find any bins matching that. Did you mean ${fuzzy.map((m) => m.name).join(', ')}?`
-    : "I couldn't find any bins matching that.";
+    ? `Keine passende Kiste gefunden. Meinst du ${fuzzy.map((m) => m.name).join(', ')}?`
+    : 'Keine passende Kiste gefunden.';
 
   return { matches: [], near_misses: fuzzy.map(projectNearMiss), answer };
 }

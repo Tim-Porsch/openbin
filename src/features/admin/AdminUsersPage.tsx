@@ -68,19 +68,19 @@ export function AdminUsersPage() {
     if (!deleteTarget) return;
     try {
       await deleteUser(deleteTarget.id);
-      showToast({ message: `User ${deleteTarget.email} deleted`, variant: 'success' });
+      showToast({ message: `Benutzer ${deleteTarget.email} gelöscht`, variant: 'success' });
       setDeleteTarget(null);
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to delete user'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Benutzer konnte nicht gelöscht werden'), variant: 'error' });
     }
   }, [deleteTarget, deleteUser, showToast]);
 
   const handleRegistrationChange = useCallback(async (mode: string) => {
     try {
       await updateRegistrationMode(mode as 'open' | 'invite' | 'closed');
-      showToast({ message: `Registration mode set to ${mode}`, variant: 'success' });
+      showToast({ message: `Registrierungsmodus auf „${{ open: 'Offen', invite: 'Mit Einladung', closed: 'Geschlossen' }[mode] ?? mode}“ gesetzt`, variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to update registration mode'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Registrierungsmodus konnte nicht aktualisiert werden'), variant: 'error' });
     }
   }, [updateRegistrationMode, showToast]);
 
@@ -93,11 +93,11 @@ export function AdminUsersPage() {
         displayName: createForm.displayName || undefined,
         isAdmin: createForm.isAdmin,
       });
-      showToast({ message: `User ${createForm.email} created`, variant: 'success' });
+      showToast({ message: `Benutzer ${createForm.email} erstellt`, variant: 'success' });
       setCreateOpen(false);
       setCreateForm({ email: '', password: '', displayName: '', isAdmin: false });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to create user'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Benutzer konnte nicht erstellt werden'), variant: 'error' });
     } finally {
       setCreateLoading(false);
     }
@@ -113,17 +113,17 @@ export function AdminUsersPage() {
           <div>
             <p className="text-[15px] font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
               {registration.locked ? <Lock className="h-3.5 w-3.5" /> : <Globe className="h-3.5 w-3.5" />}
-              Registration
+              Registrierung
             </p>
             {registration.locked && (
-              <p className="text-[13px] text-[var(--text-tertiary)] mt-0.5">Locked by REGISTRATION_MODE env var</p>
+              <p className="text-[13px] text-[var(--text-tertiary)] mt-0.5">Durch REGISTRATION_MODE-Umgebungsvariable gesperrt</p>
             )}
           </div>
           <OptionGroup
             options={[
-              { key: 'open' as const, label: 'Open', icon: UserPlus, disabled: registration.locked, disabledTitle: 'Locked by env var' },
-              { key: 'invite' as const, label: 'Invite', icon: Mail, disabled: registration.locked, disabledTitle: 'Locked by env var' },
-              { key: 'closed' as const, label: 'Closed', icon: Lock, disabled: registration.locked, disabledTitle: 'Locked by env var' },
+              { key: 'open' as const, label: 'Offen', icon: UserPlus, disabled: registration.locked, disabledTitle: 'Durch Umgebungsvariable gesperrt' },
+              { key: 'invite' as const, label: 'Mit Einladung', icon: Mail, disabled: registration.locked, disabledTitle: 'Durch Umgebungsvariable gesperrt' },
+              { key: 'closed' as const, label: 'Geschlossen', icon: Lock, disabled: registration.locked, disabledTitle: 'Durch Umgebungsvariable gesperrt' },
             ]}
             value={registration.mode}
             onChange={handleRegistrationChange}
@@ -143,8 +143,8 @@ export function AdminUsersPage() {
             {__EE__ && !isSelfHosted && (
               <OptionGroup
                 options={[
-                  { key: 'users' as const, label: 'Users', icon: Users },
-                  { key: 'metrics' as const, label: 'Metrics', icon: BarChart3 },
+                  { key: 'users' as const, label: 'Benutzer', icon: Users },
+                  { key: 'metrics' as const, label: 'Metriken', icon: BarChart3 },
                 ]}
                 value={tab}
                 onChange={setTab}
@@ -156,7 +156,7 @@ export function AdminUsersPage() {
             </Button>
             <Button variant="outline" size="sm" onClick={() => setCreateOpen(true)}>
               <UserPlus className="h-3.5 w-3.5 mr-1.5" />
-              Create User
+              Benutzer erstellen
             </Button>
           </div>
         }
@@ -172,13 +172,13 @@ export function AdminUsersPage() {
           {/* Section label */}
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[var(--text-secondary)]" />
-            <h2 className="text-[17px] font-semibold text-[var(--text-primary)]">Users</h2>
+            <h2 className="text-[17px] font-semibold text-[var(--text-primary)]">Benutzer</h2>
             <Badge variant="secondary" className="text-[11px]">{count}</Badge>
           </div>
 
           <div className="flex items-center gap-2">
             <SearchInput
-              placeholder="Search users..."
+              placeholder="Benutzer suchen..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               onClear={search ? () => { setSearch(''); setPage(1); } : undefined}
@@ -224,8 +224,8 @@ export function AdminUsersPage() {
           ) : users.length === 0 ? (
             <EmptyState
               icon={Search}
-              title="No users found"
-              subtitle={search ? 'Try a different search term' : undefined}
+              title="Keine Benutzer gefunden"
+              subtitle={search ? 'Versuche einen anderen Suchbegriff' : undefined}
               variant="search"
             />
           ) : (
@@ -247,7 +247,7 @@ export function AdminUsersPage() {
             onPageChange={setPage}
             totalCount={count}
             pageSize={PAGE_SIZE}
-            itemLabel="users"
+            itemLabel="Benutzer"
           />
         </>
       )}
@@ -265,14 +265,14 @@ export function AdminUsersPage() {
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete User</DialogTitle>
+            <DialogTitle>Benutzer löschen</DialogTitle>
             <DialogDescription>
-              Permanently delete <strong>{deleteTarget?.email}</strong>? This cannot be undone. All their data will be removed.
+              Den Benutzer <strong>{deleteTarget?.email}</strong> dauerhaft löschen? Dies kann nicht rückgängig gemacht werden. Alle Daten werden entfernt.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDelete}>Delete</Button>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Abbrechen</Button>
+            <Button variant="destructive" onClick={handleDelete}>Löschen</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -286,31 +286,31 @@ export function AdminUsersPage() {
       }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create User</DialogTitle>
-            <DialogDescription>Create a new user account.</DialogDescription>
+            <DialogTitle>Benutzer erstellen</DialogTitle>
+            <DialogDescription>Erstelle ein neues Benutzerkonto.</DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => { e.preventDefault(); handleCreate(); }} className="space-y-5">
-            <FormField label="Email" htmlFor="create-email">
+            <FormField label="E-Mail" htmlFor="create-email">
               <Input
                 id="create-email"
                 type="email"
                 value={createForm.email}
                 onChange={(e) => setCreateForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="Email"
+                placeholder="E-Mail"
                 autoComplete="email"
               />
             </FormField>
-            <FormField label="Password" htmlFor="create-password" hint="8+ characters, mixed case, one digit">
+            <FormField label="Passwort" htmlFor="create-password" hint="Mindestens 8 Zeichen, Groß- und Kleinbuchstaben, eine Ziffer">
               <Input
                 id="create-password"
                 type="password"
                 value={createForm.password}
                 onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))}
-                placeholder="Password"
+                placeholder="Passwort"
                 autoComplete="new-password"
               />
             </FormField>
-            <FormField label="Display Name" htmlFor="create-displayName">
+            <FormField label="Anzeigename" htmlFor="create-displayName">
               <Input
                 id="create-displayName"
                 value={createForm.displayName}
@@ -326,9 +326,9 @@ export function AdminUsersPage() {
               <Label>Admin</Label>
             </div>
             <DialogFooter>
-              <Button variant="outline" type="button" onClick={() => setCreateOpen(false)}>Cancel</Button>
+              <Button variant="outline" type="button" onClick={() => setCreateOpen(false)}>Abbrechen</Button>
               <Button type="submit" disabled={!createForm.email || !createForm.password || createLoading}>
-                {createLoading ? 'Creating...' : 'Create'}
+                {createLoading ? 'Wird erstellt...' : 'Erstellen'}
               </Button>
             </DialogFooter>
           </form>

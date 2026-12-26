@@ -175,15 +175,15 @@ class ErrorBoundary extends React.Component<
       return (
         <div className="min-h-dvh flex flex-col items-center justify-center gap-5 px-6 bg-[var(--bg-base)] text-[var(--text-primary)]">
           <AlertCircle className="h-16 w-16 text-[var(--destructive)] opacity-60" />
-          <h1 className="font-heading text-[22px] font-bold">Something went wrong</h1>
+          <h1 className="font-heading text-[22px] font-bold">Etwas ist schiefgelaufen</h1>
           <p className="text-[15px] text-[var(--text-secondary)] text-center max-w-sm">
-            An unexpected error occurred. Please reload the app to continue.
+            Ein unerwarteter Fehler ist aufgetreten. Lade die App neu, um fortzufahren.
           </p>
           <Button
             onClick={() => window.location.reload()}
             className="mt-2"
           >
-            Reload App
+            App neu laden
           </Button>
         </div>
       );
@@ -215,9 +215,9 @@ class RouteErrorBoundary extends React.Component<
       return (
         <div className="flex flex-col items-center justify-center gap-4 py-24 px-6 text-[var(--text-primary)]">
           <AlertCircle className="h-12 w-12 text-[var(--destructive)] opacity-60" />
-          <h2 className="font-heading text-[18px] font-bold">Something went wrong</h2>
+          <h2 className="font-heading text-[18px] font-bold">Etwas ist schiefgelaufen</h2>
           <p className="text-[14px] text-[var(--text-secondary)] text-center max-w-sm">
-            This page encountered an error. You can try again or go back to the home page.
+            Auf dieser Seite ist ein Fehler aufgetreten. Du kannst es erneut versuchen oder zur Startseite zurückkehren.
           </p>
           <div className="flex items-center gap-3 mt-1">
             <Button
@@ -225,7 +225,7 @@ class RouteErrorBoundary extends React.Component<
               className="gap-1.5"
             >
               <RefreshCw className="h-4 w-4" />
-              Try Again
+              Erneut versuchen
             </Button>
             <Button
               variant="outline"
@@ -233,7 +233,7 @@ class RouteErrorBoundary extends React.Component<
               className="gap-1.5"
             >
               <Home className="h-4 w-4" />
-              Go Home
+              Zur Startseite
             </Button>
           </div>
         </div>
@@ -281,10 +281,10 @@ function SWUpdateNotifier() {
         newWorker.addEventListener('statechange', () => {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
             showToast({
-              message: 'New version available',
+              message: 'Neue Version verfügbar',
               duration: 10000,
               action: {
-                label: 'Refresh',
+                label: 'Aktualisieren',
                 onClick: () => window.location.reload(),
               },
             });
@@ -310,13 +310,13 @@ function PlanErrorNotifier() {
       let message: string;
       let actionLabel: string;
       if (code === 'SUBSCRIPTION_EXPIRED') {
-        message = 'Your subscription has expired';
-        actionLabel = 'Resubscribe';
+        message = 'Dein Abonnement ist abgelaufen';
+        actionLabel = 'Erneut abonnieren';
       } else if (code === 'OVER_LIMIT') {
-        message = serverMessage || 'You\'ve exceeded a plan limit';
+        message = serverMessage || 'Du hast ein Tariflimit überschritten';
         actionLabel = 'Upgrade';
       } else {
-        message = 'This feature requires a Pro plan';
+        message = 'Diese Funktion erfordert einen Pro-Tarif';
         actionLabel = 'Upgrade';
       }
 
@@ -371,10 +371,10 @@ function NotFoundPage() {
   return (
     <div className="flex flex-col items-center justify-center gap-5 py-24 text-[var(--text-tertiary)]">
       <p className="font-heading text-[48px] font-bold text-[var(--text-primary)]">404</p>
-      <p className="text-[17px] font-semibold text-[var(--text-secondary)]">Page not found</p>
+      <p className="text-[17px] font-semibold text-[var(--text-secondary)]">Seite nicht gefunden</p>
       <Button variant="outline" onClick={() => navigate('/')}>
         <ChevronLeft className="h-4 w-4 mr-1" />
-        Back to home
+        Zurück zur Startseite
       </Button>
     </div>
   );

@@ -68,7 +68,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
   function handleSave() {
     if (!presetName.trim()) return;
     f.handleSavePreset(presetName);
-    showToast({ message: `Preset "${presetName.trim()}" saved`, variant: 'success' });
+    showToast({ message: `Vorlage „${presetName.trim()}“ gespeichert`, variant: 'success' });
     setPresetName('');
     setShowSaveInput(false);
   }
@@ -85,7 +85,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
           <div className="row">
             <LayoutGrid className="h-4 w-4 text-[var(--text-tertiary)]" />
             <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">
-              Label Format
+              Etikettenformat
             </Label>
             {!expanded && (
               <span className="text-[13px] text-[var(--text-tertiary)]">({f.baseFormat.name})</span>
@@ -120,7 +120,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                       : 'text-[var(--text-secondary)]',
                   )}
                 >
-                  {key === 'paper' ? 'Standard paper' : key === 'stickers' ? 'Sticker sheets' : 'Custom'}
+                  {key === 'paper' ? 'Papier' : key === 'stickers' ? 'Aufkleber' : 'Eigenes'}
                 </button>
               ))}
             </div>
@@ -130,7 +130,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-tertiary)] pointer-events-none" />
                   <input
                     type="text"
-                    placeholder="Search by Avery product number..."
+                    placeholder="Nach Avery-Produktnummer suchen..."
                     value={formatSearch}
                     onChange={(e) => setFormatSearch(e.target.value)}
                     className="w-full h-9 rounded-[var(--radius-sm)] bg-[var(--bg-input)] pl-9 pr-8 text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:ring-2 focus:ring-[var(--accent)]/30 transition-shadow"
@@ -139,7 +139,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                     <button
                       type="button"
                       onClick={() => setFormatSearch('')}
-                      aria-label="Clear search"
+                      aria-label="Suche löschen"
                       className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-[var(--radius-lg)] text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -150,7 +150,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
             {mode === 'custom' && f.savedPresets.length > 0 && (
               <div className="space-y-1 mt-2">
                 <span className="text-[12px] text-[var(--text-tertiary)] font-medium px-3">
-                  Saved Presets
+                  Gespeicherte Vorlagen
                 </span>
                 {f.savedPresets.map((fmt) => {
                   const perPage = computeLabelsPerPage(fmt);
@@ -186,12 +186,12 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                           </span>
                         </div>
                       </button>
-                      <Tooltip content={`Delete ${fmt.name}`}>
+                      <Tooltip content={`${fmt.name} löschen`}>
                         <button
                           type="button"
                           className="shrink-0 p-2 mr-1 rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:text-[var(--destructive)] hover:bg-[var(--bg-hover)] transition-colors"
                           onClick={() => f.handleDeletePreset(fmt.key)}
-                          aria-label={`Delete ${fmt.name}`}
+                          aria-label={`${fmt.name} löschen`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -238,7 +238,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                         <div className="min-w-0">
                           <span className="text-[15px] text-[var(--text-primary)]">{fmt.name}</span>
                           <span className="text-[13px] text-[var(--text-tertiary)] ml-2">
-                            {perPage > 1 ? `${perPage} per page` : 'single label'}
+                            {perPage > 1 ? `${perPage} pro Seite` : 'einzelnes Etikett'}
                           </span>
                         </div>
                       </button>
@@ -247,17 +247,17 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                 </div>
               ) : (
                 <p className="text-[13px] text-[var(--text-tertiary)] py-6 text-center">
-                  No matching label formats
+                  Keine passenden Etikettenformate
                 </p>
               ))}
 
             {/* Orientation toggle */}
             <div className="flex flex-wrap items-center gap-1 mt-3 pt-3 border-t border-[var(--border-subtle)] px-1">
-              <span className="text-[12px] text-[var(--text-secondary)] font-medium mr-2">Orientation</span>
+              <span className="text-[12px] text-[var(--text-secondary)] font-medium mr-2">Ausrichtung</span>
               <OptionGroup
                 options={[
-                  { key: 'landscape' as const, label: 'Landscape', icon: RectangleHorizontal },
-                  { key: 'portrait' as const, label: 'Portrait', icon: RectangleVertical },
+                  { key: 'landscape' as const, label: 'Querformat', icon: RectangleHorizontal },
+                  { key: 'portrait' as const, label: 'Hochformat', icon: RectangleVertical },
                 ]}
                 value={f.effectiveOrientation}
                 onChange={(v) => v !== f.effectiveOrientation && f.toggleOrientation()}
@@ -285,17 +285,17 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                       checked={f.customState.customizing}
                       onCheckedChange={f.toggleCustomize}
                     />
-                    <span className="text-[15px] text-[var(--text-primary)]">Customize dimensions</span>
+                    <span className="text-[15px] text-[var(--text-primary)]">Abmessungen anpassen</span>
                   </label>
                 </div>
 
                 {f.customState.customizing && (
                   <>
                     <div className="flex items-center gap-1 mt-3 px-1">
-                      <span className="text-[12px] text-[var(--text-secondary)] font-medium mr-2">Units</span>
+                      <span className="text-[12px] text-[var(--text-secondary)] font-medium mr-2">Einheiten</span>
                       <OptionGroup
                         options={[
-                          { key: 'in' as const, label: 'Inches' },
+                          { key: 'in' as const, label: 'Zoll' },
                           { key: 'mm' as const, label: 'mm' },
                         ]}
                         value={f.displayUnit}
@@ -341,7 +341,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                       <div className="row mt-3 px-1">
                         <input
                           type="text"
-                          placeholder="Preset name"
+                          placeholder="Vorlagenname"
                           value={presetName}
                           onChange={(e) => setPresetName(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSave()}
@@ -353,7 +353,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                           disabled={!presetName.trim()}
                           className="h-9 px-3"
                         >
-                          Save
+                          Speichern
                         </Button>
                         <Button
                           variant="ghost"
@@ -375,7 +375,7 @@ export function LabelFormatCard({ format: f, expanded, onExpandedChange }: Label
                         className="mt-3 mx-1 text-[13px] text-[var(--accent)] h-9 px-3"
                       >
                         <Save className="h-4 w-4 mr-1.5" />
-                        Save as Preset
+                        Als Vorlage speichern
                       </Button>
                     )}
                   </>

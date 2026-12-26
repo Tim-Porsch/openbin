@@ -130,9 +130,9 @@ vi.mock('@/lib/usePlan', () => ({
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
-    location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations',
-    area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
   }),
 }));
 
@@ -291,8 +291,8 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'My title' } });
-    fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'Adapter underneath' } });
-    fireEvent.click(screen.getByRole('button', { name: /save & analyze in background/i }));
+    fireEvent.change(screen.getByLabelText(/Gegenstände oder Notizen/i), { target: { value: 'Adapter underneath' } });
+    fireEvent.click(screen.getByRole('button', { name: /Speichern & im Hintergrund analysieren/i }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       name: 'My title', notes: 'Adapter underneath',
       background: expect.objectContaining({ rename: false, userText: 'Adapter underneath' }),
@@ -304,9 +304,9 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
     const name = screen.getByLabelText(/^name/i).getAttribute('placeholder');
-    expect(name).toMatch(/^Bin · /);
-    fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'Router underneath' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save with note' }));
+    expect(name).toMatch(/^Kiste · /);
+    fireEvent.change(screen.getByLabelText(/Gegenstände oder Notizen/i), { target: { value: 'Router underneath' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mit Notiz speichern' }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       name, notes: 'Router underneath', items: [], photos: mocks.photos,
     }));
@@ -318,17 +318,17 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     const { container } = renderForm();
 
-    const textbox = screen.getByLabelText(/items or notes/i);
+    const textbox = screen.getByLabelText(/Gegenstände oder Notizen/i);
     expect(textbox.tagName).toBe('TEXTAREA');
     expect(textbox).toHaveAttribute('rows', '3');
     expect(textbox).toHaveAttribute('maxlength', '5000');
 
-    expect(screen.getByRole('button', { name: /populate using ai/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Mit KI ausfüllen/i })).toBeEnabled();
     expect(container.querySelector('[data-tour="quick-add"]')).toBeNull();
-    expect(screen.queryByPlaceholderText(/add items/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/add with ai/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/dictate/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/add item/i)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Gegenstände hinzufügen/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Mit KI hinzufügen/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/diktieren/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Gegenstand hinzufügen/i)).not.toBeInTheDocument();
   });
 
   it('keeps Populate using AI disabled until a photo is added', () => {
@@ -337,16 +337,16 @@ describe('BinCreateForm full mode AI populate', () => {
     mocks.photos = [];
     renderForm();
 
-    expect(screen.getByRole('button', { name: /populate using ai/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Mit KI ausfüllen/i })).toBeDisabled();
   });
 
   it('sends typed text and current items to AI without converting the text into items', () => {
     enableAiWithPhoto();
     renderForm();
 
-    const textbox = screen.getByLabelText(/items or notes/i) as HTMLTextAreaElement;
+    const textbox = screen.getByLabelText(/Gegenstände oder Notizen/i) as HTMLTextAreaElement;
     fireEvent.change(textbox, { target: { value: '  two hammers and a roll of tape  ' } });
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
 
     expect(mocks.handleAnalyze).toHaveBeenCalledTimes(1);
     expect(mocks.handleAnalyze).toHaveBeenCalledWith({
@@ -355,40 +355,40 @@ describe('BinCreateForm full mode AI populate', () => {
     });
     // Text stays in the field (it is not auto-converted into item rows).
     expect(textbox.value).toBe('  two hammers and a roll of tape  ');
-    expect(screen.getByText('0 Items')).toBeInTheDocument();
+    expect(screen.getByText('0 Gegenstände')).toBeInTheDocument();
   });
 
   it('does not show the misleading add-one-below empty hint in full mode', () => {
     renderForm();
-    expect(screen.queryByText(/add one below/i)).not.toBeInTheDocument();
-    expect(screen.getByText('No items yet')).toBeInTheDocument();
+    expect(screen.queryByText(/füge unten einen hinzu/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Noch keine Gegenstände')).toBeInTheDocument();
   });
 
   it('shows helper text describing when the typed AI text is sent', () => {
     enableAiWithPhoto();
     renderForm();
-    expect(screen.getByText(/sends photos and this description to ai/i)).toBeInTheDocument();
+    expect(screen.getByText(/Die KI erhält Fotos und Beschreibung.*Speicherbestätigung/i)).toBeInTheDocument();
   });
 
   it('lets users recover unapplied text without a photo or AI and preserves quantities and notes', () => {
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
-    const text = screen.getByLabelText(/items or notes/i);
+    const text = screen.getByLabelText(/Gegenstände oder Notizen/i);
     fireEvent.change(text, { target: { value: '2x Hammers\n\n Tape ' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
 
     expect(onSubmit).not.toHaveBeenCalled();
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent(/move it to Notes/i);
+    expect(alert).toHaveTextContent(/verschiebe ihn in die Notizen/i);
     expect(text).toHaveFocus();
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2 items' }));
+    fireEvent.click(screen.getByRole('button', { name: '2 Gegenstände hinzufügen' }));
     expect(text).toHaveValue('');
     for (const note of ['Top shelf', 'Handle with care']) {
       fireEvent.change(text, { target: { value: note } });
-      fireEvent.click(screen.getByRole('button', { name: 'Move to Notes' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Zu Notizen verschieben' }));
     }
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       items: [{ name: 'Hammers', quantity: 2 }, 'Tape'],
       notes: 'Top shelf\nHandle with care',
@@ -400,8 +400,8 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
-    fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'two hammers' } });
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.change(screen.getByLabelText(/Gegenstände oder Notizen/i), { target: { value: 'two hammers' } });
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
 
     const result: AiSuggestions = { name: 'Garage Tools', items: [{ name: 'Hammer', quantity: 2 }] };
     act(() => mocks.onApplyDirect?.(result));
@@ -409,7 +409,7 @@ describe('BinCreateForm full mode AI populate', () => {
     expect((screen.getByLabelText(/^name/i) as HTMLInputElement).value).toBe('Garage Tools');
     expect(screen.getByDisplayValue('Hammer')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -420,29 +420,29 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
-    const textbox = screen.getByLabelText(/items or notes/i);
+    const textbox = screen.getByLabelText(/Gegenstände oder Notizen/i);
     fireEvent.change(textbox, { target: { value: 'two hammers' } });
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
     act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }] }));
 
     // Edit the text after a successful populate: must populate again or clear.
     fireEvent.change(textbox, { target: { value: 'three hammers' } });
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent(/tap populate using ai to apply your text/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/Tippe auf „Mit KI ausfüllen“, um deinen Text anzuwenden/i);
 
     // Error resets on edit; re-populating applies the new text and unblocks submit.
     fireEvent.change(textbox, { target: { value: 'four hammers' } });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
     act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 4 }] }));
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
 
     // Clearing applied text after an edit also allows Create.
     fireEvent.change(textbox, { target: { value: 'some unsent note' } });
     fireEvent.change(textbox, { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
     expect(onSubmit).toHaveBeenCalledTimes(2);
   });
 
@@ -450,12 +450,12 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
-    fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'two hammers' } });
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.change(screen.getByLabelText(/Gegenstände oder Notizen/i), { target: { value: 'two hammers' } });
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
     act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }] }));
 
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Workshop Tools' } });
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0].name).toBe('Workshop Tools');
@@ -465,21 +465,21 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
-    const textbox = screen.getByLabelText(/items or notes/i);
+    const textbox = screen.getByLabelText(/Gegenstände oder Notizen/i);
     fireEvent.change(textbox, { target: { value: 'two hammers' } });
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
     act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }] }));
 
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Workshop' } });
     fireEvent.change(textbox, { target: { value: 'three hammers plus a screwdriver' } });
-    const itemInput = screen.getByLabelText('Item name');
+    const itemInput = screen.getByLabelText('Gegenstandsname');
     fireEvent.change(itemInput, { target: { value: 'Sledgehammer' } });
     fireEvent.blur(itemInput);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /reanalyze photos and text with ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Fotos und Text mit KI neu analysieren/i }));
 
     expect(mocks.handleReanalyze).toHaveBeenCalledTimes(1);
     expect(mocks.handleReanalyze).toHaveBeenCalledWith(
@@ -495,29 +495,29 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
-    const textbox = screen.getByLabelText(/items or notes/i);
+    const textbox = screen.getByLabelText(/Gegenstände oder Notizen/i);
     fireEvent.change(textbox, { target: { value: 'two hammers' } });
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
     act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }] }));
 
     fireEvent.change(textbox, { target: { value: 'two hammers and nails' } });
-    fireEvent.click(screen.getByRole('button', { name: /reanalyze photos and text with ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Fotos und Text mit KI neu analysieren/i }));
     act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer', quantity: 2 }, { name: 'Nails', quantity: 1 }] }));
 
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('saves edits during the delete undo window without resurrecting or losing items', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
     act(() => mocks.onApplyDirect?.({ name: 'Tools', items: [{ name: 'Hammer' }, { name: 'Tape' }] }));
-    fireEvent.click(screen.getAllByLabelText('Item actions')[0]);
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-    fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'Nails' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add 1 item' }));
-    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    fireEvent.click(screen.getAllByLabelText('Gegenstandsaktionen')[0]);
+    fireEvent.click(screen.getByRole('menuitem', { name: /Löschen/i }));
+    fireEvent.change(screen.getByLabelText(/Gegenstände oder Notizen/i), { target: { value: 'Nails' } });
+    fireEvent.click(screen.getByRole('button', { name: '1 Gegenstand hinzufügen' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ items: ['Tape', 'Nails'] }));
   });
 
@@ -525,20 +525,20 @@ describe('BinCreateForm full mode AI populate', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Old Name' } });
-    fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'one hammer' } });
-    fireEvent.click(screen.getByRole('button', { name: /populate using ai/i }));
+    fireEvent.change(screen.getByLabelText(/Gegenstände oder Notizen/i), { target: { value: 'one hammer' } });
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI ausfüllen/i }));
     act(() => mocks.onApplyDirect?.({ name: 'New Name', items: [{ name: 'Hammer', quantity: 3 }] }));
 
     expect((screen.getByLabelText(/^name/i) as HTMLInputElement).value).toBe('New Name');
     expect(screen.getByDisplayValue('Hammer')).toBeInTheDocument();
 
-    const undoButtons = screen.getAllByRole('button', { name: /undo ai suggestion/i });
+    const undoButtons = screen.getAllByRole('button', { name: /KI-Vorschlag rückgängig machen/i });
     fireEvent.click(undoButtons[0]);
     expect((screen.getByLabelText(/^name/i) as HTMLInputElement).value).toBe('Old Name');
-    fireEvent.click(screen.getAllByRole('button', { name: /undo ai suggestion/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /KI-Vorschlag rückgängig machen/i })[0]);
     expect(screen.queryByDisplayValue('Hammer')).not.toBeInTheDocument();
-    expect(screen.getByText('0 Items')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Save with note' }));
+    expect(screen.getByText('0 Gegenstände')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mit Notiz speichern' }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Old Name', notes: 'one hammer', items: [] }));
   });
 });

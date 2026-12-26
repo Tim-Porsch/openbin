@@ -50,20 +50,20 @@ export function srgbMix(refHex: string, baseHex: string, percent: number): strin
 
 // Hue name boundaries: [minHue, maxHue, name]
 const HUE_NAMES: [number, number, string][] = [
-  [0, 14, 'Red'],
+  [0, 14, 'Rot'],
   [14, 40, 'Orange'],
-  [40, 55, 'Yellow'],
-  [55, 80, 'Lime'],
-  [80, 150, 'Green'],
-  [150, 170, 'Teal'],
+  [40, 55, 'Gelb'],
+  [55, 80, 'Limette'],
+  [80, 150, 'Grün'],
+  [150, 170, 'Blaugrün'],
   [170, 190, 'Cyan'],
-  [190, 210, 'Sky'],
-  [210, 240, 'Blue'],
+  [190, 210, 'Himmelblau'],
+  [210, 240, 'Blau'],
   [240, 270, 'Indigo'],
-  [270, 300, 'Purple'],
+  [270, 300, 'Violett'],
   [300, 330, 'Pink'],
-  [330, 346, 'Rose'],
-  [346, 361, 'Red'],
+  [330, 346, 'Rosé'],
+  [346, 361, 'Rot'],
 ];
 
 function getHueName(hue: number): string {
@@ -71,7 +71,7 @@ function getHueName(hue: number): string {
   for (const [min, max, name] of HUE_NAMES) {
     if (h >= min && h < max) return name;
   }
-  return 'Red';
+  return 'Rot';
 }
 
 export function hslToHex(h: number, s: number, l: number): string {
@@ -131,7 +131,7 @@ function computePreset(hue: number | 'neutral', shade: number): ColorPreset {
   const h = hue === 'neutral' ? 0 : hue;
   const s = hue === 'neutral' ? 0 : 1;
   const key = buildColorKey(hue, shade);
-  const label = hue === 'neutral' ? 'Gray' : getHueName(h);
+  const label = hue === 'neutral' ? 'Grau' : getHueName(h);
   const ref = hslToHex(h, REF_S * s, REF_L);
   const dot = hslToHex(h, dotS * s, dotL);
   const bg = srgbMix(ref, LIGHT_BASE, mixPct);
@@ -143,7 +143,7 @@ function computePreset(hue: number | 'neutral', shade: number): ColorPreset {
 // Fixed presets for black/white (no color-mix, consistent across themes)
 export const BLACK_PRESET: ColorPreset = {
   key: 'black',
-  label: 'Black',
+  label: 'Schwarz',
   ref: '#1C1C1E',
   dot: '#1C1C1E',
   bg: '#1C1C1E',
@@ -153,7 +153,7 @@ export const BLACK_PRESET: ColorPreset = {
 
 export const WHITE_PRESET: ColorPreset = {
   key: 'white',
-  label: 'White',
+  label: 'Weiß',
   ref: '#F2F2F7',
   dot: '#F2F2F7',
   bg: '#F2F2F7',
@@ -234,20 +234,20 @@ export interface HueRange {
 }
 
 export const HUE_RANGES: HueRange[] = [
-  { name: 'red',    label: 'Red',    dot: hslToHex(0, 70, 52),   minHue: 346, maxHue: 14 },
-  { name: 'orange', label: 'Orange', dot: hslToHex(25, 70, 52),  minHue: 14,  maxHue: 40 },
-  { name: 'yellow', label: 'Yellow', dot: hslToHex(48, 70, 52),  minHue: 40,  maxHue: 55 },
-  { name: 'lime',   label: 'Lime',   dot: hslToHex(80, 70, 52),  minHue: 55,  maxHue: 80 },
-  { name: 'green',  label: 'Green',  dot: hslToHex(140, 70, 52), minHue: 80,  maxHue: 150 },
-  { name: 'teal',   label: 'Teal',   dot: hslToHex(170, 70, 52), minHue: 150, maxHue: 170 },
-  { name: 'cyan',   label: 'Cyan',   dot: hslToHex(185, 70, 52), minHue: 170, maxHue: 190 },
-  { name: 'sky',    label: 'Sky',    dot: hslToHex(200, 70, 52), minHue: 190, maxHue: 210 },
-  { name: 'blue',   label: 'Blue',   dot: hslToHex(220, 70, 52), minHue: 210, maxHue: 240 },
-  { name: 'indigo', label: 'Indigo', dot: hslToHex(245, 70, 52), minHue: 240, maxHue: 270 },
-  { name: 'purple', label: 'Purple', dot: hslToHex(280, 70, 52), minHue: 270, maxHue: 300 },
-  { name: 'pink',   label: 'Pink',   dot: hslToHex(320, 70, 52), minHue: 300, maxHue: 330 },
-  { name: 'rose',   label: 'Rose',   dot: hslToHex(340, 70, 52), minHue: 330, maxHue: 346 },
-  { name: 'neutral', label: 'Gray',  dot: hslToHex(0, 0, 52),   minHue: -1,  maxHue: -1 },
+  { name: 'red',    label: 'Rot',       dot: hslToHex(0, 70, 52),   minHue: 346, maxHue: 14 },
+  { name: 'orange', label: 'Orange',    dot: hslToHex(25, 70, 52),  minHue: 14,  maxHue: 40 },
+  { name: 'yellow', label: 'Gelb',      dot: hslToHex(48, 70, 52),  minHue: 40,  maxHue: 55 },
+  { name: 'lime',   label: 'Limette',   dot: hslToHex(80, 70, 52),  minHue: 55,  maxHue: 80 },
+  { name: 'green',  label: 'Grün',      dot: hslToHex(140, 70, 52), minHue: 80,  maxHue: 150 },
+  { name: 'teal',   label: 'Blaugrün',  dot: hslToHex(170, 70, 52), minHue: 150, maxHue: 170 },
+  { name: 'cyan',   label: 'Cyan',      dot: hslToHex(185, 70, 52), minHue: 170, maxHue: 190 },
+  { name: 'sky',    label: 'Himmelblau', dot: hslToHex(200, 70, 52), minHue: 190, maxHue: 210 },
+  { name: 'blue',   label: 'Blau',      dot: hslToHex(220, 70, 52), minHue: 210, maxHue: 240 },
+  { name: 'indigo', label: 'Indigo',    dot: hslToHex(245, 70, 52), minHue: 240, maxHue: 270 },
+  { name: 'purple', label: 'Violett',   dot: hslToHex(280, 70, 52), minHue: 270, maxHue: 300 },
+  { name: 'pink',   label: 'Pink',      dot: hslToHex(320, 70, 52), minHue: 300, maxHue: 330 },
+  { name: 'rose',   label: 'Rosé',      dot: hslToHex(340, 70, 52), minHue: 330, maxHue: 346 },
+  { name: 'neutral', label: 'Grau',     dot: hslToHex(0, 0, 52),   minHue: -1,  maxHue: -1 },
 ];
 
 /** WCAG relative luminance (0 = black, 1 = white). */

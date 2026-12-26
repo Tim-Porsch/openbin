@@ -22,17 +22,17 @@ export function DashboardChecklist({ totalBins, setCreateOpen, onUpgradeClick }:
   function buildActions(stepId: ChecklistStepId, gated?: boolean) {
     if (stepId === 'create-bin') {
       return {
-        primary: { label: 'Take a photo', onClick: () => setCreateOpen(true) },
-        secondary: { label: 'Add manually', onClick: () => setCreateOpen(true) },
+        primary: { label: 'Foto aufnehmen', onClick: () => setCreateOpen(true) },
+        secondary: { label: 'Manuell hinzufügen', onClick: () => setCreateOpen(true) },
       };
     }
     if (stepId === 'add-three-bins') {
-      return { primary: { label: 'Add another', onClick: () => setCreateOpen(true) } };
+      return { primary: { label: 'Weitere hinzufügen', onClick: () => setCreateOpen(true) } };
     }
     if (stepId === 'ask-ai') {
       return {
         primary: {
-          label: 'Try it',
+          label: 'Ausprobieren',
           onClick: () => {
             if (gated && onUpgradeClick) onUpgradeClick();
             else getCommandInputRef().current?.open();
@@ -41,7 +41,7 @@ export function DashboardChecklist({ totalBins, setCreateOpen, onUpgradeClick }:
       };
     }
     if (stepId === 'print-label') {
-      return { primary: { label: 'Open print', onClick: () => navigate('/print') } };
+      return { primary: { label: 'Drucken öffnen', onClick: () => navigate('/print') } };
     }
     return {};
   }
@@ -52,10 +52,10 @@ export function DashboardChecklist({ totalBins, setCreateOpen, onUpgradeClick }:
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[var(--accent)]" />
           <h2 id="dash-checklist" className="text-[15px] font-semibold text-[var(--text-primary)]">
-            Get started
+            Erste Schritte
           </h2>
           <span className="text-[12px] text-[var(--text-tertiary)]">
-            {completedCount} of {steps.length}
+            {completedCount} von {steps.length}
           </span>
         </div>
         <Button
@@ -63,7 +63,7 @@ export function DashboardChecklist({ totalBins, setCreateOpen, onUpgradeClick }:
           variant="ghost"
           size="icon-sm"
           onClick={dismiss}
-          aria-label="Dismiss checklist"
+          aria-label="Checkliste ausblenden"
         >
           <X className="h-4 w-4" />
         </Button>

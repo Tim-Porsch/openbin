@@ -19,18 +19,18 @@ export function BulkSetColorDialog({ open, onOpenChange, selectedTagNames, onApp
         if (!v) setColor('');
         onOpenChange(v);
       }}
-      title={`Set color for ${selectedTagNames.length} tag${selectedTagNames.length === 1 ? '' : 's'}`}
-      description="Pick a color to apply to every selected tag."
+      title={`Farbe für ${selectedTagNames.length} ${selectedTagNames.length === 1 ? 'Tag' : 'Tags'} festlegen`}
+      description="Wähle eine Farbe, die auf alle ausgewählten Tags angewendet wird."
       selectedIds={selectedTagNames}
       onApply={(tags) => onApply(tags, color)}
       applyDisabled={!color}
-      applyLabel="Apply color"
-      loadingLabel="Applying…"
+      applyLabel="Farbe anwenden"
+      loadingLabel="Wird angewendet…"
     >
       <TagColorPicker
         currentColor={color}
         onColorChange={setColor}
-        tagName={`${selectedTagNames.length} tags`}
+        tagName={`${selectedTagNames.length} ${selectedTagNames.length === 1 ? 'Tag' : 'Tags'}`}
         inline
       />
     </BulkUpdateDialog>

@@ -39,7 +39,7 @@ export function useReorganize() {
     stream,
     cancel,
     clear: clearStream,
-  } = useAiStream<ReorgResponse>('/api/ai/reorganize/stream', 'Failed to generate reorganization');
+  } = useAiStream<ReorgResponse>('/api/ai/reorganize/stream', 'Neuorganisation konnte nicht erstellt werden');
   const [isApplying, setIsApplying] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
 
@@ -109,7 +109,7 @@ export function useReorganize() {
         notify(Events.AREAS);
         return { success: true, newBinIds: [...preservedIds, ...created.map((bin) => bin.id)] };
       } catch (err) {
-        setApplyError(getErrorMessage(err, 'Failed to apply reorganization'));
+        setApplyError(getErrorMessage(err, 'Neuorganisation konnte nicht angewendet werden'));
         return { success: false };
       } finally {
         setIsApplying(false);

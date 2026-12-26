@@ -105,7 +105,7 @@ export const BinCompactCard = React.memo(function BinCompactCard({
           tabIndex={0}
           className="relative h-5 w-5 shrink-0 appearance-none bg-transparent border-none p-0"
           onClick={(e) => { e.stopPropagation(); onSelect(bin.id, index, e.shiftKey); }}
-          aria-label="Select"
+          aria-label="Auswählen"
         >
           {isVisible?.('icon') !== false && (
             <BinIcon

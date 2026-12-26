@@ -8,7 +8,7 @@ import { availableYears, yearOf } from './usageBuckets';
 import { useBinUsage } from './useBinUsage';
 import { YearChipPager } from './YearChipPager';
 
-const RELATIVE_FMT = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+const RELATIVE_FMT = new Intl.RelativeTimeFormat('de-DE', { numeric: 'auto' });
 
 function formatRelativeFromNow(iso: string): string {
   const then = Date.parse(iso);
@@ -62,7 +62,7 @@ export function BinUsageSection({ binId }: BinUsageSectionProps) {
   if (error) {
     return (
       <InlineRetryError
-        title="Couldn't load usage data"
+        title="Nutzungsdaten konnten nicht geladen werden"
         detail={error}
         onRetry={refresh}
         className="py-1"
@@ -73,8 +73,9 @@ export function BinUsageSection({ binId }: BinUsageSectionProps) {
   if (usage.length === 0) {
     return (
       <p className="text-[12px] text-[var(--text-tertiary)] leading-relaxed py-1">
-        No activity yet. Choose which actions count in{' '}
-        <Link to="/settings/preferences" className="underline text-[var(--accent)]">preferences</Link>.
+        Noch keine Aktivität. Wähle in den{' '}
+        <Link to="/settings/preferences" className="underline text-[var(--accent)]">Einstellungen</Link>{' '}
+        aus, welche Aktionen gezählt werden.
       </p>
     );
   }
@@ -82,8 +83,8 @@ export function BinUsageSection({ binId }: BinUsageSectionProps) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[12px] text-[var(--text-secondary)] tabular-nums">
-        {activeInYear} active {plural(activeInYear, 'day')} in {selectedYear}
-        {lastUse ? ` · last used ${formatRelativeFromNow(lastUse)}` : ''}
+        {activeInYear} {plural(activeInYear, 'aktiver Tag', 'aktive Tage')} in {selectedYear}
+        {lastUse ? ` · zuletzt verwendet ${formatRelativeFromNow(lastUse)}` : ''}
       </p>
       <div className={`${flatCard} p-4 flex flex-col gap-3`}>
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -19,7 +19,8 @@ export default defineConfig({
       manifest: {
         name: 'OpenBin',
         short_name: 'OpenBin',
-        description: 'Inventory with intelligence. Organize physical storage with QR codes and photo recognition.',
+        lang: 'de',
+        description: 'Erfasse deine Sachen per Foto und finde sie mit der Suche oder per QR-Code wieder.',
         theme_color: '#000000',
         background_color: '#000000',
         display: 'standalone',

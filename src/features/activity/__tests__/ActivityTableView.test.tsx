@@ -7,9 +7,9 @@ import { ActivityTableView } from '../ActivityTableView';
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
-    area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas',
-    location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
   }),
 }));
 
@@ -53,7 +53,7 @@ describe('ActivityTableView', () => {
     const [row] = screen.getAllByRole('button');
     await user.click(row);
 
-    expect(await screen.findByRole('button', { name: /view bin/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /kiste ansehen/i })).toBeInTheDocument();
   });
 
   it('suppresses "View bin" link when entry.entity_id matches currentEntityId', async () => {
@@ -73,7 +73,7 @@ describe('ActivityTableView', () => {
     const [row] = screen.getAllByRole('button');
     await user.click(row);
 
-    expect(screen.queryByRole('button', { name: /view bin/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /kiste ansehen/i })).toBeNull();
   });
 
   it('still shows "View bin" link for entries whose entity_id does not match currentEntityId', async () => {
@@ -93,7 +93,7 @@ describe('ActivityTableView', () => {
     const [row] = screen.getAllByRole('button');
     await user.click(row);
 
-    expect(await screen.findByRole('button', { name: /view bin/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /kiste ansehen/i })).toBeInTheDocument();
   });
 
   it('renders chips for each changed field on a bin update entry', () => {
@@ -116,9 +116,9 @@ describe('ActivityTableView', () => {
       />,
     );
 
-    expect(screen.getByText('notes')).toBeInTheDocument();
-    expect(screen.getByText('tags')).toBeInTheDocument();
-    expect(screen.getByText('color')).toBeInTheDocument();
+    expect(screen.getByText('Notizen')).toBeInTheDocument();
+    expect(screen.getByText('Tags')).toBeInTheDocument();
+    expect(screen.getByText('Farbe')).toBeInTheDocument();
   });
 
   it('caps chips at 4 and appends a "+N more" overflow chip', () => {
@@ -144,13 +144,13 @@ describe('ActivityTableView', () => {
       />,
     );
 
-    expect(screen.getByText('name')).toBeInTheDocument();
-    expect(screen.getByText('notes')).toBeInTheDocument();
-    expect(screen.getByText('tags')).toBeInTheDocument();
-    expect(screen.getByText('icon')).toBeInTheDocument();
-    expect(screen.getByText('+2 more')).toBeInTheDocument();
-    expect(screen.queryByText('color')).toBeNull();
-    expect(screen.queryByText('visibility')).toBeNull();
+    expect(screen.getByText('Name')).toBeInTheDocument();
+    expect(screen.getByText('Notizen')).toBeInTheDocument();
+    expect(screen.getByText('Tags')).toBeInTheDocument();
+    expect(screen.getByText('Symbol')).toBeInTheDocument();
+    expect(screen.getByText('+2 weitere')).toBeInTheDocument();
+    expect(screen.queryByText('Farbe')).toBeNull();
+    expect(screen.queryByText('Sichtbarkeit')).toBeNull();
   });
 
   it('renders no chips for a non-update entry', () => {
@@ -165,7 +165,7 @@ describe('ActivityTableView', () => {
       />,
     );
 
-    expect(screen.queryByText('notes')).toBeNull();
-    expect(screen.queryByText('tags')).toBeNull();
+    expect(screen.queryByText('Notizen')).toBeNull();
+    expect(screen.queryByText('Tags')).toBeNull();
   });
 });

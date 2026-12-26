@@ -90,7 +90,7 @@ export function BinDetailContent({
               onClick={onClearSuggestions}
               className="mt-2 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              Dismiss
+              Verwerfen
             </button>
           </div>
         )}

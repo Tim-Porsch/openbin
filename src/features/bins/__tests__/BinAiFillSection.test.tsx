@@ -29,7 +29,7 @@ describe('BinAiFillSection', () => {
     const onAnalyze = vi.fn();
     renderSection({ photos: [new File(['img'], 'a.jpg', { type: 'image/jpeg' })], onAnalyze });
 
-    const button = screen.getByRole('button', { name: /populate using ai/i });
+    const button = screen.getByRole('button', { name: /Mit KI ausfüllen/i });
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(onAnalyze).toHaveBeenCalledTimes(1);
@@ -38,7 +38,7 @@ describe('BinAiFillSection', () => {
   it('disables Populate using AI when no photos are attached', () => {
     renderSection({ photos: [] });
 
-    expect(screen.getByRole('button', { name: /populate using ai/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Mit KI ausfüllen/i })).toBeDisabled();
   });
 
   it('shows the error card when analysis fails', () => {
@@ -54,8 +54,8 @@ describe('BinAiFillSection', () => {
       onAnalyze,
     });
 
-    expect(screen.getByText(/ai filled 2 fields/i)).toBeInTheDocument();
-    const button = screen.getByRole('button', { name: /populate using ai/i });
+    expect(screen.getByText(/KI hat 2 Felder ausgefüllt/i)).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: /Mit KI ausfüllen/i });
     expect(button).toBeEnabled();
     expect(button.className).toContain('w-full');
     expect(button.className).toContain('min-h-[44px]');
@@ -66,13 +66,13 @@ describe('BinAiFillSection', () => {
   it('disables the success-state Populate using AI button when no photos are attached', () => {
     renderSection({ filledCount: 1, photos: [] });
 
-    expect(screen.getByText(/ai filled 1 field/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /populate using ai/i })).toBeDisabled();
+    expect(screen.getByText(/KI hat 1 Feld ausgefüllt/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Mit KI ausfüllen/i })).toBeDisabled();
   });
 
   it('does not duplicate Populate using AI in the normal ready state', () => {
     renderSection({ photos: [new File(['img'], 'a.jpg', { type: 'image/jpeg' })] });
 
-    expect(screen.getAllByRole('button', { name: /populate using ai/i })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Mit KI ausfüllen/i })).toHaveLength(1);
   });
 });

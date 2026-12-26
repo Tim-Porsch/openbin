@@ -8,6 +8,14 @@ vi.mock('@/components/ui/toast', () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
 
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+  }),
+}));
+
 vi.mock('@/features/items/itemActions', () => ({
   checkoutItemSafe: vi.fn().mockResolvedValue({ ok: true }),
   removeItemSafe: vi.fn().mockResolvedValue({ ok: true }),
@@ -46,7 +54,7 @@ describe('BinItemGroup', () => {
 
   it('hides items by default (collapsed) for non-item kinds', () => {
     renderGroup(baseMatch);
-    const toggle = screen.getByRole('button', { name: /show 2 items in camping gear/i });
+    const toggle = screen.getByRole('button', { name: /2 Gegenstände in Camping Gear anzeigen/i });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -58,14 +66,14 @@ describe('BinItemGroup', () => {
       relevance: 'contains "drill"',
     };
     renderGroup(match);
-    const toggle = screen.getByRole('button', { name: /hide 1 item in camping gear/i });
+    const toggle = screen.getByRole('button', { name: /1 Gegenstand in Camping Gear ausblenden/i });
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('clicking the disclosure toggles aria-expanded and does not invoke onBinClick', () => {
     const onBinClick = vi.fn();
     renderGroup(baseMatch, onBinClick);
-    const toggle = screen.getByRole('button', { name: /show 2 items in camping gear/i });
+    const toggle = screen.getByRole('button', { name: /2 Gegenstände in Camping Gear anzeigen/i });
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(onBinClick).not.toHaveBeenCalled();
@@ -74,7 +82,7 @@ describe('BinItemGroup', () => {
   it('clicking the bin name area calls onBinClick', () => {
     const onBinClick = vi.fn();
     renderGroup(baseMatch, onBinClick);
-    fireEvent.click(screen.getByRole('button', { name: /open camping gear/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Camping Gear öffnen/i }));
     expect(onBinClick).toHaveBeenCalledWith('b1', undefined);
   });
 
@@ -85,9 +93,9 @@ describe('BinItemGroup', () => {
       total_item_count: 12,
     };
     renderGroup(match);
-    expect(screen.queryByRole('button', { name: /show.*items/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /hide.*items/i })).toBeNull();
-    expect(screen.getByText('12 items')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /anzeigen/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /ausblenden/i })).toBeNull();
+    expect(screen.getByText('12 Gegenstände')).toBeDefined();
   });
 
   it('renders header-only (no pill) when bin has no items at all', () => {
@@ -97,7 +105,7 @@ describe('BinItemGroup', () => {
       total_item_count: 0,
     };
     renderGroup(match);
-    expect(screen.queryByRole('button', { name: /items/i })).toBeNull();
-    expect(screen.queryByText(/items/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /gegenständ/i })).toBeNull();
+    expect(screen.queryByText(/gegenständ/i)).toBeNull();
   });
 });

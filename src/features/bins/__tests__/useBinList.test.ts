@@ -150,7 +150,7 @@ describe('useBinList', () => {
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/bins?location_id=test-location');
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/bins?location_id=test-location', expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(result.current.bins).toEqual(bins);
   });
 
@@ -528,6 +528,6 @@ describe('useAllTags', () => {
       expect(result.current.length).toBeGreaterThan(0);
     });
     expect(result.current).toEqual(['alpha', 'beta', 'gamma']);
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/tags?location_id=test-location&limit=100');
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/tags?location_id=test-location&limit=100', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 });

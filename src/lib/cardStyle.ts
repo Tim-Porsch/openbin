@@ -72,9 +72,9 @@ function getColorBg(colorPreset: ColorPreset | undefined): string | undefined {
 }
 
 const SECONDARY_COLOR_LABEL: Partial<Record<CardStyleVariant, string>> = {
-  border: 'Border Color',
-  gradient: 'End Color',
-  stripe: 'Stripe Color',
+  border: 'Rahmenfarbe',
+  gradient: 'Endfarbe',
+  stripe: 'Streifenfarbe',
 };
 
 /** Get the secondary color info for a card style, or null if the variant doesn't use one. */

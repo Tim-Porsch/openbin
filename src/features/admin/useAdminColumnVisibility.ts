@@ -17,11 +17,11 @@ const DEFAULT_VISIBILITY: Record<AdminFieldKey, boolean> = {
 };
 
 export const ADMIN_FIELD_LABELS: Record<AdminFieldKey, string> = {
-  email: 'Email', role: 'Role', plan: 'Plan', status: 'Status',
-  bins: 'Bins', locations: 'Locations', storage: 'Storage', created: 'Created',
-  lastActive: 'Last Active', items: 'Items', photos: 'Photos', scans30d: 'Scans (30d)',
-  aiCredits: 'AI Credits', apiKeys: 'API Keys', apiRequests7d: 'API Reqs (7d)',
-  binPct: 'Bin %', storagePct: 'Storage %', binsCreated7d: 'New Bins (7d)', accountAge: 'Age',
+  email: 'E-Mail', role: 'Rolle', plan: 'Tarif', status: 'Status',
+  bins: 'Kisten', locations: 'Standorte', storage: 'Speicher', created: 'Erstellt',
+  lastActive: 'Zuletzt aktiv', items: 'Gegenstände', photos: 'Fotos', scans30d: 'Scans (30T)',
+  aiCredits: 'KI-Credits', apiKeys: 'API-Schlüssel', apiRequests7d: 'API-Anfragen (7T)',
+  binPct: 'Kisten %', storagePct: 'Speicher %', binsCreated7d: 'Neue Kisten (7T)', accountAge: 'Alter',
 };
 
 export const TOGGLEABLE_FIELDS: AdminFieldKey[] = [

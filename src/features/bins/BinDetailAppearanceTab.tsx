@@ -32,7 +32,7 @@ export function BinDetailAppearanceTab({ bin, autoSave, photos }: BinDetailAppea
   return (
     <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:items-start">
       <div className="space-y-3 lg:sticky lg:top-2">
-        <Label>Preview</Label>
+        <Label>Vorschau</Label>
         <BinPreviewCard
           name={bin.name}
           color={localColor}
@@ -46,7 +46,7 @@ export function BinDetailAppearanceTab({ bin, autoSave, photos }: BinDetailAppea
       </div>
       <div className="space-y-5 min-w-0">
         <div className="space-y-2">
-          <Label>Icon</Label>
+          <Label>Symbol</Label>
           <IconPicker
             value={localIcon}
             onChange={(icon) => {
@@ -56,7 +56,7 @@ export function BinDetailAppearanceTab({ bin, autoSave, photos }: BinDetailAppea
           />
         </div>
         <div className="space-y-2">
-          <Label>Color</Label>
+          <Label>Farbe</Label>
           <ColorPicker
             value={localColor}
             onChange={(color) => {
@@ -77,7 +77,7 @@ export function BinDetailAppearanceTab({ bin, autoSave, photos }: BinDetailAppea
           />
         </div>
         <div className="space-y-2">
-          <Label>Style</Label>
+          <Label>Stil</Label>
           <StylePicker
             value={localCardStyle}
             color={localColor}

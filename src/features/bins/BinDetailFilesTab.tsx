@@ -5,6 +5,7 @@ import { AttachmentsList } from '@/features/attachments/AttachmentsList';
 import { useAttachments } from '@/features/attachments/useAttachments';
 import { PhotoGallery } from '@/features/photos/PhotoGallery';
 import { isAttachmentsEnabled } from '@/lib/qrConfig';
+import { useTerminology } from '@/lib/terminology';
 import { usePlan } from '@/lib/usePlan';
 import { useUserPreferences } from '@/lib/userPreferences';
 import { sectionHeader } from '@/lib/utils';
@@ -21,6 +22,7 @@ interface BinDetailFilesTabProps {
 }
 
 export function BinDetailFilesTab({ binId, photos, canEdit }: BinDetailFilesTabProps) {
+  const t = useTerminology();
   const attachmentsOn = isAttachmentsEnabled();
   const { planInfo, isGated } = usePlan();
   const attachmentsGated = isGated('attachments');
@@ -41,8 +43,8 @@ export function BinDetailFilesTab({ binId, photos, canEdit }: BinDetailFilesTabP
     return (
       <EmptyState
         icon={Paperclip}
-        title="No files"
-        subtitle="Photos and attachments added to this bin will appear here."
+        title="Keine Dateien"
+        subtitle={`Fotos und Anhänge zu dieser ${t.bin} erscheinen hier.`}
         compact
       />
     );
@@ -54,7 +56,7 @@ export function BinDetailFilesTab({ binId, photos, canEdit }: BinDetailFilesTabP
         <section aria-labelledby={showSectionLabels ? photosLabelId : undefined} className="flex flex-col gap-1">
           {showSectionLabels && (
             <h3 id={photosLabelId} className={sectionHeader}>
-              Photos
+              Fotos
             </h3>
           )}
           <PhotoGallery binId={binId} variant="inline" />
@@ -64,14 +66,14 @@ export function BinDetailFilesTab({ binId, photos, canEdit }: BinDetailFilesTabP
         <section aria-labelledby={showSectionLabels ? docsLabelId : undefined} className="flex flex-col gap-1">
           {showSectionLabels && (
             <h3 id={docsLabelId} className={sectionHeader}>
-              Documents
+              Dokumente
             </h3>
           )}
           {__EE__ && attachmentsGated && canEdit && (
             <Suspense fallback={null}>
               <UpgradePrompt
-                feature="Document Attachments"
-                description="Upload PDFs, spreadsheets, and other files to bins."
+                feature="Dokumentanhänge"
+                description={`Lade PDFs, Tabellen und andere Dateien zu ${t.bins} hoch.`}
                 upgradeAction={planInfo.upgradeAction}
                 dismissKey="attachments"
               />

@@ -4,6 +4,10 @@ import type { Area, Bin } from '@/types';
 import { ItemSheet } from '../ItemSheet';
 import { DEFAULT_ITEM_LIST_OPTIONS, DEFAULT_QR_STYLE } from '../usePrintSettings';
 
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({ bins: 'Kisten', bin: 'Kiste', Bin: 'Kiste', Bins: 'Kisten' }),
+}));
+
 vi.mock('../itemSheetQr', () => ({
   generateItemSheetQrMap: vi.fn(async (binIds: string[]) => {
     const map = new Map<string, string>();
@@ -64,7 +68,7 @@ const baseProps = {
 describe('ItemSheet empty state', () => {
   it('renders "No bins selected" when given no bins', () => {
     render(<ItemSheet {...baseProps} bins={[]} />);
-    expect(screen.getByText('No bins selected')).toBeTruthy();
+    expect(screen.getByText('Keine Kisten ausgewählt')).toBeTruthy();
   });
 });
 
@@ -87,19 +91,19 @@ describe('ItemSheet header', () => {
 
   it('renders an item count when showItemCount is true', async () => {
     render(<ItemSheet {...baseProps} />);
-    await waitFor(() => expect(screen.getByText('2 items')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('2 Gegenstände')).toBeTruthy());
   });
 
   it('shows "1 item" singular when count is one', async () => {
     const bin = makeBin({ items: [{ id: 'i1', name: 'Gloves', quantity: 1 }] });
     render(<ItemSheet {...baseProps} bins={[bin]} />);
-    await waitFor(() => expect(screen.getByText('1 item')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('1 Gegenstand')).toBeTruthy());
   });
 
   it('hides the item count when showItemCount is false', async () => {
     render(<ItemSheet {...baseProps} showItemCount={false} />);
     await waitFor(() => expect(screen.getByText('Winter Gear')).toBeTruthy());
-    expect(screen.queryByText('2 items')).toBeNull();
+    expect(screen.queryByText('2 Gegenstände')).toBeNull();
   });
 
   it('renders the QR as an img when showQrCode is true', async () => {
@@ -181,25 +185,25 @@ describe('ItemSheet table', () => {
 
   it('renders the Notes column header when showNotesColumn is true', async () => {
     render(<ItemSheet {...baseProps} />);
-    await waitFor(() => expect(screen.getByText('Notes')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Notizen')).toBeTruthy());
   });
 
   it('omits the Notes column header when showNotesColumn is false', async () => {
     render(<ItemSheet {...baseProps} showNotesColumn={false} />);
     await waitFor(() => expect(screen.getByText('Gloves')).toBeTruthy());
-    expect(screen.queryByText('Notes')).toBeNull();
+    expect(screen.queryByText('Notizen')).toBeNull();
   });
 
   it('renders the Qty column header when showQuantity is true', async () => {
     render(<ItemSheet {...baseProps} />);
     await waitFor(() => expect(screen.getByText('Gloves')).toBeTruthy());
-    expect(screen.getByText('Qty')).toBeTruthy();
+    expect(screen.getByText('Menge')).toBeTruthy();
   });
 
   it('omits the Qty column header when showQuantity is false', async () => {
     render(<ItemSheet {...baseProps} showQuantity={false} />);
     await waitFor(() => expect(screen.getByText('Gloves')).toBeTruthy());
-    expect(screen.queryByText('Qty')).toBeNull();
+    expect(screen.queryByText('Menge')).toBeNull();
   });
 
   it('applies zebra class to odd rows when zebraStripes is true', async () => {
@@ -246,15 +250,15 @@ describe('ItemSheet table', () => {
     const bin = makeBin({ items: [] });
     render(<ItemSheet {...baseProps} bins={[bin]} blankRowCount={3} />);
     await waitFor(() => expect(screen.getByText('Winter Gear')).toBeTruthy());
-    expect(screen.getByText('Item')).toBeTruthy();
+    expect(screen.getByText('Gegenstand')).toBeTruthy();
     expect(document.querySelectorAll('.item-sheet-blank-row').length).toBe(3);
-    expect(screen.queryByText('No items')).toBeNull();
+    expect(screen.queryByText('Keine Gegenstände')).toBeNull();
   });
 
   it('renders the empty placeholder when no items and blankRowCount = 0', async () => {
     const bin = makeBin({ items: [] });
     render(<ItemSheet {...baseProps} bins={[bin]} blankRowCount={0} />);
-    await waitFor(() => expect(screen.getByText('No items')).toBeTruthy());
-    expect(screen.queryByText('Item')).toBeNull();
+    await waitFor(() => expect(screen.getByText('Keine Gegenstände')).toBeTruthy());
+    expect(screen.queryByText('Gegenstand')).toBeNull();
   });
 });

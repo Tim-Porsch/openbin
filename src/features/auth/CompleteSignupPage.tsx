@@ -22,11 +22,11 @@ export function CompleteSignupPage() {
 
   const isReacceptance = Boolean(user?.currentTosVersion) || Boolean(user?.currentPrivacyVersion);
   const heading = isReacceptance
-    ? "We've updated our Terms of Service and Privacy Policy"
-    : 'Almost done — confirm to continue';
+    ? "Wir haben unsere Nutzungsbedingungen und Datenschutzerklärung aktualisiert"
+    : 'Fast geschafft – bestätigen und weiter';
   const body = isReacceptance
-    ? 'Please review and accept the updated documents to keep using your account.'
-    : 'Just one more step before you can start using your account.';
+    ? 'Bitte lies die aktualisierten Dokumente und akzeptiere sie, um dein Konto weiter zu nutzen.'
+    : 'Nur noch ein Schritt, dann kannst du dein Konto nutzen.';
 
   async function handleContinue() {
     if (!tosAccepted || submitting) return;
@@ -39,7 +39,7 @@ export function CompleteSignupPage() {
       await refreshSession();
       navigate('/');
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to record consent'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Zustimmung konnte nicht gespeichert werden'), variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -81,7 +81,7 @@ export function CompleteSignupPage() {
               disabled={!tosAccepted || submitting}
               onClick={handleContinue}
             >
-              {submitting ? 'Saving…' : 'Continue'}
+              {submitting ? 'Speichern…' : 'Weiter'}
             </Button>
 
             <button
@@ -89,7 +89,7 @@ export function CompleteSignupPage() {
               onClick={() => logout()}
               className={cn('text-[13px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline-offset-2 hover:underline', focusRing)}
             >
-              Sign out
+              Abmelden
             </button>
           </CardContent>
         </Card>

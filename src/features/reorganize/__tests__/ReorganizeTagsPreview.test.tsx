@@ -6,7 +6,7 @@ import { ReorganizeTagsPreview } from '../ReorganizeTagsPreview';
 import type { TagProposalResult } from '../useReorganizeTags';
 
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bin: 'bin', bins: 'bins' }),
+  useTerminology: () => ({ bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten' }),
 }));
 
 const result: TagProposalResult = {
@@ -89,6 +89,6 @@ describe('ReorganizeTagsPreview', () => {
       result: { taxonomy: { newTags: [], renames: [], merges: [], parents: [] }, assignments: [], summary: 'none' },
       partialResult: { taxonomy: { newTags: [], renames: [], merges: [], parents: [] }, assignments: [], summary: 'none' },
     });
-    expect(screen.getByText(/No tag changes suggested/i)).toBeInTheDocument();
+    expect(screen.getByText(/Keine Tag-Änderungen vorgeschlagen/)).toBeInTheDocument();
   });
 });

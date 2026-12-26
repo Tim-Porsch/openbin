@@ -126,7 +126,7 @@ describe('apiStream', () => {
     const bigChunk = 'x'.repeat(1024 * 1024 + 1);
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(mockStreamResponse([bigChunk]));
     const events = await collect(apiStream('/test', { body: {} }));
-    expect(events).toEqual([{ type: 'error', message: 'Response too large', code: 'STREAM_OVERFLOW' }]);
+    expect(events).toEqual([{ type: 'error', message: 'Die Antwort ist zu groß.', code: 'STREAM_OVERFLOW' }]);
   });
 
   it('reader is released after iteration completes', async () => {

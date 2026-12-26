@@ -79,20 +79,20 @@ describe('AccountSection', () => {
   it('hides password section for OAuth-only users', () => {
     mockAuth({ hasPassword: false });
     renderAccountSection();
-    expect(screen.queryByLabelText('Current Password')).toBeNull();
-    expect(screen.queryByLabelText('New Password')).toBeNull();
+    expect(screen.queryByLabelText('Aktuelles Passwort')).toBeNull();
+    expect(screen.queryByLabelText('Neues Passwort')).toBeNull();
   });
 
   it('shows password section for password users', () => {
     mockAuth({ hasPassword: true });
     renderAccountSection();
-    expect(screen.getByLabelText('Current Password')).toBeTruthy();
-    expect(screen.getByLabelText('New Password')).toBeTruthy();
+    expect(screen.getByLabelText('Aktuelles Passwort')).toBeTruthy();
+    expect(screen.getByLabelText('Neues Passwort')).toBeTruthy();
   });
 
   it('shows delete account button for OAuth-only users', () => {
     mockAuth({ hasPassword: false });
     renderAccountSection();
-    expect(screen.getByText('Delete Account')).toBeTruthy();
+    expect(screen.getByText('Konto löschen')).toBeTruthy();
   });
 });

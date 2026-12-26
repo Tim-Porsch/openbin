@@ -135,7 +135,7 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
       ref={containerRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Photo ${currentIndex + 1} of ${photos.length}: ${photo.filename}`}
+      aria-label={`Foto ${currentIndex + 1} von ${photos.length}: ${photo.filename}`}
       tabIndex={-1}
       className="fixed inset-0 z-[70] flex items-center justify-center outline-none"
       onTouchStart={onTouchStart}
@@ -167,31 +167,31 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
           <Button
             variant="ghost"
             size="icon"
-            aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
+            aria-label={zoomed ? 'Verkleinern' : 'Vergrößern'}
             className="size-10 bg-[var(--overlay-button)] text-white hover:bg-[var(--overlay-button-hover)]"
             onClick={() => setZoomed(!zoomed)}
           >
             {zoomed ? <ZoomOut /> : <ZoomIn />}
           </Button>
           {onDelete && (
-            <Tooltip content="Delete photo" side="bottom">
+            <Tooltip content="Foto löschen" side="bottom">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => onDelete(photo)}
-                aria-label="Delete photo"
+                aria-label="Foto löschen"
                 className="rounded-[var(--radius-sm)] h-10 w-10 bg-[var(--overlay-button)] text-white hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)]"
               >
                 <Trash2 className="h-5 w-5" />
               </Button>
             </Tooltip>
           )}
-          <Tooltip content="Close" side="bottom">
+          <Tooltip content="Schließen" side="bottom">
             <Button
               variant="ghost"
               size="icon"
               onClick={handleClose}
-              aria-label="Close"
+              aria-label="Schließen"
               className="rounded-[var(--radius-sm)] h-10 w-10 bg-[var(--overlay-button)] text-white hover:bg-[var(--overlay-button-hover)]"
             >
               <X className="h-5 w-5" />
@@ -220,7 +220,7 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
               size="icon"
               onClick={goPrev}
               disabled={!hasPrev}
-              aria-label="Previous photo"
+              aria-label="Vorheriges Foto"
               className={cn(
                 'absolute left-2 top-1/2 -translate-y-1/2 rounded-[var(--radius-sm)] h-10 w-10 bg-[var(--overlay-button)] text-white hover:bg-[var(--overlay-button-hover)] transition-opacity',
                 !hasPrev && 'opacity-30 pointer-events-none',
@@ -233,7 +233,7 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
               size="icon"
               onClick={goNext}
               disabled={!hasNext}
-              aria-label="Next photo"
+              aria-label="Nächstes Foto"
               className={cn(
                 'absolute right-2 top-1/2 -translate-y-1/2 rounded-[var(--radius-sm)] h-10 w-10 bg-[var(--overlay-button)] text-white hover:bg-[var(--overlay-button-hover)] transition-opacity',
                 !hasNext && 'opacity-30 pointer-events-none',
@@ -246,13 +246,13 @@ export function PhotoLightbox({ photos, initialIndex, onClose, onDelete }: Photo
 
         {/* Dot indicators */}
         {showNav && (
-          <nav className="flex gap-1.5 mt-4" aria-label="Photo navigation">
+          <nav className="flex gap-1.5 mt-4" aria-label="Foto-Navigation">
             {photos.map((p, i) => (
               <button
                 key={p.id}
                 type="button"
                 aria-current={i === currentIndex ? 'true' : undefined}
-                aria-label={`Go to photo ${i + 1}${i === currentIndex ? ' (current)' : ''}`}
+                aria-label={`Zu Foto ${i + 1}${i === currentIndex ? ' (aktuell)' : ''}`}
                 onClick={() => {
                   setZoomed(false);
                   setCurrentIndex(i);

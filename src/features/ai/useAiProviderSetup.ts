@@ -90,10 +90,10 @@ export function useAiProviderSetup(opts?: UseAiProviderSetupOptions): AiProvider
         endpointUrl: provider === 'openai-compatible' ? endpointUrl : undefined,
       });
       setConfigured(true);
-      showToast({ message: 'AI settings saved' });
+      showToast({ message: 'KI-Einstellungen gespeichert' });
       opts?.onSaveSuccess?.();
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to save AI settings') });
+      showToast({ message: getErrorMessage(err, 'KI-Einstellungen konnten nicht gespeichert werden') });
     } finally {
       setSaving(false);
     }

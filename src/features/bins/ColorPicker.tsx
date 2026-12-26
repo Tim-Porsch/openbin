@@ -39,7 +39,7 @@ export function HueGradientPicker({ value, onChange }: { value: string; onChange
         <button
           type="button"
           onClick={() => onChange('')}
-          title="Choose a color"
+          title="Farbe auswählen"
           className={cn(
             'h-7 w-7 rounded-full transition-colors',
             !value
@@ -51,7 +51,7 @@ export function HueGradientPicker({ value, onChange }: { value: string; onChange
         <button
           type="button"
           onClick={() => onChange('black')}
-          title="Black"
+          title="Schwarz"
           className={cn(
             'h-7 w-7 rounded-full transition-colors',
             isBlack
@@ -63,7 +63,7 @@ export function HueGradientPicker({ value, onChange }: { value: string; onChange
         <button
           type="button"
           onClick={() => onChange('white')}
-          title="White"
+          title="Weiß"
           className={cn(
             'h-7 w-7 rounded-full border border-[var(--border-subtle)] transition-colors',
             isWhite
@@ -75,7 +75,7 @@ export function HueGradientPicker({ value, onChange }: { value: string; onChange
         <button
           type="button"
           onClick={() => onChange(buildColorKey('neutral', currentShade))}
-          title="Gray"
+          title="Grau"
           className={cn(
             'h-7 w-7 rounded-full transition-colors',
             isNeutral
@@ -157,8 +157,8 @@ export function ColorPicker({ value, onChange, secondaryLabel, secondaryValue, o
   const hasSecondary = !!(secondaryLabel && onSecondaryChange);
   const secondaryPreset = hasSecondary ? resolveColor(secondaryValue ?? '') : undefined;
 
-  const primaryLabel = preset?.label ?? 'None';
-  const secondaryDisplayLabel = secondaryPreset?.label ?? 'None';
+  const primaryLabel = preset?.label ?? 'Keine';
+  const secondaryDisplayLabel = secondaryPreset?.label ?? 'Keine';
 
   return (
     <div className="space-y-2">
@@ -186,7 +186,7 @@ export function ColorPicker({ value, onChange, secondaryLabel, secondaryValue, o
       {open && (
         <div className="space-y-3 p-2 rounded-[var(--radius-sm)] border border-[var(--border-flat)] bg-[var(--bg-elevated)]">
           {hasSecondary && (
-            <p className="text-[12px] text-[var(--text-tertiary)]">Color</p>
+            <p className="text-[12px] text-[var(--text-tertiary)]">Farbe</p>
           )}
           <HueGradientPicker value={value} onChange={onChange} />
           {hasSecondary && (

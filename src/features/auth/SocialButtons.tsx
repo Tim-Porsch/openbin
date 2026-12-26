@@ -8,7 +8,7 @@ const BUTTON_CLASSES = cn(
 
 const PROVIDERS = {
   google: {
-    label: 'Continue with Google',
+    label: 'Weiter mit Google',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -19,7 +19,7 @@ const PROVIDERS = {
     ),
   },
   apple: {
-    label: 'Continue with Apple',
+    label: 'Weiter mit Apple',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
         <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.32 2.32-1.55 4.3-3.74 4.25z" />
@@ -43,7 +43,7 @@ export function SocialButtons({ providers, oidcDisplayName }: SocialButtonsProps
           return (
             <a key="oidc" href="/api/auth/oauth/oidc" className={BUTTON_CLASSES}>
               <KeyRound className="h-5 w-5" aria-hidden="true" />
-              {`Continue with ${oidcDisplayName || 'Single Sign-On'}`}
+              {`Weiter mit ${oidcDisplayName || 'Single Sign-On'}`}
             </a>
           );
         }
@@ -64,7 +64,7 @@ export function SocialDivider() {
   return (
     <div className="flex items-center gap-3 my-4">
       <div className="flex-1 border-t border-[var(--border-subtle)]" />
-      <span className="text-[13px] text-[var(--text-tertiary)]">or</span>
+      <span className="text-[13px] text-[var(--text-tertiary)]">oder</span>
       <div className="flex-1 border-t border-[var(--border-subtle)]" />
     </div>
   );

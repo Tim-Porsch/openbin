@@ -31,7 +31,7 @@ export function makePaper(grid: PaperGrid, orientation: 'portrait' | 'landscape'
   const font = Math.min(24, Math.max(4, side * 0.17));
   return {
     key: 'paper',
-    name: `${grid.size} · ${grid.columns * grid.rows} per sheet`,
+    name: `${grid.size} · ${grid.columns * grid.rows} pro Blatt`,
     pageWidth: mmToInches(width),
     pageHeight: mmToInches(height),
     orientation,

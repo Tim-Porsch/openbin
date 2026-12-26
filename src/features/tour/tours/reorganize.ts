@@ -7,9 +7,9 @@ const steps: TourStep[] = [
     id: 'reorganize-mode',
     selector: '[data-tour="reorganize-mode"]',
     placement: 'bottom',
-    title: 'Regroup bins or tags',
+    title: 'Kisten oder Tags neu gruppieren',
     body: (ctx) =>
-      `Pick bins mode to split or merge overstuffed ${ctx.terminology.bins}; pick tags mode to consolidate tag vocabulary across ${ctx.terminology.bins}.`,
+      `Wähle den Modus für ${ctx.terminology.bins}, um überfüllte ${ctx.terminology.bins} aufzuteilen oder zusammenzuführen; im Tags-Modus vereinheitlichst du die Tags über alle ${ctx.terminology.bins}.`,
     route: '/reorganize',
     condition: (ctx) => ctx.canWrite && ctx.aiEnabled,
     mobilePlacement: 'bottom',
@@ -18,9 +18,9 @@ const steps: TourStep[] = [
     id: 'reorganize-selector',
     selector: '[data-tour="reorganize-selector"]',
     placement: 'right',
-    title: 'Focus the AI',
+    title: 'KI fokussieren',
     body: (ctx) =>
-      `Pick a handful of ${ctx.terminology.bins} or tags. The AI does better with focused input than the whole ${ctx.terminology.location}.`,
+      `Wähle ein paar ${ctx.terminology.bins} oder Tags aus. Die KI arbeitet mit fokussierten Eingaben besser als mit dem ganzen ${ctx.terminology.location}.`,
     route: '/reorganize',
     condition: (ctx) => ctx.canWrite && ctx.aiEnabled,
     mobilePlacement: 'bottom',
@@ -29,19 +29,19 @@ const steps: TourStep[] = [
     id: 'reorganize-submit',
     selector: '[data-tour="reorganize-submit"]',
     placement: 'left',
-    title: 'Preview, then apply',
-    body: 'Preview every change before committing. Nothing moves until you say go.',
+    title: 'Vorschau, dann anwenden',
+    body: 'Sieh dir jede Änderung vor dem Übernehmen an. Nichts bewegt sich, bis du zustimmst.',
     route: '/reorganize',
     condition: (ctx) => ctx.canWrite && ctx.aiEnabled,
     mobilePlacement: 'top',
-    buttonLabel: 'Got it',
+    buttonLabel: 'Verstanden',
   },
 ];
 
 export const reorganize: TourDefinition = {
   id: 'reorganize',
-  title: 'Reorganize with AI',
-  summary: 'Regroup bins or consolidate tags',
+  title: 'Mit KI neu ordnen',
+  summary: 'Kisten umgruppieren oder Tags zusammenführen',
   icon: Shuffle,
   steps,
 };

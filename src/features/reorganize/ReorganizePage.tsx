@@ -67,12 +67,12 @@ export function ReorganizePage() {
   if (reorganizeGated) {
     return (
       <div className="page-content max-w-6xl">
-        <PageHeader title="Reorganize" back />
+        <PageHeader title="Neu organisieren" back />
         {__EE__ && (
           <Suspense fallback={null}>
             <UpgradePrompt
-              feature="Reorganize"
-              description={`AI-powered ${t.bin} reorganization is available on the Pro plan.`}
+              feature="Neuorganisation"
+              description={`KI-gestützte Neuorganisation für ${t.bins} ist im Pro-Tarif verfügbar.`}
               upgradeAction={planInfo.upgradeAction}
             />
           </Suspense>
@@ -84,7 +84,7 @@ export function ReorganizePage() {
   if (isLoading) {
     return (
       <div className="page-content max-w-6xl">
-        <PageHeader title="Reorganize" back />
+        <PageHeader title="Neu organisieren" back />
         <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start gap-4">
           <div className="flex flex-col gap-4">
             {[1, 2].map((i) => (
@@ -116,7 +116,7 @@ export function ReorganizePage() {
 
   return (
     <div className="page-content max-w-6xl">
-      <PageHeader title="Reorganize" back actions={<TourLauncher tourId="reorganize" />} />
+      <PageHeader title="Neu organisieren" back actions={<TourLauncher tourId="reorganize" />} />
 
       <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start gap-4">
         <div className="flex flex-col gap-4">

@@ -12,7 +12,7 @@ export function HelpSheet({ isOpen, onClose }: HelpSheetProps) {
 		<Dialog open={isOpen} onOpenChange={(next) => { if (!next) onClose(); }}>
 			<DialogContent className="max-w-sm" centered>
 				<DialogHeader>
-					<DialogTitle>Photo tips</DialogTitle>
+					<DialogTitle>Fototipps</DialogTitle>
 				</DialogHeader>
 				<ul className="flex flex-col gap-3">
 					{CAMERA_TIPS.map((tip) => {
@@ -39,7 +39,7 @@ export function HelpSheet({ isOpen, onClose }: HelpSheetProps) {
 						onClick={onClose}
 						className="w-full sm:w-auto"
 					>
-						Got it
+						Verstanden
 					</Button>
 				</DialogFooter>
 			</DialogContent>

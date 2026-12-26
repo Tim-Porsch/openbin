@@ -114,9 +114,9 @@ describe('useTranscription', () => {
 
     expect(result.current.state).toBe('idle');
     expect(result.current.isBusy).toBe(false);
-    expect(result.current.error).toMatch(/denied/i);
+    expect(result.current.error).toMatch(/verweigert/i);
     expect(mocks.showToast).toHaveBeenCalledWith(
-      expect.objectContaining({ variant: 'error', message: expect.stringMatching(/denied/i) }),
+      expect.objectContaining({ variant: 'error', message: expect.stringMatching(/verweigert/i) }),
     );
   });
 
@@ -265,13 +265,13 @@ describe('useTranscription', () => {
 
     await waitFor(() => {
       expect(result.current.state).toBe('idle');
-      expect(result.current.error).toBe('Transcription failed. Try again.');
+      expect(result.current.error).toBe('Transkription fehlgeschlagen. Versuch es noch einmal.');
     });
     expect(result.current.isBusy).toBe(false);
     expect(mocks.showToast).toHaveBeenLastCalledWith(
       expect.objectContaining({
         variant: 'error',
-        action: expect.objectContaining({ label: 'Retry' }),
+        action: expect.objectContaining({ label: 'Erneut versuchen' }),
       }),
     );
   });

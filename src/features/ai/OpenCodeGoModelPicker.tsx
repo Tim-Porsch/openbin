@@ -114,12 +114,12 @@ export function OpenCodeGoModelPicker({
   const showDefaultValue = value === '' && !!defaultOptionLabel;
 
   const triggerLabel = loadingFirstTime
-    ? 'Loading models…'
+    ? 'Modelle werden geladen…'
     : showDefaultValue
       ? defaultOptionLabel
       : selectedModel
         ? formatOpenCodeGoModelLabel(selectedModel)
-        : value || placeholder || 'Select model';
+        : value || placeholder || 'Modell auswählen';
 
   const query = search.trim().toLowerCase();
   const filtered = models.filter((model) => matchesOpenCodeGoModelQuery(model, query));
@@ -238,7 +238,7 @@ export function OpenCodeGoModelPicker({
               onClick={onRetry}
               className="font-medium underline underline-offset-2 hover:no-underline"
             >
-              Retry
+              Erneut versuchen
             </button>
           )}
         </div>
@@ -254,10 +254,10 @@ export function OpenCodeGoModelPicker({
           {loadingFirstTime ? (
             <output className="flex items-center gap-2 p-3 text-[12px] text-[var(--text-tertiary)]">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Loading models…
+              Modelle werden geladen…
             </output>
           ) : errorWithoutModels ? (
-            <div className="p-3 text-[12px] text-[var(--text-tertiary)]">Models unavailable.</div>
+            <div className="p-3 text-[12px] text-[var(--text-tertiary)]">Modelle nicht verfügbar.</div>
           ) : (
             <>
               <div className="border-b border-[var(--border-subtle)] p-2">
@@ -270,8 +270,8 @@ export function OpenCodeGoModelPicker({
                     setActiveIndex(0);
                   }}
                   onKeyDown={handleSearchKeyDown}
-                  placeholder="Search models…"
-                  aria-label="Search models"
+                  placeholder="Modelle suchen…"
+                  aria-label="Modelle suchen"
                   aria-controls={listboxId}
                   aria-activedescendant={activeOptionId}
                   className="h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-flat)] bg-[var(--bg-input)] px-2.5 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:ring-1 focus:ring-[var(--accent)]"
@@ -280,7 +280,7 @@ export function OpenCodeGoModelPicker({
               <div
                 role="listbox"
                 id={listboxId}
-                aria-label={ariaLabel ? `${ariaLabel} options` : 'Models'}
+                aria-label={ariaLabel ? `${ariaLabel}-Optionen` : 'Modelle'}
                 className="max-h-64 overflow-y-auto py-1"
               >
                 {options.map((option, index) => {
@@ -371,7 +371,7 @@ export function OpenCodeGoModelPicker({
 
                 {!hasOptions && (
                   <p className="px-3 py-3 text-[12px] text-[var(--text-tertiary)]">
-                    {query ? 'No models match' : 'No models available.'}
+                    {query ? 'Keine passenden Modelle' : 'Keine Modelle verfügbar.'}
                   </p>
                 )}
               </div>
@@ -425,10 +425,10 @@ export function OpenCodeGoModelInfo({
           <Badge key={badge.label} badge={badge} />
         ))}
         {model.contextLimit != null && (
-          <span>{formatContextLimit(model.contextLimit)} context</span>
+          <span>{formatContextLimit(model.contextLimit)} Kontext</span>
         )}
         {model.outputLimit != null && (
-          <span>{formatContextLimit(model.outputLimit)} max output</span>
+          <span>{formatContextLimit(model.outputLimit)} max. Ausgabe</span>
         )}
       </div>
       <OpenCodeGoModelWarnings model={model} />
@@ -439,7 +439,7 @@ export function OpenCodeGoModelInfo({
 export function OpenCodeGoKeyHint({ compact = false }: { compact?: boolean }) {
   return (
     <p className={cn('text-[var(--text-tertiary)]', compact ? 'text-[11px]' : 'text-[12px]')}>
-      OpenCode Go subscription key — requires a Go or Go Plus plan. Create one under API keys at{' '}
+      OpenCode-Go-Abonnementschlüssel – erfordert einen Go- oder Go-Plus-Tarif. Erstelle einen unter API-Schlüssel auf{' '}
       <a
         href={OPENCODE_GO_CONSOLE_URL}
         target="_blank"

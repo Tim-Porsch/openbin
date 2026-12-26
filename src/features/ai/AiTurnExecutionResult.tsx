@@ -15,9 +15,9 @@ export function AiTurnExecutionResult({ result, onBinClick }: AiTurnExecutionRes
       <div className="flex items-center gap-2 text-[14px] text-[var(--text-primary)]">
         <Check className="h-4 w-4 text-[var(--color-success)]" strokeWidth={3} />
         <span>
-          Applied {completedCount} {plural(completedCount, 'change')}
+          Angewendet: {completedCount} {plural(completedCount, 'Änderung', 'Änderungen')}
           {result.failedCount > 0 && (
-            <span className="text-[var(--destructive)]"> · {result.failedCount} failed</span>
+            <span className="text-[var(--destructive)]"> · {result.failedCount} fehlgeschlagen</span>
           )}
         </span>
       </div>

@@ -12,12 +12,12 @@ export function AddMoreTile({ sizes, onClick }: AddMoreTileProps) {
       <button
         type="button"
         onClick={onClick}
-        aria-label="Add more photos"
+        aria-label="Weitere Fotos hinzufügen"
         className="flex flex-col items-center justify-center gap-1 rounded-[6px] border-2 border-dashed border-[var(--border-flat)] text-[var(--text-tertiary)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg-input)] hover:text-[var(--accent)]"
         style={{ width: sizes.binSize, height: sizes.binSize }}
       >
         <Plus className="h-5 w-5" />
-        <span className="text-[11px] leading-tight">Add</span>
+        <span className="text-[11px] leading-tight">Hinzufügen</span>
       </button>
     </div>
   );

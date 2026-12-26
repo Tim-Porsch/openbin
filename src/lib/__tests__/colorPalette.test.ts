@@ -112,7 +112,7 @@ describe('colorPalette', () => {
       const preset = resolveColor('210:2');
       expect(preset).toBeDefined();
       expect(preset?.key).toBe('210:2');
-      expect(preset?.label).toBe('Blue');
+      expect(preset?.label).toBe('Blau');
       expect(preset?.dot).toMatch(/^#[0-9A-F]{6}$/);
       expect(preset?.bg).toMatch(/^#[0-9A-F]{6}$/);
       expect(preset?.ref).toMatch(/^#[0-9A-F]{6}$/);
@@ -122,7 +122,7 @@ describe('colorPalette', () => {
     it('resolves neutral key', () => {
       const preset = resolveColor('neutral:2');
       expect(preset).toBeDefined();
-      expect(preset?.label).toBe('Gray');
+      expect(preset?.label).toBe('Grau');
       expect(preset?.bgCss).toContain('color-mix(in oklch,');
     });
 
@@ -150,7 +150,7 @@ describe('colorPalette', () => {
       const preset = resolveColor('black');
       expect(preset).toBeDefined();
       expect(preset?.key).toBe('black');
-      expect(preset?.label).toBe('Black');
+      expect(preset?.label).toBe('Schwarz');
       expect(preset?.ref).toBe('#1C1C1E');
       expect(preset?.dot).toBe('#1C1C1E');
       expect(preset?.bg).toBe('#1C1C1E');
@@ -161,7 +161,7 @@ describe('colorPalette', () => {
       const preset = resolveColor('white');
       expect(preset).toBeDefined();
       expect(preset?.key).toBe('white');
-      expect(preset?.label).toBe('White');
+      expect(preset?.label).toBe('Weiß');
       expect(preset?.ref).toBe('#F2F2F7');
       expect(preset?.dot).toBe('#F2F2F7');
       expect(preset?.bg).toBe('#F2F2F7');

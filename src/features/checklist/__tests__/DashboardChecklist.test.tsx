@@ -37,20 +37,20 @@ describe('DashboardChecklist', () => {
   it('renders the four step rows when visible', () => {
     mockedUseChecklist.mockReturnValue({
       steps: [
-        { id: 'create-bin', title: 'Add your first bin', description: 'a', icon: () => null as any, isComplete: () => false, complete: false },
-        { id: 'add-three-bins', title: 'Build out your shelf', description: 'b', icon: () => null as any, isComplete: () => false, complete: false },
-        { id: 'ask-ai', title: 'Ask AI to find something', description: 'c', icon: () => null as any, isComplete: () => false, complete: false },
-        { id: 'print-label', title: 'Print your first label', description: 'd', icon: () => null as any, isComplete: () => false, complete: false },
+        { id: 'create-bin', title: 'Erste Kiste hinzufügen', description: 'a', icon: () => null as any, isComplete: () => false, complete: false },
+        { id: 'add-three-bins', title: 'Regal einrichten', description: 'b', icon: () => null as any, isComplete: () => false, complete: false },
+        { id: 'ask-ai', title: 'Frag die KI, wo etwas ist', description: 'c', icon: () => null as any, isComplete: () => false, complete: false },
+        { id: 'print-label', title: 'Erstes Etikett drucken', description: 'd', icon: () => null as any, isComplete: () => false, complete: false },
       ] as any,
       completedCount: 0,
       isHidden: false,
       dismiss: vi.fn(),
     });
     render(<DashboardChecklist totalBins={0} setCreateOpen={vi.fn()} />);
-    expect(screen.getByText('Add your first bin')).toBeTruthy();
-    expect(screen.getByText('Build out your shelf')).toBeTruthy();
-    expect(screen.getByText('Ask AI to find something')).toBeTruthy();
-    expect(screen.getByText('Print your first label')).toBeTruthy();
+    expect(screen.getByText('Erste Kiste hinzufügen')).toBeTruthy();
+    expect(screen.getByText('Regal einrichten')).toBeTruthy();
+    expect(screen.getByText('Frag die KI, wo etwas ist')).toBeTruthy();
+    expect(screen.getByText('Erstes Etikett drucken')).toBeTruthy();
   });
 
   it('× button calls dismiss', () => {
@@ -64,7 +64,7 @@ describe('DashboardChecklist', () => {
       dismiss,
     });
     render(<DashboardChecklist totalBins={0} setCreateOpen={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText('Dismiss checklist'));
+    fireEvent.click(screen.getByLabelText('Checkliste ausblenden'));
     expect(dismiss).toHaveBeenCalledOnce();
   });
 });

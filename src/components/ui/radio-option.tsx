@@ -29,7 +29,7 @@ export function RadioOption({ selected, onClick, label, description }: RadioOpti
         {selected && <span className="h-[7px] w-[7px] rounded-full bg-white" />}
       </span>
       <div className="flex-1 min-w-0">
-        <span className="text-[15px] font-medium text-[var(--text-primary)] block truncate">{label}</span>
+        <span className="text-[15px] font-medium text-[var(--text-primary)] block break-words">{label}</span>
         {description && (
           <span className="text-[13px] text-[var(--text-tertiary)] block mt-0.5">{description}</span>
         )}

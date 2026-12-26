@@ -8,11 +8,11 @@ const steps: TourStep[] = [
     id: 'open-palette',
     selector: '[data-tour="ask-composer"]',
     placement: 'bottom',
-    title: 'Ask anything',
+    title: 'Frag einfach',
     body: (ctx) => {
-      if (ctx.isMobile) return `Ask where something is, or tell AI what to do.`;
+      if (ctx.isMobile) return `Frag, wo etwas ist, oder sag der KI, was sie tun soll.`;
       const [shortcut] = formatKeys('mod+j');
-      return `Open Ask AI with ${shortcut} from anywhere.`;
+      return `Öffne „KI fragen“ mit ${shortcut} von überall.`;
     },
     route: '/',
     mobilePlacement: 'bottom',
@@ -27,8 +27,8 @@ const steps: TourStep[] = [
     id: 'voice-input',
     selector: '[data-tour="voice-input"]',
     placement: 'top',
-    title: 'Talk instead of type',
-    body: 'Tap the mic to dictate — great for hands-busy capture.',
+    title: 'Sprechen statt tippen',
+    body: 'Tippe auf das Mikro zum Diktieren – ideal, wenn du gerade keine Hand frei hast.',
     route: '/',
     mobilePlacement: 'top',
   },
@@ -36,9 +36,9 @@ const steps: TourStep[] = [
     id: 'photo-to-bin',
     selector: '[data-tour="photo-to-bin"]',
     placement: 'top',
-    title: 'Drop a photo into the chat',
+    title: 'Foto in den Chat ziehen',
     body: (ctx) =>
-      `Attach a photo and AI creates a ${ctx.terminology.bin} from it — items, tags, notes included.`,
+      `Hänge ein Foto an und die KI erstellt daraus eine ${ctx.terminology.bin} – inklusive Gegenstände, Tags und Notizen.`,
     route: '/',
     condition: (ctx) => ctx.canWrite,
     mobilePlacement: 'top',
@@ -47,19 +47,19 @@ const steps: TourStep[] = [
     id: 'try-query',
     selector: '[data-tour="ask-composer"]',
     placement: 'top',
-    title: 'Try a query',
+    title: 'Teste eine Anfrage',
     body: (ctx) =>
-      `Ask "where are the batteries?" or "create a kitchen utensils ${ctx.terminology.bin}".`,
+      `Frag „Wo sind die Batterien?“ oder „Erstelle eine ${ctx.terminology.bin} für Küchenutensilien“.`,
     route: '/',
     mobilePlacement: 'top',
-    buttonLabel: 'Got it',
+    buttonLabel: 'Verstanden',
   },
 ];
 
 export const askAi: TourDefinition = {
   id: 'ask-ai',
-  title: 'Ask AI & voice',
-  summary: 'Palette, voice dictation, photo-to-bin',
+  title: 'KI fragen & Sprache',
+  summary: 'Befehlspalette, Diktat, Foto zur Kiste',
   icon: MessageCircle,
   steps,
   onEnd: (ctx) => {

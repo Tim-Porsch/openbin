@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { MessageCircle, PackagePlus, Printer, Sparkles } from 'lucide-react';
+import type { Terminology } from '@/lib/terminology';
 
 export type ChecklistStepId = 'create-bin' | 'add-three-bins' | 'ask-ai' | 'print-label';
 
@@ -11,8 +12,8 @@ export interface ChecklistContext {
 
 export interface ChecklistStep {
   id: ChecklistStepId;
-  title: string;
-  description: string;
+  title: (t: Terminology) => string;
+  description: (t: Terminology) => string;
   icon: LucideIcon;
   isComplete: (ctx: ChecklistContext) => boolean;
 }
@@ -20,29 +21,29 @@ export interface ChecklistStep {
 export const CHECKLIST_STEPS: ChecklistStep[] = [
   {
     id: 'create-bin',
-    title: 'Add your first bin',
-    description: 'Snap a photo and let AI fill it in',
+    title: (t) => `Erste ${t.bin} hinzufügen`,
+    description: () => 'Mach ein Foto und lass die KI die Felder ausfüllen',
     icon: PackagePlus,
     isComplete: (ctx) => ctx.totalBins > 0,
   },
   {
     id: 'add-three-bins',
-    title: 'Build out your shelf',
-    description: 'Reach 3 bins so AI search has something to work with',
+    title: () => 'Regal einrichten',
+    description: (t) => `Lege 3 ${t.bins} an, damit die KI-Suche etwas zum Arbeiten hat`,
     icon: Sparkles,
     isComplete: (ctx) => ctx.totalBins >= 3,
   },
   {
     id: 'ask-ai',
-    title: 'Ask AI to find something',
-    description: 'Type a question — AI checks every bin',
+    title: () => 'Frag die KI, wo etwas ist',
+    description: (t) => `Stelle eine Frage – die KI durchsucht alle ${t.bins}`,
     icon: MessageCircle,
     isComplete: (ctx) => ctx.aiAskedAt !== null,
   },
   {
     id: 'print-label',
-    title: 'Print your first label',
-    description: 'A QR sticker turns any bin into a tap-to-open shortcut',
+    title: () => 'Erstes Etikett drucken',
+    description: () => 'Ein QR-Aufkleber beschleunigt den Zugriff per Antippen',
     icon: Printer,
     isComplete: (ctx) => ctx.printVisitedAt !== null,
   },

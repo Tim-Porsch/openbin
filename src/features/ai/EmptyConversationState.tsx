@@ -14,27 +14,27 @@ export function EmptyConversationState({ isScoped, onPickExample }: EmptyConvers
     () =>
       isScoped
         ? [
-            'Auto-tag these based on their contents',
-            'What do these have in common?',
-            `Move all of these to the Garage ${t.area}`,
-            'Suggest better names for these',
-            'Which of these contain electronics?',
+            'Vergib automatisch Tags basierend auf dem Inhalt',
+            'Was haben diese gemeinsam?',
+            `Verschiebe alle in den ${t.area} „Garage“`,
+            'Schlage bessere Namen für diese vor',
+            'Welche davon enthalten Elektronik?',
           ]
         : [
-            'Where is the cordless drill?',
-            `What's in the Camping Gear ${t.bin}?`,
-            `Which ${t.bins} have batteries?`,
-            `Add bungee cords to the Car Supplies ${t.bin}`,
-            `Create a ${t.bin} called Pool Floats in the Garage`,
-            `Duplicate the Power Tools ${t.bin}`,
-            "What's in my trash?",
+            'Wo ist der Akkuschrauber?',
+            `Was ist in der ${t.bin} „Campingausrüstung“?`,
+            `Welche ${t.bins} haben Batterien?`,
+            `Füge der ${t.bin} „Autozubehör“ Spanngummis hinzu`,
+            `Erstelle eine ${t.bin} namens „Pool-Spielzeug“ in „Garage“`,
+            `Dupliziere die ${t.bin} „Elektrowerkzeuge“`,
+            "Was ist in meinem Papierkorb?",
           ],
     [isScoped, t],
   );
 
   return (
     <div className="pt-6 pb-4 space-y-4 animate-fade-in">
-      <p className={categoryHeader}>Try asking</p>
+      <p className={categoryHeader}>Probiere es aus</p>
       <div className="space-y-1.5">
         {examples.map((example) => (
           <button

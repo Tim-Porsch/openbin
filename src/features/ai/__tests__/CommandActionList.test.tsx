@@ -5,9 +5,9 @@ import type { CommandAction } from '../useCommand';
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
-    area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas',
-    location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
   }),
 }));
 
@@ -42,7 +42,7 @@ describe('CommandActionList', () => {
         destructiveCount={1}
       />,
     );
-    expect(screen.getByText(/destructive action/i)).toBeDefined();
+    expect(screen.getByText(/destruktive Aktion/i)).toBeDefined();
   });
 
   it('does NOT render Apply or Back buttons', () => {
@@ -56,7 +56,7 @@ describe('CommandActionList', () => {
         destructiveCount={0}
       />,
     );
-    expect(screen.queryByRole('button', { name: /apply/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /anwenden/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /back/i })).toBeNull();
   });
 

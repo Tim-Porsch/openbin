@@ -11,6 +11,14 @@ vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ activeLocationId: 'loc1' }),
 }));
 
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+  }),
+}));
+
 vi.mock('@/components/ui/toast', () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
@@ -89,11 +97,11 @@ describe('AiTurnQueryResult', () => {
     );
     // First bin: single-item match → auto-expanded.
     expect(
-      screen.getByRole('button', { name: /hide 1 item in drill bin/i }).getAttribute('aria-expanded'),
+      screen.getByRole('button', { name: /1 Gegenstand in Drill Bin ausblenden/i }).getAttribute('aria-expanded'),
     ).toBe('true');
     // Second bin: name match → collapsed.
     expect(
-      screen.getByRole('button', { name: /show 2 items in camping gear/i }).getAttribute('aria-expanded'),
+      screen.getByRole('button', { name: /2 Gegenstände in Camping Gear anzeigen/i }).getAttribute('aria-expanded'),
     ).toBe('false');
   });
 });

@@ -86,7 +86,7 @@ export function DashboardDialogs({
     if (!bin) return;
     setCopiedStyle({ icon: bin.icon, color: bin.color, card_style: bin.card_style });
     clearSelection();
-    showToast({ message: 'Style copied', variant: 'success' });
+    showToast({ message: 'Stil kopiert', variant: 'success' });
   }, [selectedIds, bins, clearSelection, showToast]);
 
   const handlePasteStyle = useCallback(async () => {
@@ -94,7 +94,7 @@ export function DashboardDialogs({
     const ids = [...selectedIds];
     await Promise.all(ids.map((id) => updateBin(id, { icon: copiedStyle.icon, color: copiedStyle.color, cardStyle: copiedStyle.card_style })));
     clearSelection();
-    showToast({ message: `Style applied to ${ids.length} ${ids.length === 1 ? t.bin : t.bins}`, variant: 'success' });
+    showToast({ message: `Stil auf ${ids.length} ${ids.length === 1 ? t.bin : t.bins} angewendet`, variant: 'success' });
   }, [copiedStyle, selectedIds, clearSelection, showToast, t]);
 
   return (

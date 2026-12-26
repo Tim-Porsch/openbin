@@ -32,7 +32,7 @@ function renderMenu(overrides: RenderOverrides = {}) {
   const onUpdate = overrides.onUpdate ?? vi.fn();
   const onReset = overrides.onReset ?? vi.fn();
   const settings: DashboardSettings = { ...baseSettings, ...(overrides.settings ?? {}) };
-  const terminology = overrides.terminology ?? { Bins: 'Bins' };
+  const terminology = overrides.terminology ?? { Bins: 'Kisten' };
   const result = render(
     <DashboardSettingsMenu
       settings={settings}
@@ -42,48 +42,48 @@ function renderMenu(overrides: RenderOverrides = {}) {
     />,
   );
   // Open the popover so its contents are in the DOM.
-  fireEvent.click(screen.getByLabelText('Dashboard settings'));
+  fireEvent.click(screen.getByLabelText('Übersichtseinstellungen'));
   return { ...result, onUpdate, onReset };
 }
 
 describe('DashboardSettingsMenu', () => {
   it('renders each section toggle with role=switch and correct aria-checked', () => {
     renderMenu();
-    expect(screen.getByRole('switch', { name: /stats/i })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('switch', { name: /needs organizing/i })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('switch', { name: /saved searches/i })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('switch', { name: /pinned/i })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('switch', { name: /recent scans/i })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('switch', { name: /checked out/i })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('switch', { name: /activity/i })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('switch', { name: /timestamps/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: /statistik/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: /ordnung nötig/i })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('switch', { name: /gespeicherte suchen/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: /angeheftet/i })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('switch', { name: /letzte scans/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: /ausgeliehen/i })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('switch', { name: /aktivität/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: /zeitstempel/i })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('toggling a section tile calls onUpdate with the corresponding key', () => {
     const { onUpdate } = renderMenu();
-    fireEvent.click(screen.getByRole('switch', { name: /pinned/i }));
+    fireEvent.click(screen.getByRole('switch', { name: /angeheftet/i }));
     expect(onUpdate).toHaveBeenCalledWith({ showPinnedBins: true });
   });
 
   it('toggling timestamps calls onUpdate with showTimestamps', () => {
     const { onUpdate } = renderMenu({ settings: { showTimestamps: false } });
-    fireEvent.click(screen.getByRole('switch', { name: /timestamps/i }));
+    fireEvent.click(screen.getByRole('switch', { name: /zeitstempel/i }));
     expect(onUpdate).toHaveBeenCalledWith({ showTimestamps: true });
   });
 
   it('substitutes terminology.Bins into the Pinned label', () => {
     renderMenu({ terminology: { Bins: 'Containers' } });
-    expect(screen.getByRole('switch', { name: /pinned containers/i })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /angeheftete containers/i })).toBeInTheDocument();
   });
 
   it('substitutes terminology.Bins into the Recent bins label', () => {
     renderMenu({ terminology: { Bins: 'Containers' } });
-    expect(screen.getByText(/recent containers/i)).toBeInTheDocument();
+    expect(screen.getByText(/zuletzt gescannte containers/i)).toBeInTheDocument();
   });
 
   it('renders the recent-bins slider bound to the current count', () => {
     renderMenu({ settings: { recentBinsCount: 12 } });
-    const slider = screen.getByLabelText(/number of recent bins/i) as HTMLInputElement;
+    const slider = screen.getByLabelText(/anzahl der zuletzt gescannten kisten/i) as HTMLInputElement;
     expect(slider.value).toBe('12');
   });
 
@@ -94,7 +94,7 @@ describe('DashboardSettingsMenu', () => {
 
   it('updates recent bins count when the slider changes', () => {
     const { onUpdate } = renderMenu();
-    const slider = screen.getByLabelText(/number of recent bins/i);
+    const slider = screen.getByLabelText(/anzahl der zuletzt gescannten kisten/i);
     fireEvent.change(slider, { target: { value: '10' } });
     expect(onUpdate).toHaveBeenCalledWith({ recentBinsCount: 10 });
   });
@@ -102,14 +102,14 @@ describe('DashboardSettingsMenu', () => {
   it('calls onReset and closes the popover when Reset is clicked', async () => {
     const { onReset } = renderMenu();
     // Popover is open: Sections header is visible.
-    expect(screen.getByText(/^sections$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^abschnitte$/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText(/reset to defaults/i));
+    fireEvent.click(screen.getByText(/auf standard zurücksetzen/i));
     expect(onReset).toHaveBeenCalled();
 
     // usePopover animates exit over ~120ms before unmounting.
     await waitFor(() => {
-      expect(screen.queryByText(/^sections$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^abschnitte$/i)).not.toBeInTheDocument();
     });
   });
 
@@ -118,10 +118,10 @@ describe('DashboardSettingsMenu', () => {
       <DashboardSettingsMenu
         settings={baseSettings}
         onUpdate={vi.fn()}
-        terminology={{ Bins: 'Bins' }}
+        terminology={{ Bins: 'Kisten' }}
       />,
     );
-    fireEvent.click(screen.getByLabelText('Dashboard settings'));
-    expect(screen.queryByText(/reset to defaults/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Übersichtseinstellungen'));
+    expect(screen.queryByText(/auf standard zurücksetzen/i)).not.toBeInTheDocument();
   });
 });

@@ -139,6 +139,7 @@ describe('useAuth', () => {
 
       expect(mockApiFetch).toHaveBeenCalledWith('/api/auth/login', {
         method: 'POST',
+        skipRefresh: true,
         body: { email: 'testuser@example.com', password: 'password' },
       });
       expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_LOCATION)).toBe('loc-1');

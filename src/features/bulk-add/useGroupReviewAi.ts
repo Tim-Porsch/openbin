@@ -81,7 +81,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
     stream: streamAnalyze,
     cancel: cancelAnalyze,
     partialText: analyzePartialText,
-  } = useAiStream<AiSuggestions>('/api/ai/analyze-image/stream', "Couldn't analyze the photo — try again");
+  } = useAiStream<AiSuggestions>('/api/ai/analyze-image/stream', 'Foto konnte nicht analysiert werden – versuche es erneut');
 
   const {
     isStreaming: isCorrecting,
@@ -89,7 +89,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
     stream: streamCorrection,
     cancel: cancelCorrection,
     partialText: correctionPartialText,
-  } = useAiStream<AiSuggestions>('/api/ai/correct/stream', "Couldn't correct — try again");
+  } = useAiStream<AiSuggestions>('/api/ai/correct/stream', 'Korrektur fehlgeschlagen – versuche es erneut');
 
   const {
     isStreaming: isReanalyzing,
@@ -97,7 +97,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
     stream: streamReanalyze,
     cancel: cancelReanalyze,
     partialText: reanalyzePartialText,
-  } = useAiStream<AiSuggestions>('/api/ai/reanalyze-image/stream', "Couldn't reanalyze — try again");
+  } = useAiStream<AiSuggestions>('/api/ai/reanalyze-image/stream', 'Neu-Analyse fehlgeschlagen – versuche es erneut');
 
   const streamError = analyzeStreamError || reanalyzeError || correctionError;
   const isAnalyzing = group?.status === 'analyzing';
@@ -221,7 +221,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
       }
     } catch (err) {
       if (request !== preparation.current || (err as Error).name === 'AbortError') return;
-      dispatch({ type: 'SET_ANALYZE_ERROR', id: target.id, error: mapAiError(err, "Couldn't analyze the photo — try again") });
+      dispatch({ type: 'SET_ANALYZE_ERROR', id: target.id, error: mapAiError(err, 'Foto konnte nicht analysiert werden – versuche es erneut') });
     }
   }
 
@@ -254,7 +254,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
       }
     } catch (err) {
       if (request !== preparation.current || (err as Error).name === 'AbortError') return;
-      dispatch({ type: 'SET_ANALYZE_ERROR', id: target.id, error: mapAiError(err, "Couldn't analyze the photo — try again") });
+      dispatch({ type: 'SET_ANALYZE_ERROR', id: target.id, error: mapAiError(err, 'Foto konnte nicht analysiert werden – versuche es erneut') });
     }
   }
 

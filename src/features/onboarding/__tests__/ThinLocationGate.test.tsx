@@ -16,7 +16,7 @@ vi.mock('@/lib/userPreferences', () => ({
   })),
 }));
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ location: 'location', Location: 'Location' }),
+  useTerminology: () => ({ location: 'Standort', Location: 'Standort' }),
 }));
 
 import { apiFetch } from '@/lib/api';
@@ -30,7 +30,7 @@ afterEach(() => {
 describe('ThinLocationGate', () => {
   it('disables submit when input is empty', () => {
     render(<ThinLocationGate />);
-    const submit = screen.getByRole('button', { name: /create/i });
+    const submit = screen.getByRole('button', { name: /erstellen/i });
     expect(submit.hasAttribute('disabled')).toBe(true);
   });
 
@@ -47,7 +47,7 @@ describe('ThinLocationGate', () => {
 
     render(<ThinLocationGate />);
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Garage' } });
-    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    fireEvent.click(screen.getByRole('button', { name: /erstellen/i }));
 
     await waitFor(() => {
       expect(apiFetch).toHaveBeenCalledWith('/api/locations', expect.objectContaining({ method: 'POST' }));
@@ -68,10 +68,10 @@ describe('ThinLocationGate', () => {
     render(<ThinLocationGate />);
     const input = screen.getByLabelText(/name/i) as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Garage' } });
-    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    fireEvent.click(screen.getByRole('button', { name: /erstellen/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/couldn't|failed|try again/i)).toBeTruthy();
+      expect(screen.getByText(/konnte nicht erstellt werden|versuche es erneut/i)).toBeTruthy();
     });
     expect(input.value).toBe('Garage');
   });

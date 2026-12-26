@@ -22,9 +22,9 @@ export function BinAppearanceDialog({ open, onOpenChange, bin, autoSave, photos 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Customize appearance</DialogTitle>
+          <DialogTitle>Darstellung anpassen</DialogTitle>
           <DialogDescription>
-            Changes save automatically.
+            Änderungen werden automatisch gespeichert.
           </DialogDescription>
         </DialogHeader>
         <BinDetailAppearanceTab bin={bin} autoSave={autoSave} photos={photos} />

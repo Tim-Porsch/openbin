@@ -32,7 +32,7 @@ describe('useBinUsage', () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.usage).toEqual([{ date: '2026-04-12', count: 3 }]);
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/bins/bin-1/usage');
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/bins/bin-1/usage', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it('returns empty array when binId is null', async () => {

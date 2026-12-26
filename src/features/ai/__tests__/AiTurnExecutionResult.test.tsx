@@ -13,7 +13,7 @@ describe('AiTurnExecutionResult', () => {
 
   it('renders a success summary with completed count', () => {
     render(<AiTurnExecutionResult result={base} onBinClick={vi.fn()} />);
-    expect(screen.getByText(/Applied 3 changes/i)).toBeDefined();
+    expect(screen.getByText(/Angewendet: 3 Änderungen/i)).toBeDefined();
   });
 
   it('renders created bins as clickable cards', () => {
@@ -29,11 +29,11 @@ describe('AiTurnExecutionResult', () => {
 
   it('renders failure count when failedCount > 0', () => {
     render(<AiTurnExecutionResult result={{ ...base, failedCount: 1 }} onBinClick={vi.fn()} />);
-    expect(screen.getByText(/1 failed/i)).toBeDefined();
+    expect(screen.getByText(/1 fehlgeschlagen/i)).toBeDefined();
   });
 
   it('pluralizes correctly for single change', () => {
     render(<AiTurnExecutionResult result={{ ...base, completedActionIndices: [0] }} onBinClick={vi.fn()} />);
-    expect(screen.getByText(/Applied 1 change(?!s)/i)).toBeDefined();
+    expect(screen.getByText(/Angewendet: 1 Änderung(?!en)/i)).toBeDefined();
   });
 });

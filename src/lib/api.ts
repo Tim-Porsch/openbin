@@ -1,3 +1,4 @@
+import { apiMessage } from '@/lib/apiMessages';
 import { Events, notify } from '@/lib/eventBus';
 import type { CheckoutAction } from '@/types';
 
@@ -32,7 +33,7 @@ export class ApiError extends Error {
     upgradeAction?: CheckoutAction | null,
     details?: Record<string, unknown>,
   ) {
-    super(message);
+    super(apiMessage(message, code));
     this.name = 'ApiError';
     this.status = status;
     this.code = code;

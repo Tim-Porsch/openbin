@@ -10,8 +10,9 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth';
+import { useTerminology } from '@/lib/terminology';
 import { usePermissions } from '@/lib/usePermissions';
-import { getErrorMessage } from '@/lib/utils';
+import { getErrorMessage, plural } from '@/lib/utils';
 import { BinItemGroup } from './BinItemGroup';
 import { ItemSelectionBar } from './ItemSelectionBar';
 import { executeBatch } from './useActionExecutor';
@@ -29,6 +30,7 @@ const MAX_MATCHES = 8;
 export function ItemQueryResults({ matches, onBinClick }: ItemQueryResultsProps) {
   const { canWrite } = usePermissions();
   const { activeLocationId } = useAuth();
+  const t = useTerminology();
   const { showToast } = useToast();
 
   // Defensive: the prompt says "at most 8 bins", but a misbehaving model
@@ -79,12 +81,12 @@ export function ItemQueryResults({ matches, onBinClick }: ItemQueryResultsProps)
 
       if (failed > 0) {
         showToast({
-          message: `${completed} of ${actions.length} actions completed`,
+          message: `${completed} von ${actions.length} Aktionen abgeschlossen`,
           variant: 'error',
         });
       } else {
         showToast({
-          message: `Done — ${selection.selectionCount} ${selection.selectionCount === 1 ? 'item' : 'items'} ${kind === 'checkout' ? 'checked out' : 'removed'}`,
+          message: `Fertig – ${selection.selectionCount} ${plural(selection.selectionCount, 'Gegenstand', 'Gegenstände')} ${kind === 'checkout' ? 'ausgeliehen' : 'entfernt'}`,
         });
       }
       if (kind === 'remove' && failed === 0) {
@@ -96,7 +98,7 @@ export function ItemQueryResults({ matches, onBinClick }: ItemQueryResultsProps)
       }
       selection.clearSelection();
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Bulk action failed'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Massenaktion fehlgeschlagen'), variant: 'error' });
     } finally {
       setIsBusy(false);
     }
@@ -126,14 +128,16 @@ export function ItemQueryResults({ matches, onBinClick }: ItemQueryResultsProps)
       <Dialog open={confirmRemove} onOpenChange={(v) => { if (!isBusy) setConfirmRemove(v); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove {selection.selectionCount} {selection.selectionCount === 1 ? 'item' : 'items'}?</DialogTitle>
+            <DialogTitle>{selection.selectionCount} {plural(selection.selectionCount, 'Gegenstand', 'Gegenstände')} entfernen?</DialogTitle>
             <DialogDescription>
-              This will permanently remove the selected {selection.selectionCount === 1 ? 'item' : 'items'} from their bins.
+              Dadurch {selection.selectionCount === 1
+                ? `wird der ausgewählte Gegenstand dauerhaft aus der ${t.bin}`
+                : `werden die ausgewählten Gegenstände dauerhaft aus den ${t.bins}`} entfernt.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirmRemove(false)} disabled={isBusy}>
-              Cancel
+              Abbrechen
             </Button>
             <Button
               variant="destructive"
@@ -143,7 +147,7 @@ export function ItemQueryResults({ matches, onBinClick }: ItemQueryResultsProps)
                 setConfirmRemove(false);
               }}
             >
-              {isBusy ? 'Removing\u2026' : 'Remove'}
+              {isBusy ? 'Wird entfernt\u2026' : 'Entfernen'}
             </Button>
           </DialogFooter>
         </DialogContent>

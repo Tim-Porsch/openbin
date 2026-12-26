@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BulkUpdateDialog } from '@/lib/bulk/BulkUpdateDialog';
+import { useTerminology } from '@/lib/terminology';
 import type { BinVisibility } from '@/types';
 import { pluralizeBins } from './pluralizeBins';
 import { updateBin } from './useBins';
@@ -13,6 +14,7 @@ interface BulkVisibilityDialogProps {
 }
 
 export function BulkVisibilityDialog({ open, onOpenChange, binIds, onDone }: BulkVisibilityDialogProps) {
+  const t = useTerminology();
   const [visibility, setVisibility] = useState<BinVisibility>('location');
 
   async function apply(ids: string[]) {
@@ -24,8 +26,8 @@ export function BulkVisibilityDialog({ open, onOpenChange, binIds, onDone }: Bul
     <BulkUpdateDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Change Visibility"
-      description={`Set visibility for ${pluralizeBins(binIds.length)}. Non-owned bins set to private will be skipped by the server.`}
+      title="Sichtbarkeit ändern"
+      description={`Sichtbarkeit für ${pluralizeBins(binIds.length, t)} festlegen. Nicht eigene ${t.bins}, die auf privat gesetzt werden, überspringt der Server.`}
       selectedIds={binIds}
       onApply={apply}
       onApplied={onDone}

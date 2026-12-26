@@ -1,3 +1,4 @@
+import { useTerminology } from '@/lib/terminology';
 import { ItemQueryResults } from './ItemQueryResults';
 import { QueryIntroText } from './QueryIntroText';
 import type { QueryResult } from './useInventoryQuery';
@@ -8,6 +9,7 @@ interface QueryAnswerBodyProps {
 }
 
 export function QueryAnswerBody({ queryResult, onBinClick }: QueryAnswerBodyProps) {
+  const t = useTerminology();
   const { answer, matches } = queryResult;
   return (
     <div className="space-y-3">
@@ -15,7 +17,7 @@ export function QueryAnswerBody({ queryResult, onBinClick }: QueryAnswerBodyProp
       <ItemQueryResults matches={matches} onBinClick={onBinClick} />
       {matches.length === 0 && !answer.trim() && (
         <p className="text-[13px] text-[var(--text-tertiary)] text-center py-2">
-          No matching bins found. Try different terms or check trash.
+          Keine passenden {t.bins} gefunden. Versuch es mit anderen Begriffen oder prüfe den Papierkorb.
         </p>
       )}
     </div>

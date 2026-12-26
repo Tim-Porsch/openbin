@@ -5,7 +5,7 @@ import { ReorganizePreview } from '../ReorganizePreview';
 import type { ReorgResponse } from '../useReorganize';
 
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins' }),
+  useTerminology: () => ({ bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten' }),
 }));
 
 vi.mock('@/features/print/usePrintSettings', () => ({
@@ -77,7 +77,7 @@ describe('ReorganizePreview — source-oriented', () => {
       summary: '',
     };
     render(<ReorganizePreview {...baseProps} inputBins={inputBins} result={result} />);
-    expect(screen.getAllByText(/will be kept/)[0]).toBeTruthy();
+    expect(screen.getAllByText(/wird beibehalten/)[0]).toBeTruthy();
   });
 
   it('shows `will be emptied` tag when no destination name matches the source', () => {
@@ -91,7 +91,7 @@ describe('ReorganizePreview — source-oriented', () => {
       summary: '',
     };
     render(<ReorganizePreview {...baseProps} inputBins={inputBins} result={result} />);
-    expect(screen.getAllByText(/will be emptied/)[0]).toBeTruthy();
+    expect(screen.getAllByText(/wird geleert/)[0]).toBeTruthy();
   });
 
   it('shows `kept` pill instead of `new` when destination name matches source name', () => {
@@ -105,7 +105,7 @@ describe('ReorganizePreview — source-oriented', () => {
       summary: '',
     };
     render(<ReorganizePreview {...baseProps} inputBins={inputBins} result={result} />);
-    expect(screen.getAllByText('Existing bin')[0]).toBeTruthy();
+    expect(screen.getAllByText('Bestehende Kiste')[0]).toBeTruthy();
   });
 
   it('shows ×N destinations annotation when same item goes to multiple destinations', () => {
@@ -122,7 +122,7 @@ describe('ReorganizePreview — source-oriented', () => {
       summary: '',
     };
     render(<ReorganizePreview {...baseProps} inputBins={inputBins} result={result} />);
-    expect(screen.getAllByText(/×2 destinations/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/×2 Ziele/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('Accept button includes keep/create counts when preservations > 0', () => {
@@ -137,7 +137,7 @@ describe('ReorganizePreview — source-oriented', () => {
       summary: '',
     };
     render(<ReorganizePreview {...baseProps} inputBins={inputBins} result={result} />);
-    expect(screen.getByRole('button', { name: /keep 1 bin/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /1 Kiste behalten/ })).toBeTruthy();
   });
 
   it('Accept button uses create-only copy when no preservations', () => {
@@ -147,6 +147,6 @@ describe('ReorganizePreview — source-oriented', () => {
       summary: '',
     };
     render(<ReorganizePreview {...baseProps} inputBins={inputBins} result={result} />);
-    expect(screen.getByRole('button', { name: /Accept — Move 2 items, create 1 bin/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Übernehmen — 2 Gegenstände verschieben, 1 neue Kiste erstellen/ })).toBeTruthy();
   });
 });

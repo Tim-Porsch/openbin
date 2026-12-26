@@ -68,7 +68,7 @@ export function BinDetailRail({
       setCopied(true);
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setCopied(false), 1600);
-      showToast({ message: 'Code copied' });
+      showToast({ message: 'Code kopiert' });
     } catch {
       // clipboard may be unavailable; ignore
     }
@@ -76,10 +76,10 @@ export function BinDetailRail({
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="sr-only">Bin details</h2>
+      <h2 className="sr-only">{t.Bin}-Details</h2>
 
       <div className={cn(META_FIELD, autoSave.savedFields.has('notes') && 'animate-save-flash')}>
-        <label htmlFor="detail-notes" className={sectionHeader}>Notes</label>
+        <label htmlFor="detail-notes" className={sectionHeader}>Notizen</label>
         {canEdit ? (
           <Textarea
             id="detail-notes"
@@ -92,14 +92,14 @@ export function BinDetailRail({
             maxLength={10000}
             rows={1}
             className="[field-sizing:content] text-[15px] leading-relaxed"
-            placeholder="Add notes..."
+            placeholder="Notizen hinzufügen..."
           />
         ) : bin.notes ? (
           <p className="text-[15px] text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
             {bin.notes}
           </p>
         ) : (
-          <p className="text-[15px] text-[var(--text-tertiary)]">No notes</p>
+          <p className="text-[15px] text-[var(--text-tertiary)]">Keine Notizen</p>
         )}
       </div>
 
@@ -111,11 +111,11 @@ export function BinDetailRail({
               {bin.short_code}
             </span>
             <div className="flex items-center gap-0.5 shrink-0">
-              <Tooltip content={copied ? 'Copied!' : 'Copy code'}>
+              <Tooltip content={copied ? 'Kopiert!' : 'Code kopieren'}>
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  aria-label="Copy code"
+                  aria-label="Code kopieren"
                   className={RAIL_ICON_BTN}
                 >
                   {copied ? (
@@ -126,11 +126,11 @@ export function BinDetailRail({
                 </button>
               </Tooltip>
               {canChangeCode && (
-                <Tooltip content="Change code">
+                <Tooltip content="Code ändern">
                   <button
                     type="button"
                     onClick={onChangeCode}
-                    aria-label="Change code"
+                    aria-label="Code ändern"
                     className={RAIL_ICON_BTN}
                   >
                     <Pencil className="h-4 w-4" />
@@ -151,7 +151,7 @@ export function BinDetailRail({
             />
           ) : (
             <p className="text-[15px] text-[var(--text-primary)]">
-              {bin.area_name || <span className="text-[var(--text-tertiary)]">No area</span>}
+              {bin.area_name || <span className="text-[var(--text-tertiary)]">Kein {t.area}</span>}
             </p>
           )}
         </div>
@@ -178,13 +178,13 @@ export function BinDetailRail({
               ))}
             </div>
           ) : (
-            <p className="text-[15px] text-[var(--text-tertiary)]">No tags</p>
+            <p className="text-[15px] text-[var(--text-tertiary)]">Keine Tags</p>
           )}
         </div>
 
         {canChangeVisibility && (
           <div className={cn(META_FIELD, autoSave.savedFields.has('visibility') && 'animate-save-flash')}>
-            <span className={sectionHeader}>Visibility</span>
+            <span className={sectionHeader}>Sichtbarkeit</span>
             <VisibilityPicker
               value={bin.visibility}
               onChange={(v) => autoSave.saveVisibility(v)}

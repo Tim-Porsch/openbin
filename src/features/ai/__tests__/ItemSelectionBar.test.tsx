@@ -14,16 +14,16 @@ describe('ItemSelectionBar', () => {
     render(
       <ItemSelectionBar selectionCount={3} onCheckout={vi.fn()} onRemove={vi.fn()} onClear={vi.fn()} />,
     );
-    expect(screen.getByText(/3 items selected/i)).toBeDefined();
-    expect(screen.getByRole('button', { name: /checkout/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /remove/i })).toBeDefined();
+    expect(screen.getByText(/3 Gegenstände ausgewählt/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /ausleihen/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /entfernen/i })).toBeDefined();
   });
 
   it('singular "item" when count is 1', () => {
     render(
       <ItemSelectionBar selectionCount={1} onCheckout={vi.fn()} onRemove={vi.fn()} onClear={vi.fn()} />,
     );
-    expect(screen.getByText(/1 item selected/i)).toBeDefined();
+    expect(screen.getByText(/1 Gegenstand ausgewählt/i)).toBeDefined();
   });
 
   it('invokes onCheckout when Checkout is clicked', () => {
@@ -31,7 +31,7 @@ describe('ItemSelectionBar', () => {
     render(
       <ItemSelectionBar selectionCount={2} onCheckout={onCheckout} onRemove={vi.fn()} onClear={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /checkout/i }));
+    fireEvent.click(screen.getByRole('button', { name: /ausleihen/i }));
     expect(onCheckout).toHaveBeenCalled();
   });
 
@@ -40,7 +40,7 @@ describe('ItemSelectionBar', () => {
     render(
       <ItemSelectionBar selectionCount={2} onCheckout={vi.fn()} onRemove={vi.fn()} onClear={onClear} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /clear selection/i }));
+    fireEvent.click(screen.getByRole('button', { name: /auswahl aufheben/i }));
     expect(onClear).toHaveBeenCalled();
   });
 
@@ -48,7 +48,7 @@ describe('ItemSelectionBar', () => {
     render(
       <ItemSelectionBar selectionCount={2} onCheckout={vi.fn()} onRemove={vi.fn()} onClear={vi.fn()} isBusy />,
     );
-    expect((screen.getByRole('button', { name: /checkout/i }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: /remove/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /ausleihen/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /entfernen/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

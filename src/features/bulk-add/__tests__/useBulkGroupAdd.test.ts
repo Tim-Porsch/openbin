@@ -820,7 +820,7 @@ describe('computeFlowProgress', () => {
     const result = computeFlowProgress({ ...initialState, step: 'group' });
     expect(result.dots.map((d) => d.key)).toEqual(['photos', 'analyze', 'review', 'create']);
     expect(result.dots.map((d) => d.state)).toEqual(['current', 'pending', 'pending', 'pending']);
-    expect(result.label).toBe('PHOTOS');
+    expect(result.label).toBe('FOTOS');
     expect(result.currentIndex).toBe(0);
     expect(result.total).toBe(4);
   });
@@ -830,7 +830,7 @@ describe('computeFlowProgress', () => {
     const result = computeFlowProgress({ ...initialState, step: 'group', groups });
     expect(result.dots).toHaveLength(4);
     expect(result.dots.map((d) => d.state)).toEqual(['current', 'pending', 'pending', 'pending']);
-    expect(result.label).toBe('PHOTOS');
+    expect(result.label).toBe('FOTOS');
   });
 
   it('review step with current bin analyzing surfaces ANALYZE phase + isAnalyzing flag', () => {
@@ -838,7 +838,7 @@ describe('computeFlowProgress', () => {
     const result = computeFlowProgress({ ...initialState, step: 'review', groups: [g], currentIndex: 0 });
     expect(result.dots.map((d) => d.key)).toEqual(['photos', 'analyze', 'review', 'create']);
     expect(result.dots.map((d) => d.state)).toEqual(['done', 'current', 'pending', 'pending']);
-    expect(result.label).toBe('ANALYZE');
+    expect(result.label).toBe('ANALYSE');
     expect(result.isAnalyzing).toBe(true);
     expect(result.currentIndex).toBe(1);
   });
@@ -848,7 +848,7 @@ describe('computeFlowProgress', () => {
     // Macro label should reflect "user is reviewing manually", not "AI is analyzing".
     const g = makeGroup([makePhoto()], { status: 'pending' });
     const result = computeFlowProgress({ ...initialState, step: 'review', groups: [g], currentIndex: 0 });
-    expect(result.label).toBe('REVIEW');
+    expect(result.label).toBe('PRÜFEN');
     expect(result.isAnalyzing).toBe(false);
     expect(result.dots.map((d) => d.state)).toEqual(['done', 'done', 'current', 'pending']);
   });
@@ -857,7 +857,7 @@ describe('computeFlowProgress', () => {
     const g = makeGroup([makePhoto()], { status: 'reviewed' });
     const result = computeFlowProgress({ ...initialState, step: 'review', groups: [g], currentIndex: 0 });
     expect(result.dots.map((d) => d.state)).toEqual(['done', 'done', 'current', 'pending']);
-    expect(result.label).toBe('REVIEW');
+    expect(result.label).toBe('PRÜFEN');
     expect(result.isAnalyzing).toBe(false);
     expect(result.currentIndex).toBe(2);
   });
@@ -870,11 +870,11 @@ describe('computeFlowProgress', () => {
     ];
     // Currently on bin 1 (analyzing) → ANALYZE
     const onAnalyzing = computeFlowProgress({ ...initialState, step: 'review', groups, currentIndex: 1 });
-    expect(onAnalyzing.label).toBe('ANALYZE 2/3');
+    expect(onAnalyzing.label).toBe('ANALYSE 2/3');
     expect(onAnalyzing.isAnalyzing).toBe(true);
     // Hop to bin 0 (reviewed) → REVIEW even though bin 1 is still analyzing
     const onReviewed = computeFlowProgress({ ...initialState, step: 'review', groups, currentIndex: 0 });
-    expect(onReviewed.label).toBe('REVIEW 1/3');
+    expect(onReviewed.label).toBe('PRÜFEN 1/3');
     expect(onReviewed.isAnalyzing).toBe(false);
   });
 
@@ -885,13 +885,13 @@ describe('computeFlowProgress', () => {
       makeGroup([makePhoto()], { status: 'reviewed' }),
     ];
     const result = computeFlowProgress({ ...initialState, step: 'review', groups, currentIndex: 1 });
-    expect(result.label).toBe('REVIEW 2/3');
+    expect(result.label).toBe('PRÜFEN 2/3');
   });
 
   it('single-bin review omits the per-bin counter', () => {
     const g = makeGroup([makePhoto()], { status: 'reviewed' });
     const result = computeFlowProgress({ ...initialState, step: 'review', groups: [g], currentIndex: 0 });
-    expect(result.label).toBe('REVIEW');
+    expect(result.label).toBe('PRÜFEN');
   });
 
   it('summary step marks photos/analyze/review done and Create current', () => {
@@ -901,7 +901,7 @@ describe('computeFlowProgress', () => {
     ];
     const result = computeFlowProgress({ ...initialState, step: 'summary', groups });
     expect(result.dots.map((d) => d.state)).toEqual(['done', 'done', 'done', 'current']);
-    expect(result.label).toBe('CREATE');
+    expect(result.label).toBe('ERSTELLEN');
     expect(result.currentIndex).toBe(3);
   });
 

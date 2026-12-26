@@ -170,6 +170,13 @@ export function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+export function statusLabel(status: string): string {
+  if (status === 'active') return 'Aktiv';
+  if (status === 'trial') return 'Testphase';
+  if (status === 'inactive') return 'Inaktiv';
+  return capitalize(status);
+}
+
 export function useAdminCount() {
   const [adminCount, setAdminCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);

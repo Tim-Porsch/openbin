@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { BinPickerList } from '@/components/ui/bin-picker-list';
 import { useBinList } from '@/features/bins/useBins';
 import { BulkUpdateDialog } from '@/lib/bulk/BulkUpdateDialog';
+import { useTerminology } from '@/lib/terminology';
 import type { ItemCheckoutWithContext } from '@/types';
 
 interface BulkReturnToBinDialogProps {
@@ -17,6 +18,7 @@ export function BulkReturnToBinDialog({
   checkouts,
   onApply,
 }: BulkReturnToBinDialogProps) {
+  const t = useTerminology();
   const [search, setSearch] = useState('');
   const [targetId, setTargetId] = useState<string | null>(null);
   const { bins } = useBinList(undefined, 'name', undefined, !open);
@@ -38,16 +40,16 @@ export function BulkReturnToBinDialog({
         }
         onOpenChange(v);
       }}
-      title={`Return ${ids.length} item${ids.length === 1 ? '' : 's'} to chosen bin`}
-      description={`Items currently span ${originBinCount} bin${originBinCount === 1 ? '' : 's'}. They'll all move to the picked destination.`}
+      title={`${ids.length} ${ids.length === 1 ? 'Gegenstand' : 'Gegenstände'} in die gewählte ${t.bin} zurückgeben`}
+      description={`Die Gegenstände stammen aus ${originBinCount} ${originBinCount === 1 ? t.bin : t.bins}. Alle werden an das gewählte Ziel verschoben.`}
       selectedIds={ids}
       onApply={async (checkoutIds) => {
         if (!targetId) return;
         await onApply(checkoutIds, targetId, targetName);
       }}
       applyDisabled={!targetId}
-      applyLabel="Return"
-      loadingLabel="Returning..."
+      applyLabel="Zurückgeben"
+      loadingLabel="Wird zurückgegeben…"
     >
       <BinPickerList
         selectedBinId={targetId}

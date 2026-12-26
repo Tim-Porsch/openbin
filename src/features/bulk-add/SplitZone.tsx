@@ -27,7 +27,7 @@ export function SplitZone({ visible, active }: SplitZoneProps) {
         )}
         style={{ padding: 16, fontSize: 12, fontWeight: 500 }}
       >
-        Drop here to put this photo in its own {t.bin}
+        Hier ablegen, um das Foto in einer eigenen {t.bin} abzulegen
       </div>
     </div>
   );

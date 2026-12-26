@@ -44,25 +44,25 @@ export function AreaRow({ id, name, binCount, isAdmin, onNavigate, onRename, onD
           autoFocus
           className="h-8 text-[14px] flex-1"
         />
-        <Tooltip content="Save">
+        <Tooltip content="Speichern">
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={handleSave}
             disabled={!editValue.trim() || saving}
             className="shrink-0"
-            aria-label="Save"
+            aria-label="Speichern"
           >
             <Check className="h-4 w-4 text-[var(--accent)]" />
           </Button>
         </Tooltip>
-        <Tooltip content="Cancel">
+        <Tooltip content="Abbrechen">
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={cancelEdit}
             className="shrink-0"
-            aria-label="Cancel"
+            aria-label="Abbrechen"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -87,12 +87,12 @@ export function AreaRow({ id, name, binCount, isAdmin, onNavigate, onRename, onD
       </span>
       {isAdmin && (
         <div className="relative" ref={menuRef}>
-          <Tooltip content="More actions" side="bottom">
+          <Tooltip content="Weitere Aktionen" side="bottom">
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={(e) => { e.stopPropagation(); toggle(); }}
-              aria-label="More actions"
+              aria-label="Weitere Aktionen"
             >
               <MoreHorizontal className="h-3.5 w-3.5" />
             </Button>

@@ -65,7 +65,7 @@ export function ReorganizeTagsActionPanel({ selection, form, tagsHook }: Props) 
       form.selections,
     );
     if (ok) {
-      showToast({ message: 'Tag suggestions applied', variant: 'success' });
+      showToast({ message: 'Tag-Vorschläge angewendet', variant: 'success' });
       navigate('/tags');
     }
   };
@@ -88,14 +88,14 @@ export function ReorganizeTagsActionPanel({ selection, form, tagsHook }: Props) 
         fullWidth
       >
         <Sparkles className="h-5 w-5 mr-2.5" />
-        Suggest tags for {selection.selectedIds.size}{' '}
+        Tags vorschlagen für {selection.selectedIds.size}{' '}
         {selection.selectedIds.size === 1 ? t.bin : t.bins}
       </Button>
 
       {selection.selectedIds.size >= 1 && !overCap && (
         <div className="text-[12px] text-[var(--text-tertiary)] text-center -mt-2 flex flex-col items-center gap-0.5">
           <span>
-            {itemCount} item{itemCount !== 1 ? 's' : ''} across {selection.selectedIds.size}{' '}
+            {itemCount} {itemCount === 1 ? 'Gegenstand' : 'Gegenstände'} in {selection.selectedIds.size}{' '}
             {t.bins}
           </span>
           {__EE__ ? (
@@ -127,8 +127,8 @@ export function ReorganizeTagsActionPanel({ selection, form, tagsHook }: Props) 
           complete={false}
           label={
             tagsHook.retryCount > 0
-              ? `Retrying (attempt ${tagsHook.retryCount + 1} of 3)`
-              : 'Analyzing tags'
+              ? `Neuer Versuch (Versuch ${tagsHook.retryCount + 1} von 3)`
+              : 'Tags werden analysiert'
           }
           onCancel={tagsHook.cancel}
         />
@@ -153,16 +153,16 @@ export function ReorganizeTagsActionPanel({ selection, form, tagsHook }: Props) 
         </Card>
       ) : showEmpty ? (
         <ReorganizeEmptyState
-          message={`Select ${t.bins} and click Suggest tags to let AI propose a better taxonomy.`}
+          message={`Wähle ${t.bins} aus und klicke auf „Tags vorschlagen“, damit die KI eine bessere Taxonomie vorschlägt.`}
         />
       ) : null}
 
       <ReorganizeConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Apply tag suggestions?"
-        description={`This will update the selected ${t.bins} and create/rename tags. This can't be undone automatically.`}
-        confirmLabel="Apply"
+        title="Tag-Vorschläge anwenden?"
+        description={`Dies aktualisiert die ausgewählten ${t.bins} und erstellt bzw. benennt Tags um. Dies kann nicht automatisch rückgängig gemacht werden.`}
+        confirmLabel="Anwenden"
         isApplying={tagsHook.isApplying}
         onConfirm={handleConfirmApply}
       />

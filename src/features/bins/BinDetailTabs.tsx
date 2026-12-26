@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { OptionGroup, type OptionGroupOption } from '@/components/ui/option-group';
+import { useTerminology } from '@/lib/terminology';
 import type { useDictation } from '@/lib/useDictation';
 import type { Bin, CustomField, ItemCheckout, Photo } from '@/types';
 import { BinDetailContentsTab } from './BinDetailContentsTab';
@@ -13,8 +14,8 @@ export type BinDetailTab = 'contents' | 'files' | 'information';
 const STORAGE_KEY = 'openbin-detail-tab';
 
 const TAB_OPTIONS: OptionGroupOption<BinDetailTab>[] = [
-  { key: 'contents', label: 'Contents' },
-  { key: 'files', label: 'Files' },
+  { key: 'contents', label: 'Inhalt' },
+  { key: 'files', label: 'Dateien' },
   { key: 'information', label: 'Info' },
 ];
 
@@ -63,6 +64,7 @@ export function BinDetailTabs({
   photos,
   checkouts,
 }: BinDetailTabsProps) {
+  const t = useTerminology();
   const [initialFilter, setInitialFilter] = useState(() => {
     const query = searchQuery?.trim() ?? '';
     return query && bin.items.some((item) => item.name.toLowerCase().includes(query.toLowerCase())) ? query : '';
@@ -110,7 +112,7 @@ export function BinDetailTabs({
           onChange={handleChange}
           size="lg"
           variant="tabs"
-          aria-label="Bin sections"
+          aria-label={`${t.Bin}-Bereiche`}
           idPrefix={tabsId}
         />
       </div>

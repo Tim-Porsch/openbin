@@ -26,13 +26,13 @@ export function CameraStartScreen({
         <>
           <Camera className="h-16 w-16 text-[var(--text-tertiary)]" />
           <h2 className="text-[17px] font-semibold text-[var(--text-primary)] text-center">
-            Camera not available
+            Kamera nicht verfügbar
           </h2>
           <p className="text-[14px] text-[var(--text-secondary)] text-center max-w-sm">
-            Your browser does not support camera access. Make sure you are using HTTPS.
+            Dein Browser unterstützt keinen Kamerazugriff. Stelle sicher, dass du HTTPS verwendest.
           </p>
           <Button variant="outline" onClick={onCancel}>
-            Go Back
+            Zurück
           </Button>
         </>
       ) : error ? (
@@ -43,30 +43,30 @@ export function CameraStartScreen({
           </p>
           <div className="flex gap-3">
             <Button variant="outline" onClick={onCancel}>
-              Go Back
+              Zurück
             </Button>
-            <Button onClick={onStart}>Try Again</Button>
+            <Button onClick={onStart}>Erneut versuchen</Button>
           </div>
         </>
       ) : starting ? (
         <>
-          <output>Starting camera…</output>
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          <output>Kamera wird gestartet…</output>
+          <Button variant="outline" onClick={onCancel}>Abbrechen</Button>
         </>
       ) : (
         <>
           <Camera className="h-16 w-16 text-[var(--accent)] opacity-80" />
           <h2 className="text-[17px] font-semibold text-[var(--text-primary)]">
-            Ready to capture
+            Bereit zum Aufnehmen
           </h2>
           <p className="text-[14px] text-[var(--text-secondary)] text-center max-w-sm">
-            Tap the button below to start the camera and take photos.
+            Tippe unten, um die Kamera zu starten und Fotos aufzunehmen.
           </p>
           <div className="flex gap-3">
             <Button variant="outline" onClick={onCancel}>
-              Cancel
+              Abbrechen
             </Button>
-            <Button onClick={onStart}>Start Camera</Button>
+            <Button onClick={onStart}>Kamera starten</Button>
           </div>
           {readyExtras}
         </>

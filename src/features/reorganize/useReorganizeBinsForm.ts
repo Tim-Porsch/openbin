@@ -48,9 +48,9 @@ export function useReorganizeBinsForm(): ReorganizeBinsForm {
   const maxVal = maxItemsPerBin ? Number.parseInt(maxItemsPerBin, 10) : undefined;
   const maxBinsVal = maxBins ? Number.parseInt(maxBins, 10) : undefined;
   const rangeError =
-    minVal != null && maxVal != null && minVal > maxVal ? 'Min must be less than max' : undefined;
+    minVal != null && maxVal != null && minVal > maxVal ? 'Min. muss kleiner als Max. sein' : undefined;
   const maxBinsError =
-    maxBinsVal != null && maxBinsVal < 1 ? 'Must be at least 1' : undefined;
+    maxBinsVal != null && maxBinsVal < 1 ? 'Muss mindestens 1 sein' : undefined;
   const hasValidationError = !!rangeError || !!maxBinsError;
 
   const options: ReorgOptions = useMemo(

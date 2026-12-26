@@ -5,6 +5,13 @@ import { BinDetailFilesTab } from '../BinDetailFilesTab';
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn(async () => ({ results: [], count: 0 })) }));
 vi.mock('@/lib/auth', () => ({ useAuth: vi.fn(() => ({ user: { id: 'u1' }, token: 't' })) }));
 vi.mock('@/lib/qrConfig', () => ({ isAttachmentsEnabled: () => true }));
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
+}));
 vi.mock('@/lib/usePermissions', () => ({
   usePermissions: vi.fn(() => ({ isAdmin: true, canWrite: true })),
 }));
@@ -73,7 +80,7 @@ describe('BinDetailFilesTab', () => {
 
     render(<BinDetailFilesTab binId="bin1" photos={[]} canEdit />);
 
-    expect(screen.queryByRole('button', { name: /add attachment/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Anhang hinzufügen/i })).toBeNull();
   });
 
   it('hides Documents header when attachments prompt is dismissed and no attachments exist', () => {
@@ -97,7 +104,7 @@ describe('BinDetailFilesTab', () => {
     // Photos section should still render (with no header since Documents is hidden)
     expect(screen.getByTestId('photo-gallery')).toBeInTheDocument();
     // Documents header should be gone
-    expect(screen.queryByRole('heading', { name: /documents/i })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /Dokumente/i })).toBeNull();
   });
 
   it('renders upload affordance when feature is not gated', () => {
@@ -113,6 +120,6 @@ describe('BinDetailFilesTab', () => {
     render(<BinDetailFilesTab binId="bin1" photos={[]} canEdit />);
 
     expect(screen.queryByText(/upgrade to pro/i)).toBeNull();
-    expect(screen.getByRole('button', { name: /add attachment/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Anhang hinzufügen/i })).toBeInTheDocument();
   });
 });

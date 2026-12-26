@@ -97,7 +97,7 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
       if (sessionRef.current !== session || !mountedRef.current) return;
 
       if (blob.size < 1000) {
-        showToast({ message: 'No audio recorded', variant: 'warning' });
+        showToast({ message: 'Keine Audioaufnahme vorhanden', variant: 'warning' });
         setState('idle');
         setDuration(0);
         busyRef.current = false;
@@ -124,7 +124,7 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
 
       const text = result.text.trim();
       if (!text) {
-        showToast({ message: 'No speech detected. Try again.', variant: 'warning' });
+        showToast({ message: 'Keine Sprache erkannt. Versuch es noch einmal.', variant: 'warning' });
         setState('idle');
         setDuration(0);
         busyRef.current = false;
@@ -141,12 +141,12 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
       if (recordingRef.current === handle) recordingRef.current = null;
       if (sessionRef.current !== session || !mountedRef.current) return;
 
-      const message = mapAiError(err, 'Transcription failed. Try again.');
+      const message = mapAiError(err, 'Transkription fehlgeschlagen. Versuch es noch einmal.');
       setError(message);
       showToast({
         message,
         variant: 'error',
-        action: { label: 'Retry', onClick: () => startRef.current() },
+        action: { label: 'Erneut versuchen', onClick: () => startRef.current() },
       });
       setState('idle');
       setDuration(0);
@@ -193,12 +193,12 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
 
       if (err instanceof DOMException && err.name === 'AbortError') return;
 
-      let message = 'Could not start recording';
+      let message = 'Aufnahme konnte nicht gestartet werden';
       if (err instanceof DOMException) {
-        if (err.name === 'NotAllowedError') message = 'Microphone access was denied by the browser';
-        else if (err.name === 'NotFoundError') message = 'No microphone found on this device';
-        else if (err.name === 'NotReadableError') message = 'Microphone is in use by another application';
-        else message = `Recording error: ${err.name}`;
+        if (err.name === 'NotAllowedError') message = 'Der Zugriff auf das Mikrofon wurde vom Browser verweigert';
+        else if (err.name === 'NotFoundError') message = 'Kein Mikrofon auf diesem Gerät gefunden';
+        else if (err.name === 'NotReadableError') message = 'Das Mikrofon wird von einer anderen App verwendet';
+        else message = `Aufnahmefehler: ${err.name}`;
       }
       setError(message);
       showToast({ message, variant: 'error' });

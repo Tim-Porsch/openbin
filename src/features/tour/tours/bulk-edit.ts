@@ -26,9 +26,9 @@ const steps: TourStep[] = [
     id: 'select-toggle',
     selector: '[data-tour="select-toggle"]',
     placement: 'bottom',
-    title: (ctx) => `Pick ${ctx.terminology.bins} to bulk edit`,
+    title: (ctx) => `Wähle ${ctx.terminology.bins} für die Massenbearbeitung`,
     body: (ctx) =>
-      `Tap any row's checkbox to start selecting ${ctx.terminology.bins}.`,
+      `Tippe auf das Kontrollkästchen einer Zeile, um ${ctx.terminology.bins} auszuwählen.`,
     route: '/bins',
     mobilePlacement: 'bottom',
   },
@@ -36,9 +36,9 @@ const steps: TourStep[] = [
     id: 'bulk-action-bar',
     selector: '[data-tour="bulk-action-bar"]',
     placement: 'top',
-    title: 'The action bar unlocks bulk edits',
+    title: 'Die Aktionsleiste schaltet Massenbearbeitung frei',
     body: (ctx) =>
-      `Tick one or more ${ctx.terminology.bins} and this bar floats up with every bulk action: tags, ${ctx.terminology.areas}, appearance, checkout status, or delete.`,
+      `Wähle eine oder mehrere ${ctx.terminology.bins} aus und diese Leiste erscheint mit allen Massenaktionen: Tags, ${ctx.terminology.areas}, Aussehen, Ausleihstatus oder Löschen.`,
     route: '/bins',
     mobilePlacement: 'top',
     // Select a row so the action bar actually mounts — otherwise the step has
@@ -53,18 +53,18 @@ const steps: TourStep[] = [
     id: 'undo-toast',
     selector: '[data-tour="select-toggle"]',
     placement: 'bottom',
-    title: 'One toast, one undo',
-    body: 'Bulk deletes can be reversed from a single coalesced undo toast — no per-item confirmation needed.',
+    title: 'Ein Hinweis, ein Rückgängig',
+    body: 'Massenlöschungen lassen sich über einen gesammelten Rückgängig-Hinweis zurücknehmen – keine einzelne Bestätigung nötig.',
     route: '/bins',
     mobilePlacement: 'bottom',
-    buttonLabel: 'Got it',
+    buttonLabel: 'Verstanden',
   },
 ];
 
 export const bulkEdit: TourDefinition = {
   id: 'bulk-edit',
-  title: 'Bulk edit',
-  summary: 'Select, action bar, and coalesced undo',
+  title: 'Massenbearbeitung',
+  summary: 'Auswählen, Aktionsleiste und gesammeltes Rückgängigmachen',
   icon: CheckSquare,
   steps,
   onEnd: () => {

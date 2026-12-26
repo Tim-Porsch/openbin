@@ -62,7 +62,7 @@ export function LoginPage() {
         if (!cancelled) {
           setDemoLoading(false);
           setDemoFailed(true);
-          showToast({ message: 'Demo login failed. Please sign in manually.', variant: 'error' });
+          showToast({ message: 'Demo-Anmeldung fehlgeschlagen. Bitte melde dich manuell an.', variant: 'error' });
         }
       });
     return () => { cancelled = true; };
@@ -93,7 +93,7 @@ export function LoginPage() {
         setRecoveryOpen(true);
         return;
       }
-      setFormError(getErrorMessage(err, 'Invalid email or password'));
+      setFormError(getErrorMessage(err, 'E-Mail oder Passwort ist ungültig'));
       emailRef.current?.focus();
     } finally {
       setLoading(false);
@@ -105,7 +105,7 @@ export function LoginPage() {
       <button
         type="button"
         onClick={() => setThemePreference(cycleThemePreference(preference))}
-        aria-label={`Switch theme, currently ${preference}`}
+        aria-label={`Design wechseln, aktuell ${preference === 'light' ? 'hell' : preference === 'dark' ? 'dunkel' : 'System'}`}
         className={cn(
           'absolute top-4 right-4 z-10 p-3 rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] transition-colors',
           focusRing
@@ -120,14 +120,14 @@ export function LoginPage() {
             {settings.appName}
           </h1>
           <p className="text-[14px] text-[var(--text-tertiary)]">
-            QR-coded storage, organized
+            Fotografieren, merken, wiederfinden.
           </p>
         </div>
 
         {demoLoading ? (
-          <output aria-label="Loading demo" className="block text-center space-y-4">
+          <output aria-label="Demo wird geladen" className="block text-center space-y-4">
             <span className="block h-8 w-8 mx-auto border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-            <p className="text-[14px] text-[var(--text-secondary)]">Entering demo...</p>
+            <p className="text-[14px] text-[var(--text-secondary)]">Demo wird gestartet...</p>
           </output>
         ) : (
           <>
@@ -142,14 +142,14 @@ export function LoginPage() {
                     </p>
                   )}
                   <div className="space-y-2">
-                    <Label htmlFor="login-email">Email</Label>
+                    <Label htmlFor="login-email">E-Mail</Label>
                     <Input
                       ref={emailRef}
                       id="login-email"
                       type="email"
                       value={email}
                       onChange={(e) => { setEmail(e.target.value); if (formError) setFormError(''); }}
-                      placeholder="Enter email"
+                      placeholder="E-Mail eingeben"
                       autoComplete="email"
                       autoFocus
                       required
@@ -157,19 +157,19 @@ export function LoginPage() {
                     />
                   </div>
                   <div className="relative space-y-2">
-                    <Label htmlFor="login-password">Password</Label>
+                    <Label htmlFor="login-password">Passwort</Label>
                     <PasswordInput
                       ref={passwordRef}
                       id="login-password"
                       value={password}
                       onChange={(e) => { setPassword(e.target.value); if (formError) setFormError(''); }}
-                      placeholder="Enter password"
+                      placeholder="Passwort eingeben"
                       autoComplete="current-password"
                       required
                       enterKeyHint="done"
                     />
                     <Link to="/forgot-password" className="absolute right-0 top-0 text-[13px] text-[var(--accent)] hover:underline focus-visible:underline focus-visible:outline-none shrink-0">
-                      Forgot password?
+                      Passwort vergessen?
                     </Link>
                   </div>
                   <Button
@@ -178,7 +178,7 @@ export function LoginPage() {
                     fullWidth
                   >
                     <LogIn className="h-4 w-4 mr-2" />
-                    {loading ? 'Signing in...' : 'Sign In'}
+                    {loading ? 'Anmelden...' : 'Anmelden'}
                   </Button>
                 </form>
               </CardContent>
@@ -186,9 +186,9 @@ export function LoginPage() {
 
             {registrationEnabled && (
               <p className="text-center text-[14px] text-[var(--text-secondary)]">
-                Don't have an account?{' '}
+                Noch kein Konto?{' '}
                 <Link to="/register" className="text-[var(--accent)] font-medium hover:underline focus-visible:underline focus-visible:outline-none">
-                  Create one
+                  Registrieren
                 </Link>
               </p>
             )}
@@ -206,7 +206,7 @@ export function LoginPage() {
             await login(email.trim(), password);
             navigate(destination);
           } catch (err) {
-            setFormError(getErrorMessage(err, 'Login failed after recovery'));
+            setFormError(getErrorMessage(err, 'Anmeldung nach Wiederherstellung fehlgeschlagen'));
           }
         }}
       />

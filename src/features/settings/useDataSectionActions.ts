@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useTerminology } from '@/lib/terminology';
 import type { ExportData } from '@/types';
 import {
   countCSVBins,
@@ -20,12 +21,12 @@ import {
 function importErrorMessage(err: unknown): string {
   if (err instanceof ImportError) {
     switch (err.code) {
-      case 'FILE_TOO_LARGE': return 'File is too large (max 100 MB)';
-      case 'INVALID_JSON': return 'File is not valid JSON';
-      case 'INVALID_FORMAT': return 'Invalid backup file format';
+      case 'FILE_TOO_LARGE': return 'Datei ist zu groß (max. 100 MB)';
+      case 'INVALID_JSON': return 'Datei ist kein gültiges JSON';
+      case 'INVALID_FORMAT': return 'Ungültiges Backup-Dateiformat';
     }
   }
-  return 'Failed to read backup file';
+  return 'Backup-Datei konnte nicht gelesen werden';
 }
 
 type ExportFormat = 'zip' | 'json' | 'csv';
@@ -41,6 +42,7 @@ interface ImportPreview {
 export function useDataSectionActions() {
   const { activeLocationId } = useAuth();
   const { showToast } = useToast();
+  const t = useTerminology();
 
   function resolveLocationId(locationId?: string | null): string | null {
     return locationId ?? activeLocationId ?? null;
@@ -147,7 +149,7 @@ export function useDataSectionActions() {
   async function handleExport(locationId?: string | null) {
     const targetLocationId = resolveLocationId(locationId);
     if (!targetLocationId) {
-      showToast({ message: 'Select a location first' });
+      showToast({ message: `Wähle zuerst einen ${t.Location} aus` });
       return;
     }
     setExporting(true);
@@ -155,21 +157,21 @@ export function useDataSectionActions() {
       switch (exportFormat) {
         case 'zip':
           await exportZip(targetLocationId);
-          showToast({ message: 'ZIP backup exported successfully' });
+          showToast({ message: 'ZIP-Backup erfolgreich exportiert' });
           break;
         case 'json':
           await exportAllData(targetLocationId);
-          showToast({ message: 'Backup exported successfully' });
+          showToast({ message: 'Backup erfolgreich exportiert' });
           break;
         case 'csv':
           await exportCsv(targetLocationId);
-          showToast({ message: 'CSV exported successfully' });
+          showToast({ message: 'CSV erfolgreich exportiert' });
           break;
       }
       setExportDialogOpen(false);
     } catch {
-      const label = exportFormat === 'zip' ? 'ZIP export' : exportFormat === 'csv' ? 'CSV export' : 'Export';
-      showToast({ message: `${label} failed` });
+      const label = exportFormat === 'zip' ? 'ZIP-Export' : exportFormat === 'csv' ? 'CSV-Export' : 'Export';
+      showToast({ message: `${label} fehlgeschlagen` });
     } finally {
       setExporting(false);
     }
@@ -188,7 +190,7 @@ export function useDataSectionActions() {
 
     if (importFormatRaw === 'zip') {
       if (!file.name.toLowerCase().endsWith('.zip')) {
-        showToast({ message: 'Please select a .zip file' });
+        showToast({ message: 'Bitte wähle eine .zip-Datei aus' });
       } else {
         setZipPending({ file });
         fetchDryRun({ file, format: 'zip' }, importMode, locationId);
@@ -205,18 +207,18 @@ export function useDataSectionActions() {
       try {
         const text = await file.text();
         if (!text.trim()) {
-          showToast({ message: 'CSV file is empty' });
+          showToast({ message: 'CSV-Datei ist leer' });
           return;
         }
         if (!validateCSVHeader(text)) {
-          showToast({ message: 'Invalid CSV header. Expected "Bin Name,Area,Item,Quantity,Tags" or "Bin Name,Area,Items,Tags"' });
+          showToast({ message: 'Ungültige CSV-Kopfzeile. Erwartet wird „Bin Name,Area,Item,Quantity,Tags“ oder „Bin Name,Area,Items,Tags“' });
           return;
         }
         const counts = countCSVBins(text);
         setCsvPending({ file, bins: counts.bins, items: counts.items });
         fetchDryRun({ file, format: 'csv' }, importMode, locationId);
       } catch {
-        showToast({ message: 'Failed to read CSV file' });
+        showToast({ message: 'CSV-Datei konnte nicht gelesen werden' });
       }
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -224,12 +226,12 @@ export function useDataSectionActions() {
 
   function buildImportToast(result: ImportResult, isReplace: boolean): string {
     const parts: string[] = [];
-    parts.push(`${result.binsImported} bin${result.binsImported !== 1 ? 's' : ''}`);
-    if (result.trashedBinsImported) parts.push(`${result.trashedBinsImported} trashed`);
-    if (result.photosImported) parts.push(`${result.photosImported} photo${result.photosImported !== 1 ? 's' : ''}`);
+    parts.push(`${result.binsImported} ${result.binsImported === 1 ? t.Bin : t.Bins}`);
+    if (result.trashedBinsImported) parts.push(`${result.trashedBinsImported} im Papierkorb`);
+    if (result.photosImported) parts.push(`${result.photosImported} ${result.photosImported === 1 ? 'Foto' : 'Fotos'}`);
     const main = parts.join(', ');
-    const skipped = !isReplace && result.binsSkipped ? ` (${result.binsSkipped} skipped)` : '';
-    return isReplace ? `Replaced all data: ${main}` : `Imported ${main}${skipped}`;
+    const skipped = !isReplace && result.binsSkipped ? ` (${result.binsSkipped} übersprungen)` : '';
+    return isReplace ? `Alle Daten ersetzt: ${main}` : `Importiert: ${main}${skipped}`;
   }
 
   async function handleConfirmImport(locationId?: string | null) {
@@ -245,7 +247,7 @@ export function useDataSectionActions() {
         setImportDialogOpen(false);
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
-        showToast({ message: `ZIP import failed: ${detail}` });
+        showToast({ message: `ZIP-Import fehlgeschlagen: ${detail}` });
       } finally {
         setImporting(false);
       }
@@ -258,7 +260,7 @@ export function useDataSectionActions() {
         setImportDialogOpen(false);
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
-        showToast({ message: `${importMode === 'replace' ? 'Replace import' : 'Import'} failed: ${detail}` });
+        showToast({ message: `${importMode === 'replace' ? 'Ersetzender Import' : 'Import'} fehlgeschlagen: ${detail}` });
       } finally {
         setImporting(false);
       }
@@ -267,13 +269,13 @@ export function useDataSectionActions() {
       try {
         const result = await importCSV(targetLocationId, csvPending.file, importMode);
         showToast({
-          message: `Imported ${result.binsImported} bin${result.binsImported !== 1 ? 's' : ''} with ${result.itemsImported} item${result.itemsImported !== 1 ? 's' : ''}${result.binsSkipped ? ` (${result.binsSkipped} skipped)` : ''}`,
+          message: `Importiert: ${result.binsImported} ${result.binsImported === 1 ? t.Bin : t.Bins} mit ${result.itemsImported} ${result.itemsImported === 1 ? 'Gegenstand' : 'Gegenständen'}${result.binsSkipped ? ` (${result.binsSkipped} übersprungen)` : ''}`,
         });
         setCsvPending(null);
         setImportDialogOpen(false);
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
-        showToast({ message: `CSV import failed: ${detail}` });
+        showToast({ message: `CSV-Import fehlgeschlagen: ${detail}` });
       } finally {
         setImporting(false);
       }

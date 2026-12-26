@@ -16,9 +16,9 @@ export function formatOpenCodeGoModelLabel(model: Pick<OpenCodeGoModel, 'id' | '
 /** Small capability badges shown in the picker and model info line. */
 export function getOpenCodeGoModelBadges(model: Pick<OpenCodeGoModel, 'vision' | 'tools' | 'free'>): OpenCodeGoModelBadge[] {
   const badges: OpenCodeGoModelBadge[] = [];
-  badges.push(model.vision ? { label: 'Vision', tone: 'accent' } : { label: 'No vision', tone: 'muted' });
-  if (model.tools) badges.push({ label: 'Tools', tone: 'default' });
-  if (model.free) badges.push({ label: 'Free', tone: 'success' });
+  badges.push(model.vision ? { label: 'Bilderkennung', tone: 'accent' } : { label: 'Keine Bilderkennung', tone: 'muted' });
+  if (model.tools) badges.push({ label: 'Werkzeuge', tone: 'default' });
+  if (model.free) badges.push({ label: 'Kostenlos', tone: 'success' });
   return badges;
 }
 
@@ -46,10 +46,10 @@ export function getOpenCodeGoModelWarnings(
 ): string[] {
   const warnings: string[] = [];
   if (!model.vision) {
-    warnings.push('No image input — photo analysis requires a vision-capable model.');
+    warnings.push('Keine Bildeingabe – für die Fotoanalyse ist ein Modell mit Bilderkennung nötig.');
   }
   if (!model.structuredOutput) {
-    warnings.push('May not support structured output — some AI features can be less reliable.');
+    warnings.push('Unterstützt eventuell keine strukturierte Ausgabe – einige KI-Funktionen könnten unzuverlässiger sein.');
   }
   return warnings;
 }

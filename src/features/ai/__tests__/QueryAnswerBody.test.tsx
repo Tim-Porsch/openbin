@@ -13,6 +13,15 @@ vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ activeLocationId: 'loc1' }),
 }));
 
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+  }),
+}));
+
+
 vi.mock('@/components/ui/toast', () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
@@ -105,7 +114,7 @@ describe('QueryAnswerBody', () => {
       },
       onBinClick,
     });
-    await userEvent.click(screen.getByRole('button', { name: /open my bin/i }));
+    await userEvent.click(screen.getByRole('button', { name: /My Bin öffnen/i }));
     expect(onBinClick).toHaveBeenCalledWith('bin-abc', undefined);
   });
 
@@ -114,7 +123,7 @@ describe('QueryAnswerBody', () => {
       queryResult: { answer: '', matches: [] },
       onBinClick: vi.fn(),
     });
-    expect(screen.getByText(/no matching bins found/i)).toBeDefined();
+    expect(screen.getByText(/keine passenden kisten gefunden/i)).toBeDefined();
   });
 
   it('does NOT show fallback when matches is empty but answer has content', () => {
@@ -122,7 +131,7 @@ describe('QueryAnswerBody', () => {
       queryResult: { answer: 'I can only see bins in your current view.', matches: [] },
       onBinClick: vi.fn(),
     });
-    expect(screen.queryByText(/no matching bins found/i)).toBeNull();
+    expect(screen.queryByText(/keine passenden kisten gefunden/i)).toBeNull();
     expect(screen.getByText('I can only see bins in your current view.')).toBeDefined();
   });
 
@@ -134,7 +143,7 @@ describe('QueryAnswerBody', () => {
       },
       onBinClick: vi.fn(),
     });
-    const btn = screen.getByRole('button', { name: /open old box/i });
+    const btn = screen.getByRole('button', { name: /Old Box öffnen/i });
     expect(btn.getAttribute('data-trashed')).toBe('true');
   });
 });

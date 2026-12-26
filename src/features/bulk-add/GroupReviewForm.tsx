@@ -68,7 +68,7 @@ export function GroupReviewForm({
           onChange={(e) =>
             dispatch({ type: 'UPDATE_GROUP', id: group.id, changes: { name: e.target.value } })
           }
-          placeholder="e.g., Holiday Decorations"
+          placeholder="z. B. Weihnachtsdeko"
           className="font-medium"
         />
       </div>
@@ -100,7 +100,7 @@ export function GroupReviewForm({
       </div>
 
       <div className="space-y-2">
-        <Label>Area</Label>
+        <Label>{t.Area}</Label>
         <AreaPicker
           locationId={locationId ?? undefined}
           value={group.areaId}
@@ -111,19 +111,19 @@ export function GroupReviewForm({
       </div>
 
       <Disclosure
-        label="More options"
+        label="Weitere Optionen"
         labelClassName="py-2 text-[var(--accent)] cursor-pointer"
       >
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor={`notes-${group.id}`}>Notes</Label>
+            <Label htmlFor={`notes-${group.id}`}>Notizen</Label>
             <Textarea
               id={`notes-${group.id}`}
               value={group.notes}
               onChange={(e) =>
                 dispatch({ type: 'UPDATE_GROUP', id: group.id, changes: { notes: e.target.value } })
               }
-              placeholder={`Notes about this ${t.bin}...`}
+              placeholder="Notizen (z. B. wo etwas liegt) ..."
               rows={2}
             />
           </div>
@@ -140,7 +140,7 @@ export function GroupReviewForm({
           </div>
 
           <div className="space-y-2">
-            <Label>Icon</Label>
+            <Label>Symbol</Label>
             <IconPicker
               value={group.icon}
               onChange={(icon) =>
@@ -150,7 +150,7 @@ export function GroupReviewForm({
           </div>
 
           <div className="space-y-2">
-            <Label>Color</Label>
+            <Label>Farbe</Label>
             <ColorPicker
               value={group.color}
               onChange={(color) =>

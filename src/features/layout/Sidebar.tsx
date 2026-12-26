@@ -20,24 +20,24 @@ import { LocationSwitcher } from './LocationSwitcher';
    identical in both collapsed and expanded states, so icons never shift. */
 
 const topItems: { path: string; label: string; icon: React.ComponentType<{ className?: string }>; termKey?: TermKey }[] = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/bins', label: 'Bins', icon: Package, termKey: 'Bins' },
+  { path: '/', label: 'Übersicht', icon: LayoutDashboard },
+  { path: '/bins', label: 'Kisten', icon: Package, termKey: 'Bins' },
 ];
 
 type NavItem = { path: string; label: string; icon: React.ComponentType<{ className?: string }>; termKey?: TermKey; requireWrite?: boolean; proOnly?: boolean };
 
 const manageItems: NavItem[] = [
-  { path: '/locations', label: 'Locations', icon: MapPin, termKey: 'Locations' },
-  { path: '/items', label: 'Items', icon: ClipboardList },
-  { path: '/checkouts', label: 'Checked Out', icon: PackageSearch },
-  { path: '/shopping-list', label: 'Shopping List', icon: ShoppingCart },
+  { path: '/locations', label: 'Standorte', icon: MapPin, termKey: 'Locations' },
+  { path: '/items', label: 'Gegenstände', icon: ClipboardList },
+  { path: '/checkouts', label: 'Ausgeliehen', icon: PackageSearch },
+  { path: '/shopping-list', label: 'Einkaufsliste', icon: ShoppingCart },
   { path: '/tags', label: 'Tags', icon: Tags },
 ];
 
 const toolItems: NavItem[] = [
-  { path: '/print', label: 'Print', icon: Printer },
-  { path: '/scan', label: 'Scan', icon: ScanLine },
-  { path: '/reorganize', label: 'Reorganize', icon: Boxes, requireWrite: true, proOnly: true },
+  { path: '/print', label: 'Drucken', icon: Printer },
+  { path: '/scan', label: 'Scannen', icon: ScanLine },
+  { path: '/reorganize', label: 'Neu ordnen', icon: Boxes, requireWrite: true, proOnly: true },
 ];
 
 const brandIcon = <BrandIcon className="h-8 w-8 text-[var(--accent)] shrink-0" />;
@@ -83,7 +83,7 @@ function NavButton({ path, label, icon: Icon, currentPath, navigate, onClick, co
       )}
     >
       <Icon className={cn('h-5 w-5 shrink-0', isActive && 'text-[var(--accent)]')} />
-      <span className={cn('truncate', collapsed && 'w-0 opacity-0')} aria-hidden={collapsed || undefined}>
+      <span title={label} className={cn('truncate', collapsed && 'w-0 opacity-0')} aria-hidden={collapsed || undefined}>
         {label}
       </span>
       {proBadge && !collapsed && (
@@ -139,7 +139,7 @@ export function SidebarContent({ locations, activeLocationId, onLocationChange, 
 
         {/* Manage & Tools sections — scrollable when viewport is short */}
         <div data-tour="nav-sidebar" className="flex-1 min-h-0 overflow-y-auto border-b border-[var(--border-subtle)]">
-          <SectionLabel collapsed={collapsed}>Manage</SectionLabel>
+          <SectionLabel collapsed={collapsed}>Verwalten</SectionLabel>
           <div className="space-y-1">
             {manageItems.map((item) => (
               <NavButton key={item.path} {...item} label={item.termKey ? t[item.termKey] : item.label} currentPath={location.pathname} navigate={navigate}
@@ -147,7 +147,7 @@ export function SidebarContent({ locations, activeLocationId, onLocationChange, 
             ))}
           </div>
 
-          <SectionLabel collapsed={collapsed}>Tools</SectionLabel>
+          <SectionLabel collapsed={collapsed}>Werkzeuge</SectionLabel>
           <div className="space-y-1">
             {toolItems.filter((item) => !item.requireWrite || canWrite).map((item) =>
               item.path === '/scan' ? (
@@ -173,7 +173,7 @@ export function SidebarContent({ locations, activeLocationId, onLocationChange, 
         <div className="space-y-1">
           {collapsed ? (
             locations.length > 1 && (
-              <NavButton path="/locations" label={t.Locations ?? 'Locations'} icon={MapPin} currentPath={location.pathname}
+              <NavButton path="/locations" label={t.Locations ?? 'Standorte'} icon={MapPin} currentPath={location.pathname}
                 navigate={navigate} onClick={onItemClick} collapsed />
             )
           ) : (
@@ -181,20 +181,21 @@ export function SidebarContent({ locations, activeLocationId, onLocationChange, 
               locations={locations}
               activeLocationId={activeLocationId}
               onLocationChange={(id) => { onLocationChange(id); onItemClick?.(); }}
+              terminology={t}
             />
           )}
-          <NavButton path="/settings" label="Settings" icon={Settings} currentPath={location.pathname} navigate={navigate} onClick={onItemClick}
+          <NavButton path="/settings" label="Einstellungen" icon={Settings} currentPath={location.pathname} navigate={navigate} onClick={onItemClick}
             collapsed={collapsed} />
           <button
             type="button"
             onClick={() => { logout(); onItemClick?.(); }}
-            aria-label="Sign Out"
+            aria-label="Abmelden"
             className="flex items-center gap-3 px-2 py-2.5 rounded-[var(--radius-sm)] text-[15px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)]
   w-full overflow-hidden whitespace-nowrap text-left border border-transparent"
           >
             <LogOut className="h-5 w-5 shrink-0" />
             <span className={cn('truncate', collapsed && 'w-0 opacity-0')} aria-hidden={collapsed || undefined}>
-              Sign Out
+              Abmelden
             </span>
           </button>
         </div>
@@ -216,7 +217,7 @@ export function Sidebar({ locations, activeLocationId, onLocationChange, onScanC
 
   return (
     <aside
-      aria-label="Main navigation"
+      aria-label="Hauptnavigation"
       className="hidden lg:flex flex-col h-dvh fixed left-0 top-0 z-30 bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] print-hide
   transition-[width] duration-200 ease-in-out"
       style={{ width: isCollapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)' }}
@@ -230,7 +231,7 @@ export function Sidebar({ locations, activeLocationId, onLocationChange, onScanC
       <button
         type="button"
         onClick={toggle}
-        aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        aria-label={isCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
         aria-expanded={!isCollapsed}
         className="absolute top-[31px] right-0 translate-x-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-7 h-7 rounded-[var(--radius-lg)] flat-heavy
   text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--accent)]

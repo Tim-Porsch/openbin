@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useTerminology } from '@/lib/terminology';
 import { cn } from '@/lib/utils';
 import type { Location } from '@/types';
 
@@ -10,6 +11,7 @@ interface LocationSelectListProps {
 }
 
 export function LocationSelectList({ locations, value, onChange, emptyMessage }: LocationSelectListProps) {
+  const t = useTerminology();
   if (locations.length === 0 && emptyMessage) {
     return (
       <p className="text-[13px] text-[var(--text-tertiary)] text-center py-4">
@@ -23,9 +25,9 @@ export function LocationSelectList({ locations, value, onChange, emptyMessage }:
       {locations.map((l) => {
         const isSelected = value === l.id;
         const counts = [
-          l.bin_count != null ? `${l.bin_count} bins` : null,
-          l.area_count != null ? `${l.area_count} areas` : null,
-        ].filter(Boolean).join(' \u00b7 ');
+          l.bin_count != null ? `${l.bin_count} ${l.bin_count !== 1 ? t.bins : t.bin}` : null,
+          l.area_count != null ? `${l.area_count} ${l.area_count !== 1 ? t.areas : t.area}` : null,
+        ].filter(Boolean).join(' · ');
         return (
           <button
             key={l.id}

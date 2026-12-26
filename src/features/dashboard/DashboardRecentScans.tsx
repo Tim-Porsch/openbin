@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BinIconBadge } from '@/components/ui/bin-icon-badge';
 import { resolveColor } from '@/lib/colorPalette';
 import { resolveIcon } from '@/lib/iconMap';
-import { cn, flatCard, plural, relativeTime } from '@/lib/utils';
+import { cn, flatCard, relativeTime } from '@/lib/utils';
 import type { Bin } from '@/types';
 import { SectionHeader } from './DashboardWidgets';
 
@@ -16,7 +16,7 @@ interface DashboardRecentScansProps {
 
 function describeBin(bin: Bin): string {
   const itemCount = bin.items?.length ?? 0;
-  const itemPart = itemCount > 0 ? `${itemCount} ${plural(itemCount, 'item')}` : 'Empty';
+  const itemPart = itemCount > 0 ? `${itemCount} ${itemCount === 1 ? 'Gegenstand' : 'Gegenstände'}` : 'Leer';
   return bin.area_name ? `${bin.area_name} · ${itemPart}` : itemPart;
 }
 
@@ -28,7 +28,7 @@ export function DashboardRecentScans({ bins, scanTimeMap, limit = 3, showTimesta
 
   return (
     <section aria-labelledby="dash-recent-scans" className="flex flex-col gap-2">
-      <SectionHeader id="dash-recent-scans" icon={ScanLine} title="Recent scans" />
+      <SectionHeader id="dash-recent-scans" icon={ScanLine} title="Letzte Scans" />
       <div className={cn(flatCard, 'p-2')}>
         <ul className="flex flex-col">
           {rows.map((bin) => {

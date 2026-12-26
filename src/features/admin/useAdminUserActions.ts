@@ -5,6 +5,7 @@ import { getErrorMessage } from '@/lib/utils';
 import { PLAN_CODE, type PlanKey, SUB_STATUS_CODE, type SubStatusKey } from './adminUserDetailConstants';
 import {
   type AdminUserDetail,
+  capitalize,
   deleteUser,
   forcePasswordChange,
   reactivateUser,
@@ -13,6 +14,7 @@ import {
   revokeAllApiKeys,
   revokeSessions,
   sendPasswordReset,
+  statusLabel,
   suspendUser,
   updateUser,
 } from './useAdminUsers';
@@ -75,7 +77,7 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     if (!detail) return;
     await runAction(
       () => updateUser(detail.id, { activeUntil: activeUntilInput ? new Date(activeUntilInput).toISOString() : null }),
-      { success: 'Active until updated', error: 'Failed to update active until' },
+      { success: 'Aktiv bis aktualisiert', error: 'Aktiv bis konnte nicht aktualisiert werden' },
     );
   }, [detail, activeUntilInput, runAction]);
 
@@ -84,8 +86,8 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     await runAction(
       () => updateUser(detail.id, { isAdmin }),
       {
-        success: `User ${isAdmin ? 'promoted to' : 'removed from'} admin`,
-        error: 'Failed to update user',
+        success: isAdmin ? 'Benutzer zu Admin befördert' : 'Adminrolle entzogen',
+        error: 'Benutzer konnte nicht aktualisiert werden',
         refreshAdmin: true,
       },
     );
@@ -95,10 +97,10 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     if (!detail) return;
     try {
       await deleteUser(detail.id);
-      showToast({ message: `User ${detail.email} deleted`, variant: 'success' });
+      showToast({ message: `Benutzer ${detail.email} gelöscht`, variant: 'success' });
       navigate('/admin/users');
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to delete user'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Benutzer konnte nicht gelöscht werden'), variant: 'error' });
     }
   }, [detail, showToast, navigate]);
 
@@ -111,7 +113,7 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     if (!detail || !pendingPlan) return;
     await runAction(
       () => updateUser(detail.id, { plan: PLAN_CODE[pendingPlan] }),
-      { success: `Plan changed to ${pendingPlan}`, error: 'Failed to update plan' },
+      { success: `Tarif auf ${capitalize(pendingPlan)} geändert`, error: 'Tarif konnte nicht aktualisiert werden' },
     );
     setPendingPlan(null);
   }, [detail, pendingPlan, runAction]);
@@ -125,7 +127,7 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     if (!detail || !pendingStatus) return;
     await runAction(
       () => updateUser(detail.id, { subStatus: SUB_STATUS_CODE[pendingStatus] }),
-      { success: `Status changed to ${pendingStatus}`, error: 'Failed to update status' },
+      { success: `Status auf ${statusLabel(pendingStatus)} geändert`, error: 'Status konnte nicht aktualisiert werden' },
     );
     setPendingStatus(null);
   }, [detail, pendingStatus, runAction]);
@@ -147,11 +149,11 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     setSaving(true);
     try {
       await updateUser(detail.id, body);
-      showToast({ message: 'User updated', variant: 'success' });
+      showToast({ message: 'Benutzer aktualisiert', variant: 'success' });
       refresh();
       setEditOpen(false);
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to update user'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Benutzer konnte nicht aktualisiert werden'), variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -162,8 +164,8 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     await runAction(
       () => regenerateApiKey(detail.id),
       {
-        success: (result) => `New API key: ${result.keyPrefix}...`,
-        error: 'Failed to regenerate API key',
+        success: (result) => `Neuer API-Schlüssel: ${result.keyPrefix}...`,
+        error: 'API-Schlüssel konnte nicht neu generiert werden',
         after: () => setRegenKeyOpen(false),
       },
     );
@@ -173,7 +175,7 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     if (!detail) return;
     await runAction(
       () => sendPasswordReset(detail.id),
-      { success: 'Password reset email sent', error: 'Failed to send password reset', refreshDetail: false },
+      { success: 'E-Mail zum Zurücksetzen des Passworts gesendet', error: 'Passwort-Reset konnte nicht gesendet werden', refreshDetail: false },
     );
   }, [detail, runAction]);
 
@@ -182,8 +184,8 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     await runAction(
       () => suspendUser(detail.id),
       {
-        success: `User ${detail.email} suspended`,
-        error: 'Failed to suspend user',
+        success: `Benutzer ${detail.email} gesperrt`,
+        error: 'Benutzer konnte nicht gesperrt werden',
         after: () => setSuspendOpen(false),
       },
     );
@@ -193,7 +195,7 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     if (!detail) return;
     await runAction(
       () => recoverUser(detail.id),
-      { success: 'User recovered', error: 'Failed to recover user' },
+      { success: 'Benutzer wiederhergestellt', error: 'Benutzer konnte nicht wiederhergestellt werden' },
     );
   }, [detail, runAction]);
 
@@ -201,7 +203,7 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     if (!detail) return;
     await runAction(
       () => reactivateUser(detail.id),
-      { success: `User ${detail.email} reactivated`, error: 'Failed to reactivate user' },
+      { success: `Benutzer ${detail.email} reaktiviert`, error: 'Benutzer konnte nicht reaktiviert werden' },
     );
   }, [detail, runAction]);
 
@@ -210,8 +212,8 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     await runAction(
       () => revokeSessions(detail.id),
       {
-        success: 'All sessions revoked',
-        error: 'Failed to revoke sessions',
+        success: 'Alle Sitzungen widerrufen',
+        error: 'Sitzungen konnten nicht widerrufen werden',
         refreshDetail: false,
         after: () => setRevokeSessionsOpen(false),
       },
@@ -223,8 +225,8 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     await runAction(
       () => revokeAllApiKeys(detail.id),
       {
-        success: (result) => `${result.count} API keys revoked`,
-        error: 'Failed to revoke API keys',
+        success: (result) => `${result.count} API-Schlüssel widerrufen`,
+        error: 'API-Schlüssel konnten nicht widerrufen werden',
         after: () => setRevokeKeysOpen(false),
       },
     );
@@ -235,8 +237,8 @@ export function useAdminUserActions({ detail, refresh, refreshAdminCount }: UseA
     await runAction(
       () => forcePasswordChange(detail.id, checked),
       {
-        success: checked ? 'Password change required' : 'Password change cleared',
-        error: 'Failed to update',
+        success: checked ? 'Passwortänderung erforderlich' : 'Passwortänderung aufgehoben',
+        error: 'Einstellung konnte nicht aktualisiert werden',
       },
     );
   }, [detail, runAction]);

@@ -28,7 +28,7 @@ describe('useCheckoutBulkActions', () => {
     expect(mockApiFetch).toHaveBeenCalledWith('/api/locations/loc-1/checkouts/bulk-return', {
       method: 'POST', body: { checkoutIds: ['co-1', 'co-2', 'co-3'] },
     });
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Returned 3 items' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '3 Gegenstände zurückgegeben' }));
     expect(mockNotify).toHaveBeenCalledWith('CHECKOUTS');
   });
 
@@ -39,13 +39,13 @@ describe('useCheckoutBulkActions', () => {
     expect(mockApiFetch).toHaveBeenCalledWith('/api/locations/loc-1/checkouts/bulk-return', {
       method: 'POST', body: { checkoutIds: ['co-1', 'co-2'], targetBinId: 'bin-x' },
     });
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Returned 2 items to Garage A' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '2 Gegenstände zurückgegeben nach Garage A' }));
   });
 
   it('reports partial errors in toast', async () => {
     mockApiFetch.mockResolvedValue({ returned: 1, errors: [{ id: 'co-2', reason: 'NOT_FOUND' }] });
     const { result } = renderHook(() => useCheckoutBulkActions('loc-1', clearSelection, showToast));
     await act(() => result.current.bulkReturn(['co-1', 'co-2']));
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Returned 1 item. 1 failed.' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '1 Gegenstand zurückgegeben. 1 fehlgeschlagen.' }));
   });
 });

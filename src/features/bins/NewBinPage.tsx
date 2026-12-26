@@ -73,7 +73,7 @@ export function NewBinPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-4">
       <header className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="shrink-0 text-2xl font-bold tracking-tight">New {t.bin}</h1>
+        <h1 className="shrink-0 text-2xl font-bold tracking-tight">Neue {t.Bin}</h1>
         <span className="truncate text-sm text-[var(--text-secondary)]">{activeLocation.name}</span>
       </header>
       {recovery ?? <BinCreateForm

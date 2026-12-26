@@ -68,13 +68,13 @@ export function CreateFab() {
   if (!canCreateBin) return null;
   if (isLocked && !isSelfHosted) return null;
 
-  const newBinLabel = `New ${terminology.bin}`;
+  const newBinLabel = `${terminology.bin} erstellen`;
 
   const pills: Pill[] = [
     {
       key: 'photos',
       icon: Camera,
-      label: 'Add from photos',
+      label: 'Aus Fotos hinzufügen',
       animClass: 'pill-rise-fast-delayed',
       onSelect: () => guardedNavigate(() => navigate('/capture')),
     },
@@ -103,7 +103,7 @@ export function CreateFab() {
         style={{ bottom: 'calc(16px + var(--bottom-bar-height) + var(--safe-bottom))' }}
       >
         {open && (
-          <div role="menu" aria-label="Create options" className="flex flex-col items-end gap-2">
+          <div role="menu" aria-label="Erstellen-Optionen" className="flex flex-col items-end gap-2">
             {pills.map(({ key, icon: Icon, label, animClass, ref: pillRef, onSelect }) => (
               <button
                 key={key}
@@ -126,7 +126,7 @@ export function CreateFab() {
         <button
           ref={fabRef}
           type="button"
-          aria-label={`Create ${terminology.bin}`}
+          aria-label={`${terminology.bin} erstellen`}
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}

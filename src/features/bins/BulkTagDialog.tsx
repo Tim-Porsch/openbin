@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { apiFetch } from '@/lib/api';
 import { BulkUpdateDialog } from '@/lib/bulk/BulkUpdateDialog';
+import { useTerminology } from '@/lib/terminology';
 import { pluralizeBins } from './pluralizeBins';
 import { TagInput } from './TagInput';
 import { notifyBinsChanged } from './useBins';
@@ -15,6 +16,7 @@ interface BulkTagDialogProps {
 }
 
 export function BulkTagDialog({ open, onOpenChange, binIds, onDone, allTags }: BulkTagDialogProps) {
+  const t = useTerminology();
   const [tags, setTags] = useState<string[]>([]);
 
   async function apply(ids: string[]) {
@@ -43,8 +45,8 @@ export function BulkTagDialog({ open, onOpenChange, binIds, onDone, allTags }: B
     <BulkUpdateDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add Tags"
-      description={`Add tags to ${pluralizeBins(binIds.length)}.`}
+      title="Tags hinzufügen"
+      description={`Füge ${pluralizeBins(binIds.length, t)} Tags hinzu.`}
       selectedIds={binIds}
       onApply={apply}
       onApplied={onDone}

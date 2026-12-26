@@ -53,7 +53,7 @@ describe('LocationSwitcher', () => {
         onLocationChange={() => {}}
       />,
     );
-    const trigger = screen.getByRole('button', { name: /switch location/i });
+    const trigger = screen.getByRole('button', { name: /standort wechseln/i });
     expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
@@ -81,7 +81,7 @@ describe('LocationSwitcher', () => {
         onLocationChange={onChange}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /switch location/i }));
+    fireEvent.click(screen.getByRole('button', { name: /standort wechseln/i }));
     fireEvent.click(screen.getByRole('option', { name: /garage/i }));
     expect(onChange).toHaveBeenCalledWith('2');
   });
@@ -95,7 +95,7 @@ describe('LocationSwitcher', () => {
         onLocationChange={onChange}
       />,
     );
-    const trigger = screen.getByRole('button', { name: /switch location/i });
+    const trigger = screen.getByRole('button', { name: /standort wechseln/i });
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 

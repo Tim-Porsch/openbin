@@ -8,6 +8,7 @@ import { TableRow as BaseTableRow, Table, TableHeader } from '@/components/ui/ta
 import { useTagStyle } from '@/features/tags/useTagStyle';
 import { resolveColor } from '@/lib/colorPalette';
 import { resolveIcon } from '@/lib/iconMap';
+import { useTerminology } from '@/lib/terminology';
 import { cn, formatDate } from '@/lib/utils';
 import type { Bin, CustomField } from '@/types';
 import { BinItemMatchPreview, getMatchingItems } from './BinItemMatchPreview';
@@ -44,6 +45,7 @@ export function BinTableView({
   isVisible,
   customFields,
 }: BinTableViewProps) {
+  const t = useTerminology();
   const sortedCustomFields = React.useMemo(
     () => customFields ? [...customFields].sort((a, b) => a.position - b.position) : [],
     [customFields],
@@ -57,16 +59,16 @@ export function BinTableView({
           <SortHeader label="Name" column="name" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} className="flex-1" />
         </div>
         {isVisible?.('area') !== false && (
-          <SortHeader label="Area" column="area" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} className="hidden md:flex flex-1" />
+          <SortHeader label={t.Area} column="area" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} className="hidden md:flex flex-1" />
         )}
         {isVisible?.('items') !== false && (
-          <span className="hidden lg:block flex-[1.5] ui-col-header">Items</span>
+          <span className="hidden lg:block flex-[1.5] ui-col-header">Gegenstände</span>
         )}
         {isVisible?.('tags') !== false && (
           <span className="hidden sm:block flex-1 ui-col-header">Tags</span>
         )}
         {isVisible?.('notes') && (
-          <span className="hidden lg:block flex-1 ui-col-header">Notes</span>
+          <span className="hidden lg:block flex-1 ui-col-header">Notizen</span>
         )}
         {sortedCustomFields.map((field) =>
           isVisible?.(`cf_${field.id}`) && (
@@ -76,13 +78,13 @@ export function BinTableView({
           ),
         )}
         {isVisible?.('createdBy') && (
-          <span className="hidden md:block w-24 ui-col-header">Created By</span>
+          <span className="hidden md:block w-24 ui-col-header">Erstellt von</span>
         )}
         {isVisible?.('created') && (
-          <SortHeader label="Created" column="created" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} defaultDirection="desc" className="w-20 justify-end" />
+          <SortHeader label="Erstellt" column="created" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} defaultDirection="desc" className="w-20 justify-end" />
         )}
         {isVisible?.('updated') !== false && (
-          <SortHeader label="Updated" column="updated" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} defaultDirection="desc" className="w-20 justify-end" />
+          <SortHeader label="Aktualisiert" column="updated" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} defaultDirection="desc" className="w-20 justify-end" />
         )}
       </TableHeader>
 
@@ -168,7 +170,7 @@ const BinTableRow = React.memo(function BinTableRow({
             tabIndex={-1}
             className="shrink-0 appearance-none bg-transparent p-0 border-none"
             onClick={(e) => { e.stopPropagation(); onSelect(bin.id, index, e.shiftKey); }}
-            aria-label="Select"
+            aria-label="Auswählen"
           >
             <BinIconBadge icon={BinIcon} colorPreset={colorPreset} selected={selectable ? selected : undefined} />
           </button>

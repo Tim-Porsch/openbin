@@ -44,7 +44,7 @@ export function BinDetailInformationTab({ bin }: BinDetailInformationTabProps) {
 
   const createdAbsolute = useMemo(
     () =>
-      new Date(bin.created_at).toLocaleDateString(undefined, {
+      new Date(bin.created_at).toLocaleDateString('de-DE', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -62,20 +62,20 @@ export function BinDetailInformationTab({ bin }: BinDetailInformationTabProps) {
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 text-[13px] self-start">
             {bin.created_by_name && (
               <>
-                <dt className="text-[var(--text-tertiary)]">Creator</dt>
+                <dt className="text-[var(--text-tertiary)]">Erstellt von</dt>
                 <dd className="text-[var(--text-primary)]">{bin.created_by_name}</dd>
               </>
             )}
 
-            <dt className="text-[var(--text-tertiary)]">Created</dt>
+            <dt className="text-[var(--text-tertiary)]">Erstellt</dt>
             <dd className="text-[var(--text-primary)]">{createdAbsolute}</dd>
 
-            <dt className="text-[var(--text-tertiary)]">Updated</dt>
+            <dt className="text-[var(--text-tertiary)]">Aktualisiert</dt>
             <dd className="text-[var(--text-primary)]">{relativeTime(bin.updated_at)}</dd>
 
-            <dt className="text-[var(--text-tertiary)]">Last scanned</dt>
+            <dt className="text-[var(--text-tertiary)]">Zuletzt gescannt</dt>
             <dd className="text-[var(--text-primary)]">
-              {lastScan ? relativeTime(lastScan.scannedAt) : 'Never'}
+              {lastScan ? relativeTime(lastScan.scannedAt) : 'Nie'}
             </dd>
           </dl>
 
@@ -91,7 +91,7 @@ export function BinDetailInformationTab({ bin }: BinDetailInformationTabProps) {
               {qrUrl && (
                 <img
                   src={qrUrl}
-                  alt={`QR code for ${bin.name}`}
+                  alt={`QR-Code für ${bin.name}`}
                   className="w-full h-full block"
                 />
               )}
@@ -105,7 +105,7 @@ export function BinDetailInformationTab({ bin }: BinDetailInformationTabProps) {
 
       <section>
         <header className={sectionHeaderRow}>
-          <h3 className={sectionHeader}>Usage</h3>
+          <h3 className={sectionHeader}>Nutzung</h3>
         </header>
         <BinUsageSection binId={bin.id} />
       </section>

@@ -33,8 +33,8 @@ export function useCheckoutBulkActions(
         notify(Events.CHECKOUTS);
         notify(Events.BINS);
         clearSelection();
-        const main = `Returned ${pluralize(returned, 'item')}${targetName ? ` to ${targetName}` : ''}`;
-        const tail = errors.length > 0 ? `. ${pluralize(errors.length, 'failed', 'failed')}.` : '';
+        const main = `${pluralize(returned, 'Gegenstand', 'Gegenstände')} zurückgegeben${targetName ? ` nach ${targetName}` : ''}`;
+        const tail = errors.length > 0 ? `. ${errors.length} fehlgeschlagen.` : '';
         showToast({ message: `${main}${tail}` });
       } finally {
         setIsBusy(false);

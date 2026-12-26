@@ -10,10 +10,10 @@ interface PremadeBackground {
 }
 
 export const PREMADE_BACKGROUNDS: PremadeBackground[] = [
-  { id: 'bin-black-yellow', label: 'Black & Yellow', src: binBlackYellow },
-  { id: 'bin-blue', label: 'Blue', src: binBlue },
-  { id: 'bin-gray', label: 'Gray', src: binGray },
-  { id: 'bin-green-red', label: 'Green & Red', src: binGreenRed },
+  { id: 'bin-black-yellow', label: 'Schwarz & Gelb', src: binBlackYellow },
+  { id: 'bin-blue', label: 'Blau', src: binBlue },
+  { id: 'bin-gray', label: 'Grau', src: binGray },
+  { id: 'bin-green-red', label: 'Grün & Rot', src: binGreenRed },
 ];
 
 const lookup = new Map(PREMADE_BACKGROUNDS.map((bg) => [bg.id, bg]));

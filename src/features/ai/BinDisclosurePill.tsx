@@ -33,8 +33,8 @@ export function BinDisclosurePill({
   }
 
   const label = binName
-    ? `${expanded ? 'Hide' : 'Show'} ${countLabel} in ${binName}`
-    : `${expanded ? 'Hide' : 'Show'} ${countLabel}`;
+    ? `${countLabel} in ${binName} ${expanded ? 'ausblenden' : 'anzeigen'}`
+    : `${countLabel} ${expanded ? 'ausblenden' : 'anzeigen'}`;
 
   return (
     <button

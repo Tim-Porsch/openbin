@@ -17,7 +17,7 @@ function setup(props: Partial<React.ComponentProps<typeof BulkActionBar>> = {}) 
 describe('BulkActionBar', () => {
   it('renders the selection count', () => {
     setup();
-    expect(screen.getByText('3 selected')).toBeInTheDocument();
+    expect(screen.getByText('3 ausgewählt')).toBeInTheDocument();
   });
 
   it('renders primary actions inline', () => {
@@ -27,7 +27,7 @@ describe('BulkActionBar', () => {
 
   it('renders more actions in the overflow menu after click', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     expect(screen.getByRole('button', { name: 'Extra' })).toBeInTheDocument();
   });
 
@@ -39,7 +39,7 @@ describe('BulkActionBar', () => {
 
   it('clear button calls onClear', () => {
     const { onClear } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auswahl aufheben' }));
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 
@@ -72,12 +72,12 @@ describe('BulkActionBar', () => {
       { id: 'delete', icon: Trash2, label: 'Delete', onClick: vi.fn(), group: 'primary' },
     ];
     render(<BulkActionBar selectedCount={1} actions={actions} onClear={onClear} />);
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Weitere Aktionen' })).not.toBeInTheDocument();
   });
 
   it('closes the more popover after a more-action is clicked', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     expect(screen.getByRole('button', { name: 'Extra' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Extra' }));
     expect(screen.queryByRole('button', { name: 'Extra' })).not.toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('BulkActionBar', () => {
         <BulkActionBar selectedCount={1} actions={actions} onClear={onClear} />
       </div>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     expect(screen.getByRole('button', { name: 'Extra' })).toBeInTheDocument();
     fireEvent.mouseDown(screen.getByTestId('outside'));
     expect(screen.queryByRole('button', { name: 'Extra' })).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('BulkActionBar', () => {
       { id: 'sep', icon: Trash2, label: 'After Divider', onClick: vi.fn(), group: 'more', dividerBefore: true },
     ];
     const { container } = render(<BulkActionBar selectedCount={1} actions={actions} onClear={onClear} />);
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     // The divider is a div with `border-t` styling.
     const dividers = container.querySelectorAll('.border-t');
     expect(dividers.length).toBeGreaterThanOrEqual(1);

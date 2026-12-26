@@ -11,8 +11,8 @@ const DEMO_CTA_DELAY_MS = 3 * 60 * 1000;
 const LS_KEY_DISMISSED = 'openbin-demo-cta-dismissed';
 
 const CTA_ACTIONS = [
-  { icon: Cloud, label: 'Sign up for Cloud', description: 'Managed hosting, automatic updates', url: 'https://cloud.openbin.app/register' },
-  { icon: Server, label: 'Self-host with Docker', description: 'Free, open source, full control', url: 'https://github.com/akifbayram/openbin' },
+  { icon: Cloud, label: 'Für Cloud registrieren', description: 'Verwaltetes Hosting, automatische Updates', url: 'https://cloud.openbin.app/register' },
+  { icon: Server, label: 'Selbst mit Docker hosten', description: 'Kostenlos, Open Source, volle Kontrolle', url: 'https://github.com/akifbayram/openbin' },
 ] as const;
 
 export function DemoCtaOverlay() {
@@ -69,7 +69,7 @@ export function DemoCtaOverlay() {
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss"
+          aria-label="Schließen"
           className={cn(closeButton, focusRing)}
         >
           <X className="h-4 w-4" />
@@ -80,10 +80,10 @@ export function DemoCtaOverlay() {
             <BrandIcon className="h-16 w-16 text-[var(--accent)] mb-5" />
           </div>
           <h2 id="demo-cta-title" className="text-[22px] font-bold text-[var(--text-primary)] mb-2">
-            Ready to get started?
+            Bereit loszulegen?
           </h2>
           <p className="text-[14px] text-[var(--text-tertiary)] mb-5 leading-relaxed">
-            Take OpenBin home with you.
+            Nimm OpenBin mit nach Hause.
           </p>
 
           <div className="w-full space-y-2 mb-6">
@@ -115,7 +115,7 @@ export function DemoCtaOverlay() {
             onClick={dismiss}
             className="w-full rounded-[var(--radius-md)] h-11 text-[15px]"
           >
-            Continue Exploring
+            Weiter erkunden
           </Button>
         </div>
       </div>

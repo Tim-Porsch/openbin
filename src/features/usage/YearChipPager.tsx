@@ -28,7 +28,7 @@ export function YearChipPager({ years, selected, onSelect }: YearChipPagerProps)
     <div className="flex items-center gap-0.5">
       <button
         type="button"
-        aria-label="Previous year"
+        aria-label="Vorheriges Jahr"
         onClick={() => canPrev && onSelect(sorted[safeIdx - 1])}
         disabled={!canPrev}
         className={navButton}
@@ -46,7 +46,7 @@ export function YearChipPager({ years, selected, onSelect }: YearChipPagerProps)
 
       <button
         type="button"
-        aria-label="Next year"
+        aria-label="Nächstes Jahr"
         onClick={() => canNext && onSelect(sorted[safeIdx + 1])}
         disabled={!canNext}
         className={navButton}

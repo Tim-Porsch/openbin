@@ -1,6 +1,7 @@
 import { Check, ChevronDown, MapPin } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { DEFAULT_TERMINOLOGY } from '@/lib/terminology';
 import { useClickOutside } from '@/lib/useClickOutside';
 import { usePopover } from '@/lib/usePopover';
 import { cn } from '@/lib/utils';
@@ -10,9 +11,17 @@ interface LocationSwitcherProps {
   locations: Location[];
   activeLocationId: string | null;
   onLocationChange: (id: string) => void;
+  terminology?: { location: string; Locations: string };
 }
 
-export function LocationSwitcher({ locations, activeLocationId, onLocationChange }: LocationSwitcherProps) {
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin',
+  member: 'Mitglied',
+  viewer: 'Betrachter',
+};
+
+export function LocationSwitcher({ locations, activeLocationId, onLocationChange, terminology }: LocationSwitcherProps) {
+  const term = terminology ?? DEFAULT_TERMINOLOGY;
   const { visible, animating, isOpen, close, toggle } = usePopover();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -36,7 +45,7 @@ export function LocationSwitcher({ locations, activeLocationId, onLocationChange
       <button
         type="button"
         onClick={toggle}
-        aria-label="Switch location"
+        aria-label={`${term.location} wechseln`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         className={cn(
@@ -47,7 +56,7 @@ export function LocationSwitcher({ locations, activeLocationId, onLocationChange
         )}
       >
         <MapPin className="h-5 w-5 text-[var(--text-tertiary)] shrink-0" />
-        <span className="flex-1 truncate">{active?.name ?? 'Select location'}</span>
+        <span className="flex-1 truncate">{active?.name ?? `${term.location} auswählen`}</span>
         <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--bg-hover)] text-[var(--text-secondary)] shrink-0">
           {locations.length}
         </span>
@@ -90,7 +99,7 @@ export function LocationSwitcher({ locations, activeLocationId, onLocationChange
                 <span className="flex-1 truncate">{loc.name}</span>
                 {loc.role && (
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                    {loc.role}
+                    {ROLE_LABELS[loc.role] ?? loc.role}
                   </Badge>
                 )}
               </button>

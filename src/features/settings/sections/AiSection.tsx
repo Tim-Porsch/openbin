@@ -26,6 +26,7 @@ import { useDefaultPrompts } from '@/features/ai/useDefaultPrompts';
 import { useOpenCodeGoModels } from '@/features/ai/useOpenCodeGoModels';
 import { useAiEnabled } from '@/lib/aiToggle';
 import { useAuth } from '@/lib/auth';
+import { useTerminology } from '@/lib/terminology';
 import { usePlan } from '@/lib/usePlan';
 import { cn, getErrorMessage } from '@/lib/utils';
 import type { AiTaskGroup } from '@/types';
@@ -38,12 +39,12 @@ const UpgradePrompt = __EE__
   : (() => null) as React.FC<Record<string, unknown>>;
 
 const PROMPT_TAB_META = [
-  { key: 'analysis', label: 'Photo Analysis', shortLabel: 'Photos' },
-  { key: 'command', label: 'Commands', shortLabel: 'Cmds' },
-  { key: 'query', label: 'Queries', shortLabel: 'Queries' },
-  { key: 'structure', label: 'Extraction', shortLabel: 'Extract' },
-  { key: 'reorganization', label: 'Reorganize', shortLabel: 'Reorg' },
-  { key: 'tagSuggestion', label: 'Tag Suggestion', shortLabel: 'Tags' },
+  { key: 'analysis', label: 'Fotoanalyse', shortLabel: 'Fotos' },
+  { key: 'command', label: 'Befehle', shortLabel: 'Befehle' },
+  { key: 'query', label: 'Abfragen', shortLabel: 'Abfragen' },
+  { key: 'structure', label: 'Extraktion', shortLabel: 'Extraktion' },
+  { key: 'reorganization', label: 'Neu organisieren', shortLabel: 'Organisieren' },
+  { key: 'tagSuggestion', label: 'Tag-Vorschlag', shortLabel: 'Tags' },
 ] as const;
 
 interface ResettableNumberFieldProps {
@@ -69,7 +70,7 @@ function ResettableNumberField({
   max,
   step,
   inputMode,
-  placeholder = 'Default',
+  placeholder = 'Standard',
 }: ResettableNumberFieldProps) {
   return (
     <FormField label={label} htmlFor={id} hint={hint}>
@@ -89,7 +90,7 @@ function ResettableNumberField({
           <button
             type="button"
             onClick={() => onChange('')}
-            aria-label={`Reset ${label}`}
+            aria-label={`${label} zurücksetzen`}
             className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
           >
             <RotateCcw className="h-3 w-3" />
@@ -102,6 +103,7 @@ function ResettableNumberField({
 
 export function AiSection() {
   const { demoMode } = useAuth();
+  const t = useTerminology();
   const { isSelfHosted, planInfo } = usePlan();
   const { aiEnabled, aiGated, setAiEnabled } = useAiEnabled();
 
@@ -170,8 +172,8 @@ export function AiSection() {
       setup.setTestResult('success');
     } catch (err) {
       setup.setTestResult('error');
-      const base = getErrorMessage(err, 'Connection failed');
-      setTestError(setup.model ? `${base} (model: ${setup.model})` : base);
+      const base = getErrorMessage(err, 'Verbindung fehlgeschlagen');
+      setTestError(setup.model ? `${base} (Modell: ${setup.model})` : base);
     }
   }
 
@@ -208,9 +210,9 @@ export function AiSection() {
       if (overrideOps.length > 0) await Promise.all(overrideOps);
 
       setSettings(mergeSavedAiSettings(settings, saved));
-      showToast({ message: 'AI settings saved', variant: 'success' });
+      showToast({ message: 'KI-Einstellungen gespeichert', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to save'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Speichern fehlgeschlagen'), variant: 'error' });
     }
   }
 
@@ -233,9 +235,9 @@ export function AiSection() {
       setTopP('');
       setRequestTimeout('');
       setup.setTestResult(null);
-      showToast({ message: 'AI settings removed', variant: 'success' });
+      showToast({ message: 'KI-Einstellungen entfernt', variant: 'success' });
     } catch {
-      showToast({ message: 'Failed to remove settings', variant: 'error' });
+      showToast({ message: 'Einstellungen konnten nicht entfernt werden', variant: 'error' });
     }
   }
 
@@ -255,8 +257,8 @@ export function AiSection() {
   return (
     <>
       <SettingsPageHeader
-        title="AI"
-        description="Configure AI provider, models, and prompts."
+        title="KI"
+        description="KI-Anbieter, Modelle und Prompts konfigurieren."
       />
 
       {/* AI gating check */}
@@ -264,8 +266,8 @@ export function AiSection() {
         __EE__ && (
           <Suspense fallback={null}>
             <UpgradePrompt
-              feature="AI Features"
-              description="Enable AI-powered suggestions and commands."
+              feature="KI-Funktionen"
+              description="KI-gestützte Vorschläge und Befehle aktivieren."
               upgradeAction={planInfo.upgradeAction}
             />
           </Suspense>
@@ -273,10 +275,10 @@ export function AiSection() {
       ) : (
         <>
           {/* AI Features toggle */}
-          <SettingsSection label="AI Features">
+          <SettingsSection label="KI-Funktionen">
             <SettingsRow
-              label="AI Features"
-              description="Photo analysis, item extraction, and AI commands"
+              label="KI-Funktionen"
+              description="Fotoanalyse, Erkennung von Gegenständen und KI-Befehle"
               control={
                 <Switch
                   id="ai-toggle"
@@ -300,16 +302,16 @@ export function AiSection() {
                   aiEnabled ? 'opacity-100' : 'opacity-0',
                 )}>
                   <SettingsSection
-                    label="Provider"
+                    label="Anbieter"
                     description={
                       settings === null && !touched
-                        ? 'Connect an AI provider to unlock photo analysis, item extraction from text and voice, and natural language commands for managing your bins.'
+                        ? `Verbinde einen KI-Anbieter, um Fotoanalyse, das Erkennen von Gegenständen aus Text und Sprache sowie natürliche Sprachbefehle zum Verwalten deiner ${t.bins} freizuschalten.`
                         : undefined
                     }
                     status={settings?.source === 'env' ? 'info' : undefined}
                     statusMessage={
                       settings?.source === 'env'
-                        ? 'AI is configured by the server. Save your own settings to override.'
+                        ? 'KI ist durch den Server konfiguriert. Speichere eigene Einstellungen, um sie zu überschreiben.'
                         : undefined
                     }
                   >
@@ -322,9 +324,9 @@ export function AiSection() {
 
                       <div className="space-y-1.5">
                         <FormField
-                          label="API Key"
+                          label="API-Schlüssel"
                           htmlFor="ai-api-key"
-                          hint="Stored encrypted. Never sent to OpenBin."
+                          hint="Verschlüsselt gespeichert. Wird nie an OpenBin gesendet."
                         >
                           <div className="relative">
                             <Input
@@ -338,7 +340,7 @@ export function AiSection() {
                             <button
                               type="button"
                               onClick={() => setup.setShowKey(!setup.showKey)}
-                              aria-label={setup.showKey ? 'Hide API key' : 'Show API key'}
+                              aria-label={setup.showKey ? 'API-Schlüssel ausblenden' : 'API-Schlüssel anzeigen'}
                               className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors"
                             >
                               {setup.showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -350,9 +352,9 @@ export function AiSection() {
 
                       {setup.provider === 'opencode-go' ? (
                         <FormField
-                          label="Model"
+                          label="Modell"
                           htmlFor="ai-model"
-                          hint="Choose an OpenCode Go model."
+                          hint="Wähle ein OpenCode-Go-Modell."
                         >
                           <div className="space-y-2">
                             <OpenCodeGoModelPicker
@@ -364,16 +366,16 @@ export function AiSection() {
                               isLoading={openCodeGoModels.isLoading}
                               error={openCodeGoModels.error}
                               onRetry={openCodeGoModels.retry}
-                              placeholder="Select a model"
+                              placeholder="Modell auswählen"
                             />
                             <OpenCodeGoModelInfo model={selectedOpenCodeGoModel} />
                           </div>
                         </FormField>
                       ) : (
                         <FormField
-                          label="Model"
+                          label="Modell"
                           htmlFor="ai-model"
-                          hint="Exact model ID from your provider."
+                          hint="Exakte Modell-ID deines Anbieters."
                         >
                           <Input
                             id="ai-model"
@@ -386,9 +388,9 @@ export function AiSection() {
 
                       {setup.provider === 'openai-compatible' && (
                         <FormField
-                          label="Endpoint URL"
+                          label="Endpunkt-URL"
                           htmlFor="ai-endpoint"
-                          hint="For Ollama, LM Studio, and OpenAI-compatible servers."
+                          hint="Für Ollama, LM Studio und OpenAI-kompatible Server."
                         >
                           <Input
                             id="ai-endpoint"
@@ -401,7 +403,7 @@ export function AiSection() {
 
                       {touched && !setup.apiKey && !setup.model && (
                         <p className="settings-hint" role="alert">
-                          API key and model are required.
+                          API-Schlüssel und Modell sind erforderlich.
                         </p>
                       )}
                     </div>
@@ -409,7 +411,7 @@ export function AiSection() {
 
                   {/* Task Routing */}
                   {settings && (
-                    <SettingsSection label="Task Routing" dividerAbove>
+                    <SettingsSection label="Aufgabenverteilung" dividerAbove>
                       <TaskRoutingSection
                         settings={settings}
                         overrides={taskOverrides}
@@ -428,7 +430,7 @@ export function AiSection() {
                   )}
 
                   {/* Custom Prompts */}
-                  <SettingsSection label="Custom Prompts" dividerAbove>
+                  <SettingsSection label="Eigene Prompts" dividerAbove>
                     <div className="space-y-2">
                       <OptionGroup
                         options={PROMPT_TAB_META.map((tab) => ({ key: tab.key, label: tab.label, shortLabel: tab.shortLabel }))}
@@ -448,7 +450,7 @@ export function AiSection() {
                         )}
                       />
                       {demoMode && (
-                        <p className="settings-hint italic">Custom prompts are disabled for demo accounts.</p>
+                        <p className="settings-hint italic">Eigene Prompts sind für Demo-Konten deaktiviert.</p>
                       )}
                       <Textarea
                         value={activePrompt.value || (defaultPrompts?.[activePromptTab] ?? '')}
@@ -470,19 +472,19 @@ export function AiSection() {
                             className="settings-hint flex items-center gap-1 hover:text-[var(--text-secondary)] transition-colors shrink-0 ml-2"
                           >
                             <RotateCcw className="h-3 w-3" />
-                            Reset to Default
+                            Auf Standard zurücksetzen
                           </button>
                         )}
                       </div>
                     </div>
                   </SettingsSection>
 
-                  <SettingsSection label="Advanced" dividerAbove>
+                  <SettingsSection label="Erweitert" dividerAbove>
                     <div className="flex flex-col gap-3">
                       <ResettableNumberField
                         id="ai-temperature"
-                        label="Temperature"
-                        hint="Higher = more creative. (0.0–2.0)"
+                        label="Temperatur"
+                        hint="Höher = kreativer. (0,0–2,0)"
                         value={temperature}
                         onChange={setTemperature}
                         min={0}
@@ -492,8 +494,8 @@ export function AiSection() {
                       />
                       <ResettableNumberField
                         id="ai-max-tokens"
-                        label="Max Tokens"
-                        hint="Maximum length of each response. (100–16,000)"
+                        label="Max. Tokens"
+                        hint="Maximale Länge jeder Antwort. (100–16.000)"
                         value={maxTokens}
                         onChange={setMaxTokens}
                         min={100}
@@ -504,7 +506,7 @@ export function AiSection() {
                       <ResettableNumberField
                         id="ai-top-p"
                         label="Top P"
-                        hint="Nucleus sampling — leave blank if unsure. (0.0–1.0)"
+                        hint="Nucleus-Sampling — bei Unsicherheit leer lassen. (0,0–1,0)"
                         value={topP}
                         onChange={setTopP}
                         min={0}
@@ -514,21 +516,21 @@ export function AiSection() {
                       />
                       <ResettableNumberField
                         id="ai-timeout"
-                        label="Request Timeout"
-                        hint="Cancel slow requests after N seconds. Default 30."
+                        label="Zeitlimit der Anfrage"
+                        hint="Langsame Anfragen nach N Sekunden abbrechen. Standard 30."
                         value={requestTimeout}
                         onChange={setRequestTimeout}
                         min={10}
                         max={300}
                         step={5}
                         inputMode="numeric"
-                        placeholder="Default (30)"
+                        placeholder="Standard (30)"
                       />
                     </div>
                   </SettingsSection>
 
                   {setup.testResult === 'success' && (
-                    <p className="text-[var(--text-sm)] text-[var(--color-success)] mb-3" aria-live="polite">Connected to {setup.model} successfully</p>
+                    <p className="text-[var(--text-sm)] text-[var(--color-success)] mb-3" aria-live="polite">Erfolgreich mit {setup.model} verbunden</p>
                   )}
                   {setup.testResult === 'error' && (
                     <p className="text-[var(--text-sm)] text-[var(--destructive)] mb-3" role="alert">{testError}</p>
@@ -543,13 +545,13 @@ export function AiSection() {
                         disabled={setup.testing || !setup.apiKey || !setup.model}
                       >
                         {setup.testing ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
-                        Test Connection
+                        Verbindung testen
                       </Button>
                       <Button
                         onClick={handleSave}
                         disabled={setup.saving || !setup.apiKey || !setup.model}
                       >
-                        {setup.saving ? 'Saving...' : 'Save'}
+                        {setup.saving ? 'Speichern...' : 'Speichern'}
                       </Button>
                     </div>
                     {settings && settings.source !== 'env' && (
@@ -558,7 +560,7 @@ export function AiSection() {
                           variant="destructive-ghost"
                           onClick={handleRemove}
                         >
-                          Remove AI Settings
+                          KI-Einstellungen entfernen
                         </Button>
                       </div>
                     )}

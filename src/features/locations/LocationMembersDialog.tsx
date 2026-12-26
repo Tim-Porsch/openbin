@@ -19,6 +19,7 @@ import { useToast } from '@/components/ui/toast';
 import { Tooltip } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useAuth } from '@/lib/auth';
+import { useTerminology } from '@/lib/terminology';
 import { usePopover } from '@/lib/usePopover';
 import { cn, getErrorMessage } from '@/lib/utils';
 import type { LocationMember } from '@/types';
@@ -31,11 +32,18 @@ interface LocationMembersDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const ROLE_LABELS: Record<LocationMember['role'], string> = {
+  admin: 'Admin',
+  member: 'Mitglied',
+  viewer: 'Betrachter',
+};
+
 export function LocationMembersDialog({ locationId, open, onOpenChange }: LocationMembersDialogProps) {
   const { user, setActiveLocationId, activeLocationId } = useAuth();
   const { members, isLoading } = useLocationMembers(locationId);
   const { locations } = useLocationList();
   const { showToast } = useToast();
+  const t = useTerminology();
   const [resetToken, setResetToken] = useState<{ token: string; userId: string } | null>(null);
   const [resetCopied, setResetCopied] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
@@ -61,9 +69,9 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
     try {
       await removeMember(locationId, memberToRemove.user_id);
       setMemberToRemove(null);
-      showToast({ message: 'Member removed', variant: 'success' });
+      showToast({ message: 'Mitglied entfernt', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to remove member'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Mitglied konnte nicht entfernt werden'), variant: 'error' });
     } finally {
       setRemoving(false);
     }
@@ -72,9 +80,9 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
   async function handleRoleChange(userId: string, newRole: 'admin' | 'member' | 'viewer') {
     try {
       await changeMemberRole(locationId, userId, newRole);
-      showToast({ message: `Role updated to ${newRole}`, variant: 'success' });
+      showToast({ message: `Rolle geändert zu ${ROLE_LABELS[newRole]}`, variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to change role'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Rolle konnte nicht geändert werden'), variant: 'error' });
     }
   }
 
@@ -91,9 +99,9 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
       }
       setConfirmLeave(false);
       onOpenChange(false);
-      showToast({ message: 'Left location', variant: 'success' });
+      showToast({ message: `${t.Location} verlassen`, variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to leave'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Verlassen fehlgeschlagen'), variant: 'error' });
     } finally {
       setLeaving(false);
     }
@@ -103,9 +111,9 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
     try {
       const { token } = await resetMemberPassword(locationId, userId);
       setResetToken({ token, userId });
-      showToast({ message: 'Reset link generated', variant: 'success' });
+      showToast({ message: 'Link zum Zurücksetzen erstellt', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to generate reset link'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Link zum Zurücksetzen konnte nicht erstellt werden'), variant: 'error' });
     }
   }
 
@@ -118,7 +126,7 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
       setResetCopied(true);
       setTimeout(() => setResetCopied(false), 2000);
     } catch {
-      showToast({ message: 'Failed to copy', variant: 'error' });
+      showToast({ message: 'Kopieren fehlgeschlagen', variant: 'error' });
     }
   }
 
@@ -126,9 +134,9 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
     <Dialog open={open} onOpenChange={(v) => { if (!v) { setResetToken(null); setMemberSearch(''); setMemberToRemove(null); setConfirmLeave(false); } onOpenChange(v); }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{location?.name ?? 'Location'} Members</DialogTitle>
+          <DialogTitle>{location?.name ?? t.Location} – Mitglieder</DialogTitle>
           <DialogDescription>
-            Manage members and share the invite code.
+            Verwalte Mitglieder und teile den Einladungscode.
           </DialogDescription>
         </DialogHeader>
 
@@ -152,7 +160,7 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
                 onClear={memberSearch ? () => setMemberSearch('') : undefined}
-                placeholder="Search members..."
+                placeholder="Mitglieder suchen…"
                 containerClassName="mb-2"
               />
             )}
@@ -171,7 +179,7 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
                   />
                   <div className="flex-1 min-w-0">
                     <span className="text-[14px] text-[var(--text-primary)] truncate block">
-                      {isSelf ? 'You' : displayName}
+                      {isSelf ? 'Du' : displayName}
                     </span>
                     {showEmail && (
                       <span className="text-[12px] text-[var(--text-tertiary)] truncate block">
@@ -200,7 +208,7 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
         {resetToken && (
           <div className="space-y-2 p-3 rounded-[var(--radius-sm)] bg-[var(--bg-input)]">
             <p className="text-[13px] text-[var(--text-secondary)]">
-              Share this link with the member to reset their password:
+              Teile diesen Link mit dem Mitglied, um das Passwort zurückzusetzen:
             </p>
             <div className="row gap-2">
               <code className="flex-1 min-w-0 text-[12px] text-[var(--text-primary)] break-all">
@@ -211,7 +219,7 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
                 size="icon-sm"
                 onClick={handleCopyResetLink}
                 className="shrink-0"
-                aria-label="Copy reset link"
+                aria-label="Link zum Zurücksetzen kopieren"
               >
                 {resetCopied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
               </Button>
@@ -227,20 +235,20 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
             className="w-full rounded-[var(--radius-sm)]"
           >
             <LogOut className="h-4 w-4 mr-2" />
-            Leave Location
+            {t.Location} verlassen
           </Button>
         )}
         {!isAdmin && confirmLeave && (
           <div className="space-y-2 p-3 rounded-[var(--radius-sm)] bg-[var(--destructive-soft)]">
             <p className="text-[13px] text-[var(--text-secondary)]">
-              You&apos;ll lose access to all content in this location. Continue?
+              Du verlierst den Zugriff auf alle Inhalte in diesem {t.location}. Fortfahren?
             </p>
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" size="sm" onClick={() => setConfirmLeave(false)} disabled={leaving}>
-                Cancel
+                Abbrechen
               </Button>
               <Button variant="destructive" size="sm" onClick={handleLeaveConfirmed} disabled={leaving}>
-                {leaving ? 'Leaving...' : 'Leave'}
+                {leaving ? 'Wird verlassen…' : 'Verlassen'}
               </Button>
             </div>
           </div>
@@ -251,17 +259,17 @@ export function LocationMembersDialog({ locationId, open, onOpenChange }: Locati
       <Dialog open={memberToRemove !== null} onOpenChange={(v) => { if (!v) setMemberToRemove(null); }}>
         <DialogContent className="flat-popover">
           <DialogHeader>
-            <DialogTitle>Remove member</DialogTitle>
+            <DialogTitle>Mitglied entfernen</DialogTitle>
             <DialogDescription>
-              Remove {memberToRemove?.display_name || memberToRemove?.email || 'this member'} from {location?.name ?? 'this location'}? They will lose access to all bins in this location.
+              {memberToRemove?.display_name || memberToRemove?.email || 'Dieses Mitglied'} aus {location?.name ?? `diesem ${t.location}`} entfernen? Die Person verliert den Zugriff auf alle {t.bins} in diesem {t.location}.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setMemberToRemove(null)} disabled={removing}>
-              Cancel
+              Abbrechen
             </Button>
             <Button variant="destructive" onClick={handleRemoveConfirmed} disabled={removing}>
-              {removing ? 'Removing...' : 'Remove'}
+              {removing ? 'Wird entfernt…' : 'Entfernen'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -311,7 +319,7 @@ function MemberActionMenu({ onResetPassword, onRemove }: { onResetPassword: () =
         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[14px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
       >
         <KeyRound className="h-4 w-4" />
-        Reset password
+        Passwort zurücksetzen
       </button>
       <div className="my-1 border-t border-[var(--border-flat)]" />
       <button
@@ -320,19 +328,19 @@ function MemberActionMenu({ onResetPassword, onRemove }: { onResetPassword: () =
         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[14px] text-[var(--destructive)] hover:bg-[var(--bg-hover)] transition-colors"
       >
         <UserMinus className="h-4 w-4" />
-        Remove member
+        Mitglied entfernen
       </button>
     </div>
   );
 
   return (
     <div ref={triggerRef} className="shrink-0">
-      <Tooltip content="More actions" side="bottom">
+      <Tooltip content="Weitere Aktionen" side="bottom">
         <Button
           variant="ghost"
           size="icon-sm"
           onClick={toggle}
-          aria-label="More actions"
+          aria-label="Weitere Aktionen"
         >
           <EllipsisVertical className="h-3.5 w-3.5" />
         </Button>
@@ -343,9 +351,9 @@ function MemberActionMenu({ onResetPassword, onRemove }: { onResetPassword: () =
 }
 
 const roleOptions = [
-  { key: 'viewer' as const, label: 'Viewer' },
-  { key: 'member' as const, label: 'Member' },
-  { key: 'admin' as const, label: 'Admin' },
+  { key: 'viewer' as const, label: ROLE_LABELS.viewer },
+  { key: 'member' as const, label: ROLE_LABELS.member },
+  { key: 'admin' as const, label: ROLE_LABELS.admin },
 ];
 
 function RoleSelector({ currentRole, onChangeRole }: { currentRole: LocationMember['role']; onChangeRole: (role: LocationMember['role']) => void }) {

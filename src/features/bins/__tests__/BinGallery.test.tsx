@@ -6,7 +6,7 @@ import type { Bin, Photo } from '@/types';
 import { BinGalleryCard } from '../BinGalleryCard';
 import { BinPhotoStrip } from '../BinPhotoStrip';
 
-vi.mock('@/lib/terminology', () => ({ useTerminology: () => ({ Bins: 'Bins' }) }));
+vi.mock('@/lib/terminology', () => ({ useTerminology: () => ({ bin: 'Kiste', bins: 'Kisten', Bins: 'Kisten' }) }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn(async () => ({ ok: true })) }));
 vi.mock('../useBins', () => ({ notifyBinsChanged: vi.fn() }));
@@ -36,11 +36,11 @@ it('shows a lazy thumbnail and retains the card if the image fails', () => {
 });
 it('swipes from the automatic cover, pins a photo, then restores automatic mode', async () => {
   const { rerender } = render(<BinPhotoStrip bin={bin} photos={photos} canSetCover />);
-  const button = screen.getByLabelText('Enlarge photo 1 of 2');
+  const button = screen.getByLabelText('Foto 1 von 2 vergrößern');
   fireEvent.touchStart(button, { touches: [{ clientX: 240, clientY: 120 }] });
   fireEvent.touchEnd(button, { changedTouches: [{ clientX: 60, clientY: 125 }] });
   expect(screen.getByAltText('second')).toBeTruthy();
-  fireEvent.click(screen.getByText('Set as cover'));
+  fireEvent.click(screen.getByText('Als Titelbild festlegen'));
   await waitFor(() =>
     expect(apiFetch).toHaveBeenCalledWith('/api/bins/a/cover', {
       method: 'PUT',
@@ -54,14 +54,14 @@ it('swipes from the automatic cover, pins a photo, then restores automatic mode'
       canSetCover
     />,
   );
-  fireEvent.click(screen.getByText('Use automatic cover'));
+  fireEvent.click(screen.getByText('Automatisches Titelbild'));
   expect(apiFetch).toHaveBeenLastCalledWith('/api/bins/a/cover', { method: 'PUT', body: { photoId: null } });
 });
 it('opens a zoomable viewer without destructive actions', () => {
   render(<BinPhotoStrip bin={bin} photos={photos} canSetCover={false} />);
-  expect(screen.queryByText('Set as cover')).toBeNull();
-  fireEvent.click(screen.getByLabelText('Enlarge photo 1 of 2'));
-  fireEvent.click(screen.getByLabelText('Zoom in'));
-  expect(screen.getByLabelText('Zoom out')).toBeTruthy();
-  expect(screen.queryByLabelText('Delete photo')).toBeNull();
+  expect(screen.queryByText('Als Titelbild festlegen')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Foto 1 von 2 vergrößern'));
+  fireEvent.click(screen.getByLabelText('Vergrößern'));
+  expect(screen.getByLabelText('Verkleinern')).toBeTruthy();
+  expect(screen.queryByLabelText('Foto löschen')).toBeNull();
 });

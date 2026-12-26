@@ -75,22 +75,22 @@ export function PhotoGroupingGrid({
     <div className="flex flex-1 flex-col">
       <header className="mb-6 space-y-1">
         <h2 className="text-[17px] font-semibold leading-tight text-[var(--text-primary)]">
-          One {t.bin} per stack
+          Eine {t.bin} pro Stapel
         </h2>
         {!keyboardMove && (
           <p className="text-[13px] leading-snug text-[var(--text-secondary)]">
             {isSinglePhoto
-              ? `Add more photos to create several ${t.bins} at once.`
-              : `Drag photos onto each other to put them in the same ${t.bin}.`}
+              ? `Füge weitere Fotos hinzu, um mehrere ${t.bins} auf einmal zu erstellen.`
+              : `Ziehe Fotos aufeinander, um sie in derselben ${t.bin} abzulegen.`}
           </p>
         )}
         {keyboardMove && (
           <p className="text-[13px] leading-snug text-[var(--accent)]">
-            Moving photo {keyboardMove.indexLabel}. Press another photo, or{' '}
+            Foto {keyboardMove.indexLabel} wird verschoben. Wähle ein anderes Foto oder{' '}
             <kbd className="rounded border border-[var(--border-flat)] bg-[var(--bg-input)] px-1 text-[11px]">
               Esc
             </kbd>{' '}
-            to cancel.
+            zum Abbrechen.
           </p>
         )}
       </header>
@@ -135,7 +135,7 @@ export function PhotoGroupingGrid({
           onClick={onKeyboardSplit}
           className="mt-4 self-start rounded-[var(--radius-md)] border border-[var(--accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--accent)] transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]"
         >
-          Move photo {keyboardMove.indexLabel} to a new {t.bin}
+          Foto {keyboardMove.indexLabel} in eine neue {t.bin} verschieben
         </button>
       )}
 
@@ -163,9 +163,9 @@ export function PhotoGroupingGrid({
           )}
           <PhotoDescription
             key={selected.id}
-            label={`Describe ${t.bin} ${state.groups.indexOf(selected) + 1} (optional)`}
+            label={`${t.Bin} ${state.groups.indexOf(selected) + 1} beschreiben (optional)`}
             value={selected.description ?? ''}
-            placeholder="The spare chargers are underneath."
+            placeholder="Die Ersatzladegeräte liegen darunter."
             canRecord={canRecord}
             onBusyChange={setVoiceBusy}
             onChange={(description) => {
@@ -174,7 +174,7 @@ export function PhotoGroupingGrid({
             }}
           />
           {tooLong >= 0 && (
-            <p role="alert">Shorten the combined description for {t.bin} {tooLong + 1} to 5,000 characters.</p>
+            <p role="alert">Kürze die kombinierte Beschreibung für {t.Bin} {tooLong + 1} auf 5.000 Zeichen.</p>
           )}
         </div>
       )}
@@ -195,21 +195,21 @@ export function PhotoGroupingGrid({
         <div className="mb-3 space-y-1 text-center">
           <Button variant="ai" className="min-h-11 w-full whitespace-normal" disabled={!selected || voiceBusy || tooLong >= 0}
             onClick={onBackground}>
-            Save &amp; analyze in background
+            Speichern &amp; im Hintergrund analysieren
           </Button>
           <p className="text-xs text-[var(--text-secondary)]">
-            AI will fill {state.groups.length} {state.groups.length === 1 ? t.bin : t.bins} from photos and descriptions.
-            {' '}<CreditCost cost={state.groups.reduce((sum, group) => sum + visionWeight(group.photos.length), 0)} />
+            Die KI füllt {state.groups.length} {state.groups.length === 1 ? t.bin : t.bins} anhand von Fotos und Beschreibungen aus.
+            {__EE__ && <> <CreditCost cost={state.groups.reduce((sum, group) => sum + visionWeight(group.photos.length), 0)} /></>}
           </p>
         </div>
       )}
       <div className={cn('row-spread', stickyDialogFooter)}>
         <Button variant="ghost" disabled={voiceBusy} onClick={onBack}>
           <ChevronLeft className="h-4 w-4 mr-1" />
-          Back
+          Zurück
         </Button>
         <Button onClick={onContinue} disabled={!selected || voiceBusy || (aiReady && tooLong >= 0)}>
-          Continue
+          Weiter
         </Button>
       </div>
 

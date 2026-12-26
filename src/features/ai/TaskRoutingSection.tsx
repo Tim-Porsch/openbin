@@ -78,7 +78,7 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
 
               {isLocked && (
                 <div className="settings-section-banner settings-section-banner-info">
-                  Configured by server
+                  Vom Server konfiguriert
                   {envOverride?.provider && ` \u2014 ${envOverride.provider}`}
                   {envOverride?.model && ` / ${envOverride.model}`}
                 </div>
@@ -87,7 +87,7 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
               {!isLocked && (
                 <div className="flex flex-col gap-2">
                   <div className="min-w-0 space-y-1">
-                    <label htmlFor={`task-provider-${group.key}`} className="text-[12px] text-[var(--text-tertiary)]">Provider</label>
+                    <label htmlFor={`task-provider-${group.key}`} className="text-[12px] text-[var(--text-tertiary)]">Anbieter</label>
                     <Select<string>
                       id={`task-provider-${group.key}`}
                       value={selectedProvider}
@@ -105,11 +105,11 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
                         });
                       }}
                       disabled={disabled}
-                      ariaLabel="Provider"
+                      ariaLabel="Anbieter"
                       options={[
                         {
                           value: '',
-                          label: `Default (${AI_PROVIDERS.find((p) => p.key === settings.provider)?.label ?? settings.provider})`,
+                          label: `Standard (${AI_PROVIDERS.find((p) => p.key === settings.provider)?.label ?? settings.provider})`,
                         },
                         ...configuredProviders.map((p) => ({
                           value: p,
@@ -120,12 +120,12 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
                   </div>
 
                   <div className="min-w-0 space-y-1">
-                    <label htmlFor={`task-model-${group.key}`} className="text-[12px] text-[var(--text-tertiary)]">Model</label>
+                    <label htmlFor={`task-model-${group.key}`} className="text-[12px] text-[var(--text-tertiary)]">Modell</label>
                     {isOpenCodeGo ? (
                       <>
                         <OpenCodeGoModelPicker
                           id={`task-model-${group.key}`}
-                          ariaLabel={`${group.label} model`}
+                          ariaLabel={`${group.label}-Modell`}
                           value={
                             selectedModel ||
                             (selectedProvider ? effectiveOpenCodeGoModelId : '')
@@ -149,13 +149,13 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
                           defaultOptionLabel={
                             selectedProvider
                               ? undefined
-                              : `Default (${settings.model || DEFAULT_MODELS['opencode-go']})`
+                              : `Standard (${settings.model || DEFAULT_MODELS['opencode-go']})`
                           }
-                          placeholder="Select model"
+                          placeholder="Modell auswählen"
                         />
                         {showVisionWarning && (
                           <p className="text-[11px] text-[var(--color-warning)]" role="alert">
-                            This model does not accept image input — vision tasks need a vision-capable model.
+                            Dieses Modell akzeptiert keine Bildeingabe – für Bildaufgaben ist ein Modell mit Bilderkennung nötig.
                           </p>
                         )}
                       </>
@@ -186,7 +186,7 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
                       type="button"
                       onClick={() => onChange(group.key, null)}
                       className="self-end p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors"
-                      title="Reset to default"
+                      title="Auf Standard zurücksetzen"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                     </button>
@@ -196,7 +196,7 @@ export function TaskRoutingSection({ settings, overrides, onChange, disabled }: 
 
               {!isLocked && selectedProvider === 'openai-compatible' && (
                 <div className="space-y-1">
-                  <label htmlFor={`task-endpoint-${group.key}`} className="text-[12px] text-[var(--text-tertiary)]">Endpoint URL</label>
+                  <label htmlFor={`task-endpoint-${group.key}`} className="text-[12px] text-[var(--text-tertiary)]">Endpunkt-URL</label>
                   <Input
                     id={`task-endpoint-${group.key}`}
                     value={selectedEndpoint}

@@ -5,6 +5,10 @@ import { CapturePageBulkGroup } from '../CapturePageBulkGroup';
 import { takeCapturedPhotos } from '../capturedPhotos';
 import { PHOTO_TIPS_SEEN_KEY } from '../guidance/tips';
 
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({ bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten' }),
+}));
+
 // Mock the grouping hook to drive the UI deterministically
 const mockHook = {
   videoRef: { current: null },
@@ -69,57 +73,57 @@ function renderUI() {
 describe('CapturePageBulkGroup top bar', () => {
   it('shows Bin #1 · 0 photos at start', () => {
     renderUI();
-    expect(screen.getByText(/Bin #1/)).toBeTruthy();
-    expect(screen.getByText(/0 photos/)).toBeTruthy();
+    expect(screen.getByText(/Kiste #1/)).toBeTruthy();
+    expect(screen.getByText(/0 Fotos/)).toBeTruthy();
   });
 
   it('shows pluralization correctly at 1 photo', () => {
     mockHook.photosInCurrentGroup = 1;
     renderUI();
-    expect(screen.getByText(/1 photo/)).toBeTruthy();
-    expect(screen.queryByText(/1 photos/)).toBeNull();
+    expect(screen.getByText(/1 Foto/)).toBeTruthy();
+    expect(screen.queryByText(/1 Fotos/)).toBeNull();
   });
 
   it('increments bin number with currentGroup', () => {
     mockHook.currentGroup = 4;
     mockHook.photosInCurrentGroup = 1;
     renderUI();
-    expect(screen.getByText(/Bin #5/)).toBeTruthy();
+    expect(screen.getByText(/Kiste #5/)).toBeTruthy();
   });
 });
 
 describe('CapturePageBulkGroup viewfinder hint', () => {
   it('shows "tap shutter to capture" when fresh', () => {
     renderUI();
-    expect(screen.getByText(/tap shutter to capture/i)).toBeTruthy();
+    expect(screen.getByText(/Tippe auf den Auslöser, um aufzunehmen/i)).toBeTruthy();
   });
 
   it('shows "keep shooting — same bin" while group 0 has photos', () => {
     mockHook.currentGroup = 0;
     mockHook.photosInCurrentGroup = 2;
     renderUI();
-    expect(screen.getByText(/keep shooting/i)).toBeTruthy();
+    expect(screen.getByText(/Weiterfotografieren/i)).toBeTruthy();
   });
 
   it('shows "new bin — aim & shoot" after next bin tapped', () => {
     mockHook.currentGroup = 1;
     mockHook.photosInCurrentGroup = 0;
     renderUI();
-    expect(screen.getByText(/new bin/i)).toBeTruthy();
+    expect(screen.getByText(/Neue Kiste/i)).toBeTruthy();
   });
 
   it('shows "Done when finished" with multi-bin progress', () => {
     mockHook.currentGroup = 3;
     mockHook.photosInCurrentGroup = 1;
     renderUI();
-    expect(screen.getByText(/done when finished/i)).toBeTruthy();
+    expect(screen.getByText(/Fertig, wenn du alles aufgenommen hast/i)).toBeTruthy();
   });
 });
 
 describe('CapturePageBulkGroup photo strip', () => {
   it('shows empty placeholder when no photos', () => {
     renderUI();
-    expect(screen.getByText(/no photos yet/i)).toBeTruthy();
+    expect(screen.getByText(/Noch keine Fotos/i)).toBeTruthy();
   });
 
   it('renders one thumbnail per photo', () => {
@@ -163,7 +167,7 @@ describe('CapturePageBulkGroup bottom controls', () => {
 
   it('Done is disabled when no photos', () => {
     renderUI();
-    const done = screen.getByRole('button', { name: /^done$/i });
+    const done = screen.getByRole('button', { name: /^Fertig$/i });
     expect(done.hasAttribute('disabled')).toBe(true);
   });
 
@@ -172,15 +176,15 @@ describe('CapturePageBulkGroup bottom controls', () => {
     mockHook.photosInCurrentGroup = 1;
     mockHook.pendingCaptures = 1;
     renderUI();
-    expect(screen.getByRole('button', { name: /^done$/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /next bin/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Fertig$/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Nächste Kiste/i })).toBeDisabled();
   });
 
   it('stops capturing at the per-bin limit', () => {
     mockHook.photosInCurrentGroup = 5;
     renderUI();
-    expect(screen.getByRole('button', { name: /take photo/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /next bin/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Foto aufnehmen/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Nächste Kiste/i })).toBeEnabled();
   });
 
   it('Done is enabled with photos', () => {
@@ -190,13 +194,13 @@ describe('CapturePageBulkGroup bottom controls', () => {
     mockHook.groups = [{ id: 0, photos: mockHook.photos }];
     mockHook.photosInCurrentGroup = 1;
     renderUI();
-    const done = screen.getByRole('button', { name: /^done$/i });
+    const done = screen.getByRole('button', { name: /^Fertig$/i });
     expect(done.hasAttribute('disabled')).toBe(false);
   });
 
   it('Next bin is disabled when current group empty', () => {
     renderUI();
-    const nextBtn = screen.getByRole('button', { name: /^next bin$/i });
+    const nextBtn = screen.getByRole('button', { name: /^Nächste Kiste$/i });
     expect(nextBtn.hasAttribute('disabled')).toBe(true);
   });
 
@@ -206,7 +210,7 @@ describe('CapturePageBulkGroup bottom controls', () => {
     ];
     mockHook.photosInCurrentGroup = 1;
     renderUI();
-    const nextBtn = screen.getByRole('button', { name: /^next bin$/i });
+    const nextBtn = screen.getByRole('button', { name: /^Nächste Kiste$/i });
     expect(nextBtn.hasAttribute('disabled')).toBe(false);
   });
 
@@ -216,13 +220,13 @@ describe('CapturePageBulkGroup bottom controls', () => {
     ];
     mockHook.photosInCurrentGroup = 1;
     renderUI();
-    fireEvent.click(screen.getByRole('button', { name: /^next bin$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Nächste Kiste$/i }));
     expect(mockHook.nextGroup).toHaveBeenCalled();
   });
 
   it('tapping shutter calls hook.capture', () => {
     renderUI();
-    fireEvent.click(screen.getByRole('button', { name: /take photo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Foto aufnehmen/i }));
     expect(mockHook.capture).toHaveBeenCalled();
   });
 
@@ -239,7 +243,7 @@ describe('CapturePageBulkGroup bottom controls', () => {
     ];
     mockHook.photosInCurrentGroup = 1;
     renderUI();
-    fireEvent.click(screen.getByRole('button', { name: /^done$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Fertig$/i }));
 
     const taken = takeCapturedPhotos();
     expect(taken.files).toHaveLength(2);
@@ -257,13 +261,13 @@ describe('CapturePageBulkGroup long-press removal', () => {
     mockHook.photosInCurrentGroup = 1;
     renderUI();
 
-    const thumb = screen.getByLabelText(/Bin 1, photo 1/i);
+    const thumb = screen.getByLabelText(/Kiste 1, Foto 1/i);
     fireEvent.pointerDown(thumb);
     act(() => {
       vi.advanceTimersByTime(600);
     });
 
-    const removeBtn = screen.getByRole('button', { name: /remove photo/i });
+    const removeBtn = screen.getByRole('button', { name: /Foto entfernen/i });
     expect(removeBtn).toBeTruthy();
     vi.useRealTimers();
   });
@@ -277,13 +281,13 @@ describe('CapturePageBulkGroup long-press removal', () => {
     mockHook.photosInCurrentGroup = 1;
     renderUI();
 
-    const thumb = screen.getByLabelText(/Bin 1, photo 1/i);
+    const thumb = screen.getByLabelText(/Kiste 1, Foto 1/i);
     fireEvent.pointerDown(thumb);
     act(() => {
       vi.advanceTimersByTime(600);
     });
 
-    const removeBtn = screen.getByRole('button', { name: /remove photo/i });
+    const removeBtn = screen.getByRole('button', { name: /Foto entfernen/i });
     fireEvent.click(removeBtn);
 
     expect(mockHook.removePhoto).toHaveBeenCalledWith('p1');
@@ -296,8 +300,8 @@ describe('CapturePageBulkGroup pre-stream', () => {
     mockHook.isStreaming = false;
     renderUI();
     expect(mockHook.startCamera).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('status')).toHaveTextContent(/starting camera/i);
-    expect(screen.queryByRole('button', { name: /start camera/i })).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(/Kamera wird gestartet/i);
+    expect(screen.queryByRole('button', { name: /Kamera starten/i })).toBeNull();
   });
 
   it('shows error screen when error is set', () => {
@@ -305,7 +309,7 @@ describe('CapturePageBulkGroup pre-stream', () => {
     mockHook.error = 'Camera access denied.';
     renderUI();
     expect(screen.getByText(/camera access denied/i)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Erneut versuchen/i }));
     expect(mockHook.startCamera).toHaveBeenCalledTimes(2);
   });
 });
@@ -317,7 +321,7 @@ it('returns inventory photos together without offering another bin', () => {
   }));
   mockHook.photosInCurrentGroup = 2;
   render(<MemoryRouter><CapturePageBulkGroup inventory={{onDone, onCancel: vi.fn()}} /></MemoryRouter>);
-  expect(screen.queryByLabelText('Next bin')).toBeNull();
-  fireEvent.click(screen.getByLabelText('Done'));
+  expect(screen.queryByLabelText('Nächste Kiste')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Fertig'));
   expect(onDone.mock.calls[0][0]).toHaveLength(2);
 });

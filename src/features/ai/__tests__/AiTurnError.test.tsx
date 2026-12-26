@@ -11,12 +11,12 @@ describe('AiTurnError', () => {
   it('calls onRetry when Retry is clicked', () => {
     const onRetry = vi.fn();
     render(<AiTurnError error="boom" canRetry onRetry={onRetry} />);
-    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /erneut versuchen/i }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it('hides Retry button when canRetry is false', () => {
     render(<AiTurnError error="boom" canRetry={false} onRetry={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /erneut versuchen/i })).toBeNull();
   });
 });

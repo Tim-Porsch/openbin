@@ -83,5 +83,5 @@ export function delay(ms: number): Promise<void> {
 /** Shared scan-button selector: mobile nav vs. desktop toolbar button. */
 export const scanButtonSelector = (ctx: TourContext): string =>
   ctx.isMobile
-    ? 'nav[aria-label="Main navigation"] button[aria-label="Scan"]'
+    ? 'nav[aria-label="Hauptnavigation"] button[aria-label="Scannen"]'
     : '[data-tour="scan-button"]';

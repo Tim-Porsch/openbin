@@ -12,6 +12,7 @@ import {
 import { LocationSelectList } from '@/features/locations/LocationSelectList';
 import { useLocationList } from '@/features/locations/useLocations';
 import { useAuth } from '@/lib/auth';
+import { useTerminology } from '@/lib/terminology';
 
 import type { Location } from '@/types';
 import { SettingsPageHeader } from '../SettingsPageHeader';
@@ -41,7 +42,7 @@ function StepLabel({
       </span>
       <span id={id} className="settings-subheading">
         {children}
-        <span className="sr-only"> (step {step} of {total})</span>
+        <span className="sr-only"> (Schritt {step} von {total})</span>
       </span>
     </div>
   );
@@ -56,10 +57,11 @@ function LocationPickerSection({
   value: string | null;
   onChange: (id: string) => void;
 }) {
+  const t = useTerminology();
   if (locations.length <= 1) return null;
   return (
     <div className="space-y-2">
-      <span className="settings-subheading">Location</span>
+      <span className="settings-subheading">{t.Location}</span>
       <div className="max-h-40 overflow-y-auto">
         <LocationSelectList locations={locations} value={value} onChange={onChange} />
       </div>
@@ -70,6 +72,7 @@ function LocationPickerSection({
 export function DataSection() {
   const navigate = useNavigate();
   const { activeLocationId } = useAuth();
+  const t = useTerminology();
 
   const actions = useDataSectionActions();
   const {
@@ -102,7 +105,7 @@ export function DataSection() {
 
   const activeLocation = locations.find((l) => l.id === activeLocationId);
   const selectedLocation = locations.find((l) => l.id === selectedLocationId);
-  const selectedLocationName = selectedLocation?.name ?? 'Current location';
+  const selectedLocationName = selectedLocation?.name ?? `Aktueller ${t.Location}`;
 
   const hasImportFile =
     (importFormat === 'zip' && zipPending != null) ||
@@ -120,36 +123,36 @@ export function DataSection() {
     : importFormat === 'zip' && zipPending
       ? `${zipPending.file.name} (${formatFileSize(zipPending.file.size)})`
       : importFormat === 'json' && pendingData
-        ? `Found ${pendingData.bins.length} bin${pendingData.bins.length !== 1 ? 's' : ''}`
+        ? `${pendingData.bins.length} ${pendingData.bins.length === 1 ? t.Bin : t.Bins} gefunden`
         : importFormat === 'csv' && csvPending
-          ? `Found ${csvPending.bins} bin${csvPending.bins !== 1 ? 's' : ''} with ${csvPending.items} item${csvPending.items !== 1 ? 's' : ''}`
+          ? `${csvPending.bins} ${csvPending.bins === 1 ? t.Bin : t.Bins} mit ${csvPending.items} ${csvPending.items === 1 ? 'Gegenstand' : 'Gegenständen'} gefunden`
           : null;
 
   return (
     <>
       <SettingsPageHeader
-        title="Data"
-        description="Export, import, and manage your workspace data."
+        title="Daten"
+        description="Exportiere, importiere und verwalte die Daten deines Arbeitsbereichs."
       />
 
-      <SettingsSection label="Manage">
+      <SettingsSection label="Verwalten">
         <SettingsRow
           icon={Clock}
-          label="Activity Log"
+          label="Aktivitätsprotokoll"
           description={
             activeLocation?.activity_retention_days
-              ? `Changes from the last ${activeLocation.activity_retention_days} days`
-              : 'Recent changes and actions'
+              ? `Änderungen der letzten ${activeLocation.activity_retention_days} Tage`
+              : 'Letzte Änderungen und Aktionen'
           }
           onClick={() => navigate('/settings/activity')}
         />
         <SettingsRow
           icon={Trash2}
-          label="Trash"
+          label="Papierkorb"
           description={
             activeLocation?.trash_retention_days
-              ? `Restore within ${activeLocation.trash_retention_days} days — then permanently deleted`
-              : 'Restore or permanently remove deleted bins'
+              ? `Innerhalb von ${activeLocation.trash_retention_days} Tagen wiederherstellbar — danach endgültig gelöscht`
+              : `Gelöschte ${t.Bins} wiederherstellen oder endgültig entfernen`
           }
           onClick={() => navigate('/settings/trash')}
         />
@@ -158,8 +161,8 @@ export function DataSection() {
       <SettingsSection label="Export & Import" dividerAbove>
         <SettingsRow
           icon={Download}
-          label="Export"
-          description="Download a backup or spreadsheet of this workspace"
+          label="Exportieren"
+          description="Backup oder Tabelle dieses Arbeitsbereichs herunterladen"
           onClick={() => {
             setSelectedLocationId(activeLocationId ?? null);
             setExportDialogOpen(true);
@@ -168,8 +171,8 @@ export function DataSection() {
         />
         <SettingsRow
           icon={Upload}
-          label="Import"
-          description="Restore from a backup or load a spreadsheet"
+          label="Importieren"
+          description="Aus einem Backup wiederherstellen oder eine Tabelle laden"
           onClick={() => {
             resetImportState();
             setSelectedLocationId(activeLocationId ?? null);
@@ -195,7 +198,7 @@ export function DataSection() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Export</DialogTitle>
+            <DialogTitle>Exportieren</DialogTitle>
           </DialogHeader>
           <div className="space-y-5">
             <LocationPickerSection
@@ -212,7 +215,7 @@ export function DataSection() {
                   current={exportFormat}
                   onChange={setExportFormat}
                   title="Backup (ZIP)"
-                  description="All data including photos"
+                  description="Alle Daten inklusive Fotos"
                 />
                 <SettingsRadioCard
                   name="export-format"
@@ -220,25 +223,25 @@ export function DataSection() {
                   current={exportFormat}
                   onChange={setExportFormat}
                   title="Backup (JSON)"
-                  description="Data and settings, no photos"
+                  description="Daten und Einstellungen, ohne Fotos"
                 />
                 <SettingsRadioCard
                   name="export-format"
                   value="csv"
                   current={exportFormat}
                   onChange={setExportFormat}
-                  title="Spreadsheet (CSV)"
-                  description="Open in Excel or Google Sheets"
+                  title="Tabelle (CSV)"
+                  description="In Excel oder Google Sheets öffnen"
                 />
               </div>
             </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setExportDialogOpen(false)} disabled={exporting}>
-              Cancel
+              Abbrechen
             </Button>
             <Button onClick={() => handleExport(selectedLocationId)} disabled={exporting}>
-              {exporting ? 'Exporting...' : `Export ${selectedLocationName}`}
+              {exporting ? 'Wird exportiert...' : `${selectedLocationName} exportieren`}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -255,7 +258,7 @@ export function DataSection() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Import</DialogTitle>
+            <DialogTitle>Importieren</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-5">
@@ -274,7 +277,7 @@ export function DataSection() {
                   current={importFormat}
                   onChange={setImportFormat}
                   title="Backup (ZIP)"
-                  description="All data including photos"
+                  description="Alle Daten inklusive Fotos"
                 />
                 <SettingsRadioCard
                   name="import-format"
@@ -282,46 +285,46 @@ export function DataSection() {
                   current={importFormat}
                   onChange={setImportFormat}
                   title="Backup (JSON)"
-                  description="Data and settings, no photos"
+                  description="Daten und Einstellungen, ohne Fotos"
                 />
                 <SettingsRadioCard
                   name="import-format"
                   value="csv"
                   current={importFormat}
                   onChange={setImportFormat}
-                  title="Spreadsheet (CSV)"
-                  description="Bins and items from a spreadsheet"
+                  title="Tabelle (CSV)"
+                  description={`${t.Bins} und Gegenstände aus einer Tabelle`}
                 />
               </div>
             </div>
 
             <div className="space-y-2.5">
-              <StepLabel step={2} total={3} id="import-mode-label">Mode</StepLabel>
+              <StepLabel step={2} total={3} id="import-mode-label">Modus</StepLabel>
               <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby="import-mode-label">
                 <SettingsRadioCard
                   name="import-mode"
                   value="merge"
                   current={importMode}
                   onChange={setImportMode}
-                  title="Merge"
-                  description="Add new data, skip existing"
+                  title="Zusammenführen"
+                  description="Neue Daten hinzufügen, vorhandene überspringen"
                 />
                 <SettingsRadioCard
                   name="import-mode"
                   value="replace"
                   current={importMode}
                   onChange={setImportMode}
-                  title="Replace"
-                  description="Delete all existing data first"
+                  title="Ersetzen"
+                  description="Zuerst alle vorhandenen Daten löschen"
                   destructive
                 />
               </div>
             </div>
 
             <div className="space-y-2.5">
-              <StepLabel step={3} total={3}>File</StepLabel>
+              <StepLabel step={3} total={3}>Datei</StepLabel>
               <Button variant="outline" onClick={handleImportFileClick} disabled={importing}>
-                {hasImportFile ? 'Change File' : 'Select File'}
+                {hasImportFile ? 'Datei ändern' : 'Datei auswählen'}
               </Button>
               {dryRunPreview && (
                 <div className="max-h-48 overflow-y-auto space-y-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-input)] p-2 text-[var(--text-sm)]">
@@ -332,7 +335,7 @@ export function DataSection() {
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-success)]" />
                       <span className="truncate flex-1">{b.name}</span>
-                      <span className="tabular-nums text-[var(--text-tertiary)]">{b.itemCount} items</span>
+                      <span className="tabular-nums text-[var(--text-tertiary)]">{b.itemCount} {b.itemCount === 1 ? 'Gegenstand' : 'Gegenstände'}</span>
                     </div>
                   ))}
                   {dryRunPreview.toSkip.map((b) => (
@@ -342,7 +345,7 @@ export function DataSection() {
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--text-tertiary)]" />
                       <span className="truncate flex-1">{b.name}</span>
-                      <span className="text-[var(--text-tertiary)]">skip</span>
+                      <span className="text-[var(--text-tertiary)]">überspringen</span>
                     </div>
                   ))}
                 </div>
@@ -362,14 +365,14 @@ export function DataSection() {
               }}
               disabled={importing}
             >
-              Cancel
+              Abbrechen
             </Button>
             <Button
               variant={importMode === 'replace' ? 'destructive' : 'default'}
               onClick={() => handleConfirmImport(selectedLocationId)}
               disabled={!hasImportFile || importing}
             >
-              {importing ? 'Importing...' : importMode === 'replace' ? 'Replace & Import' : `Import ${selectedLocationName}`}
+              {importing ? 'Wird importiert...' : importMode === 'replace' ? 'Ersetzen & importieren' : `${selectedLocationName} importieren`}
             </Button>
           </DialogFooter>
         </DialogContent>

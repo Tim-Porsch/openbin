@@ -16,7 +16,7 @@ interface ActionMenuProps {
 
 export function ActionMenu({
   triggerClassName,
-  triggerAriaLabel = 'Actions',
+  triggerAriaLabel = 'Aktionen',
   menuClassName,
   children,
 }: ActionMenuProps) {

@@ -66,10 +66,10 @@ export function ReorganizeTagsPreview({
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <Sparkles className="h-6 w-6 text-[var(--text-tertiary)]" />
         <p className="text-[14px] text-[var(--text-secondary)]">
-          No tag changes suggested. Try a different change level or granularity.
+          Keine Tag-Änderungen vorgeschlagen. Versuche einen anderen Änderungsgrad oder eine andere Granularität.
         </p>
         <Button variant="outline" size="sm" onClick={onRegenerate}>
-          Regenerate
+          Neu generieren
         </Button>
       </div>
     );
@@ -94,7 +94,7 @@ export function ReorganizeTagsPreview({
         <div className="flex flex-col gap-3 pb-3 border-b border-[var(--border-subtle)]">
           {effective.taxonomy.newTags.length > 0 && (
             <div>
-              <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">New tags</div>
+              <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">Neue Tags</div>
               <div className="flex flex-wrap gap-1.5">
                 {effective.taxonomy.newTags.map((n) => {
                   const checked = selections.newTags.has(n.tag);
@@ -106,7 +106,7 @@ export function ReorganizeTagsPreview({
                       <Checkbox
                         checked={checked}
                         onCheckedChange={() => toggleSet('newTags', n.tag)}
-                        aria-label={`New tag ${n.tag}`}
+                        aria-label={`Neuer Tag ${n.tag}`}
                       />
                       <Badge variant="secondary" className="text-[13px]">
                         <span>{n.tag}</span>
@@ -122,7 +122,7 @@ export function ReorganizeTagsPreview({
           )}
           {effective.taxonomy.renames.length > 0 && (
             <div>
-              <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">Renames</div>
+              <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">Umbenennungen</div>
               <div className="flex flex-col gap-1">
                 {effective.taxonomy.renames.map((r) => {
                   const key = `${r.from}->${r.to}`;
@@ -135,7 +135,7 @@ export function ReorganizeTagsPreview({
                       <Checkbox
                         checked={checked}
                         onCheckedChange={() => toggleSet('renames', key)}
-                        aria-label={`Rename ${r.from} to ${r.to}`}
+                        aria-label={`${r.from} in ${r.to} umbenennen`}
                       />
                       <span className="text-[13px]">{`${r.from} → ${r.to}`}</span>
                     </div>
@@ -146,7 +146,7 @@ export function ReorganizeTagsPreview({
           )}
           {effective.taxonomy.merges.length > 0 && (
             <div>
-              <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">Merges</div>
+              <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">Zusammenführungen</div>
               <div className="flex flex-col gap-1">
                 {effective.taxonomy.merges.map((m) => {
                   const checked = selections.merges.has(m.to);
@@ -158,7 +158,7 @@ export function ReorganizeTagsPreview({
                       <Checkbox
                         checked={checked}
                         onCheckedChange={() => toggleSet('merges', m.to)}
-                        aria-label={`Merge into ${m.to}`}
+                        aria-label={`In ${m.to} zusammenführen`}
                       />
                       <span className="text-[13px]">{`${m.from.join(', ')} → ${m.to}`}</span>
                     </div>
@@ -169,12 +169,12 @@ export function ReorganizeTagsPreview({
           )}
           {effective.taxonomy.parents.length > 0 && (
             <div>
-              <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">Parent moves</div>
+              <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">Überordnungen</div>
               <div className="flex flex-col gap-1">
                 {effective.taxonomy.parents.map((p) => {
                   const key = `${p.tag}->${p.parent}`;
                   const checked = selections.parents.has(key);
-                  const parentLabel = p.parent ?? '(top level)';
+                  const parentLabel = p.parent ?? '(oberste Ebene)';
                   return (
                     <div
                       key={key}
@@ -183,9 +183,9 @@ export function ReorganizeTagsPreview({
                       <Checkbox
                         checked={checked}
                         onCheckedChange={() => toggleSet('parents', key)}
-                        aria-label={`Set parent of ${p.tag} to ${parentLabel}`}
+                        aria-label={`Übergeordnetes Tag von ${p.tag} auf ${parentLabel} setzen`}
                       />
-                      <span className="text-[13px]">{`${p.tag} → under ${parentLabel}`}</span>
+                      <span className="text-[13px]">{`${p.tag} → unter ${parentLabel}`}</span>
                     </div>
                   );
                 })}
@@ -199,7 +199,7 @@ export function ReorganizeTagsPreview({
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <div className="text-[12px] font-medium text-[var(--text-secondary)]">
-              {assignmentsChecked} of {effective.assignments.length} {t.bins} checked
+              {assignmentsChecked} von {effective.assignments.length} {t.bins} ausgewählt
             </div>
             <div className="flex items-center gap-3 text-[12px]">
               <button
@@ -212,14 +212,14 @@ export function ReorganizeTagsPreview({
                 }
                 className="text-[var(--accent)] hover:underline"
               >
-                Select all
+                Alle auswählen
               </button>
               <button
                 type="button"
                 onClick={() => onSelectionsChange({ ...selections, assignments: new Set() })}
                 className="text-[var(--text-tertiary)] hover:underline"
               >
-                Select none
+                Keine auswählen
               </button>
             </div>
           </div>
@@ -268,18 +268,18 @@ export function ReorganizeTagsPreview({
 
       <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={isApplying}>
-          Cancel
+          Abbrechen
         </Button>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={onRegenerate} disabled={isApplying || isStreaming}>
-            Regenerate
+            Neu generieren
           </Button>
           <Button
             size="sm"
             onClick={onAccept}
             disabled={isApplying || isStreaming || (!hasTaxonomy && assignmentsChecked === 0)}
           >
-            {isApplying ? 'Applying…' : 'Apply'}
+            {isApplying ? 'Wird angewendet…' : 'Anwenden'}
           </Button>
         </div>
       </div>

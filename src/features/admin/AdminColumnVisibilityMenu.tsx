@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip } from '@/components/ui/tooltip';
+import { useTerminology } from '@/lib/terminology';
 import { useClickOutside } from '@/lib/useClickOutside';
 import { usePopover } from '@/lib/usePopover';
 import { cn } from '@/lib/utils';
@@ -15,18 +16,19 @@ interface AdminColumnVisibilityMenuProps {
 
 export function AdminColumnVisibilityMenu({ visibility, onToggle }: AdminColumnVisibilityMenuProps) {
   const { visible, animating, close, toggle } = usePopover();
+  const t = useTerminology();
   const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, close);
 
   return (
     <div ref={menuRef} className="relative">
-      <Tooltip content="Columns" side="bottom">
+      <Tooltip content="Spalten" side="bottom">
         <Button
           variant="secondary"
           size="icon"
           onClick={toggle}
           className="shrink-0 rounded-[var(--radius-sm)]"
-          aria-label="Toggle column visibility"
+          aria-label="Spaltensichtbarkeit umschalten"
         >
           <Columns3 className="h-4 w-4" />
         </Button>
@@ -37,7 +39,7 @@ export function AdminColumnVisibilityMenu({ visibility, onToggle }: AdminColumnV
           'absolute right-0 mt-1 w-52 max-h-80 overflow-y-auto rounded-[var(--radius-md)] flat-popover z-20',
         )}>
           <div className="ui-eyebrow px-3.5 py-2">
-            Visible Columns
+            Sichtbare Spalten
           </div>
           {TOGGLEABLE_FIELDS.map((field) => (
             <label
@@ -45,7 +47,7 @@ export function AdminColumnVisibilityMenu({ visibility, onToggle }: AdminColumnV
               htmlFor={`admin-col-${field}`}
               className="w-full row-spread px-3.5 py-2 text-[15px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
             >
-              {ADMIN_FIELD_LABELS[field]}
+              {field === 'bins' ? t.Bins : field === 'locations' ? t.Locations : ADMIN_FIELD_LABELS[field]}
               <Switch
                 id={`admin-col-${field}`}
                 checked={visibility[field]}

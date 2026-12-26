@@ -130,7 +130,7 @@ export function BinListPage() {
     if (!bin) return;
     setCopiedStyle({ icon: bin.icon, color: bin.color, card_style: bin.card_style });
     clearSelection();
-    showToast({ message: 'Style copied', variant: 'success' });
+    showToast({ message: 'Stil kopiert', variant: 'success' });
   }, [selectedIds, bins, clearSelection, showToast]);
 
   const handlePasteStyle = useCallback(async () => {
@@ -138,7 +138,7 @@ export function BinListPage() {
     const ids = [...selectedIds];
     await Promise.all(ids.map((id) => updateBin(id, { icon: copiedStyle.icon, color: copiedStyle.color, cardStyle: copiedStyle.card_style })));
     clearSelection();
-    showToast({ message: `Style applied to ${ids.length} ${ids.length === 1 ? t.bin : t.bins}`, variant: 'success' });
+    showToast({ message: `Stil auf ${ids.length} ${ids.length === 1 ? t.bin : t.bins} angewendet`, variant: 'success' });
   }, [copiedStyle, selectedIds, clearSelection, showToast, t]);
 
   const handleBinSortChange = useCallback((column: SortOption, direction: SortDirection) => {
@@ -170,13 +170,13 @@ export function BinListPage() {
                 onColumnToggle={toggleField}
                 customFieldLabels={customFieldLabels}
               />
-              <Tooltip content="Scan QR code" side="bottom">
+              <Tooltip content="QR-Code scannen" side="bottom">
                 <Button
                   onClick={() => openScanDialog()}
                   size="icon"
                   variant="ghost"
                   className="hidden lg:inline-flex h-10 w-10 rounded-[var(--radius-sm)]"
-                  aria-label="Scan QR code"
+                  aria-label="QR-Code scannen"
                 >
                   <ScanLine className="h-5 w-5" />
                 </Button>
@@ -188,21 +188,21 @@ export function BinListPage() {
                     variant="ghost"
                     size="sm"
                     className="hidden lg:inline-flex h-10 gap-1.5 rounded-[var(--radius-sm)] bg-[var(--ai-accent)]/10 dark:bg-[var(--ai-accent)]/20 text-[var(--ai-accent)] hover:bg-[var(--ai-accent)]/15 dark:hover:bg-[var(--ai-accent)]/28 active:bg-[var(--ai-accent)]/20 dark:active:bg-[var(--ai-accent)]/35 dark:border dark:border-[var(--ai-accent)]/25 ai-shimmer"
-                    aria-label="Ask AI"
+                    aria-label="KI fragen"
                   >
                     <Sparkles className="h-4 w-4" />
-                    Ask AI
+                    KI fragen
                   </Button>
                 </Tooltip>
               )}
             </div>
             {canCreateBin && (
-              <Tooltip content={`New ${t.bin}`} side="bottom">
+              <Tooltip content={`Neue ${t.bin}`} side="bottom">
                 <Button
                   onClick={() => setCreateOpen(true)}
                   size="icon"
                   className="hidden lg:inline-flex h-10 w-10 rounded-[var(--radius-sm)]"
-                  aria-label={`New ${t.bin}`}
+                  aria-label={`Neue ${t.bin}`}
                 >
                   <Plus className="h-5 w-5" />
                 </Button>
@@ -233,13 +233,13 @@ export function BinListPage() {
       {!activeLocationId ? (
         <EmptyState
           icon={MapPin}
-          title={`No ${t.location} selected`}
-          subtitle={`Create or join a ${t.location} to start organizing ${t.bins}`}
+          title={`Kein ${t.location} ausgewählt`}
+          subtitle={`Erstelle einen ${t.location} oder tritt einem bei, um ${t.bins} zu organisieren.`}
           variant="onboard"
         >
           <Button onClick={() => navigate('/locations')} className="mt-1">
             <MapPin className="h-4 w-4 mr-2" />
-            {`Manage ${t.Locations}`}
+            {`${t.Locations} verwalten`}
           </Button>
         </EmptyState>
       ) : (
@@ -252,21 +252,21 @@ export function BinListPage() {
           {error ? (
               <EmptyState
                 icon={AlertTriangle}
-                title={`Failed to load ${t.bins}`}
+                title={`${t.Bins} konnten nicht geladen werden`}
                 subtitle={error}
               />
           ) : bins.length === 0 ? (
             search || activeCount > 0 ? (
               <EmptyState
                 icon={PackageOpen}
-                title={`No ${t.bins} match your filters`}
+                title={`Keine ${t.bins} passen zu deinen Filtern`}
                 variant="search"
               />
             ) : (
               <EmptyState
                 icon={PackageOpen}
-                title={`No ${t.bins} yet`}
-                subtitle={`Create your first ${t.bin} to get started`}
+                title={`Noch keine ${t.bins}`}
+                subtitle={`Erstelle zuerst eine ${t.bin}, um loszulegen.`}
                 variant="onboard"
               >
                 {canCreateBin && (
@@ -274,22 +274,22 @@ export function BinListPage() {
                     <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 text-[12px] text-[var(--text-tertiary)]">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)]/10 text-[10px] font-bold text-[var(--accent)]">1</span>
-                        Create {t.bin}
+                        {t.Bin} erstellen
                       </span>
                       <span className="opacity-30">→</span>
                       <span className="inline-flex items-center gap-1.5">
                         <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)]/10 text-[10px] font-bold text-[var(--accent)]">2</span>
-                        Add items
+                        Gegenstände hinzufügen
                       </span>
                       <span className="opacity-30">→</span>
                       <span className="inline-flex items-center gap-1.5">
                         <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)]/10 text-[10px] font-bold text-[var(--accent)]">3</span>
-                        Print QR
+                        QR drucken
                       </span>
                     </div>
                     <Button onClick={() => setCreateOpen(true)} className="mt-2">
                       <Plus className="h-4 w-4 mr-2" />
-                      {`Create ${t.Bin}`}
+                      {`${t.Bin} erstellen`}
                     </Button>
                   </>
                 )}
@@ -415,6 +415,7 @@ export function BinListPage() {
             onAskAi: () => (aiGated ? setUpgradeOpen(true) : getCommandInputRef().current?.open()),
             onReorganize: () => navigate(`/reorganize?ids=${[...selectedIds].join(',')}`),
             onPrint: () => navigate(`/print?ids=${[...selectedIds].join(',')}`),
+            terminology: t,
           })}
         />
       )}
@@ -424,8 +425,8 @@ export function BinListPage() {
           <UpgradeDialog
             open={upgradeOpen}
             onOpenChange={setUpgradeOpen}
-            feature="AI Features"
-            description="AI-powered commands, analysis, and suggestions are available on the Pro plan."
+            feature="KI-Funktionen"
+            description="KI-Befehle, -Analysen und -Vorschläge sind im Pro-Tarif verfügbar."
           />
         </Suspense>
       )}

@@ -50,8 +50,8 @@ export function ItemTableView({
         {/* Header */}
         <TableHeader>
           <span className="w-6 shrink-0" aria-hidden />
-          <SortHeader label="Item" column="alpha" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} className="flex-[2]" />
-          <SortHeader label="Qty" column="qty" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} defaultDirection="desc" className="w-14 justify-end" />
+          <SortHeader label="Gegenstand" column="alpha" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} className="flex-[2]" />
+          <SortHeader label="Menge" column="qty" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} defaultDirection="desc" className="w-14 justify-end" />
           <SortHeader label={t.Bin} column="bin" currentColumn={sortColumn} currentDirection={sortDirection} onSort={onSortChange} className="flex-1" />
         </TableHeader>
 
@@ -91,14 +91,14 @@ function ItemRow({
   const navigate = useNavigate();
   const location = useLocation();
   const locator = [entry.area_name, entry.bin_short_code].filter(Boolean).join(' · ');
-  const status = entry.checked_out ? 'Checked out' : possiblyMissing(entry) ? 'Possibly missing' : '';
+  const status = entry.checked_out ? 'Ausgeliehen' : possiblyMissing(entry) ? 'Möglicherweise fehlend' : '';
   const { handleClick, handleKeyDown, longPress } = useEntitySelectionInteraction({
     id: entry.id,
     index,
     selectable,
     onSelect,
     onActivate: () => navigate(`/bin/${entry.bin_id}`, {
-      state: { backLabel: 'Items', backPath: location.pathname + location.search, searchQuery: entry.name },
+      state: { backLabel: 'Gegenstände', backPath: location.pathname + location.search, searchQuery: entry.name },
     }),
   });
   const BinIcon = resolveIcon(entry.bin_icon);
@@ -132,7 +132,7 @@ function ItemRow({
         <span className="block break-words font-medium text-[14px] text-[var(--text-primary)]">
           <Highlight text={entry.name} query={searchQuery} />
         </span>
-        {entry.checked_out ? <span className="block text-xs text-[var(--text-secondary)]">Checked out</span> : <InventoryStatus evidence={entry} />}
+        {entry.checked_out ? <span className="block text-xs text-[var(--text-secondary)]">Ausgeliehen</span> : <InventoryStatus evidence={entry} />}
         {locator && <span className="block break-words text-xs text-[var(--text-secondary)] sm:hidden">{locator}</span>}
       </div>
       <span className="w-14 shrink-0 text-[13px] tabular-nums text-[var(--text-tertiary)] text-right">

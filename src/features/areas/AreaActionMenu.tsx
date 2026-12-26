@@ -66,7 +66,7 @@ export function AreaActionMenu({ visible, animating, triggerRef, onClose, onRena
         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[14px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
       >
         <Pencil className="h-4 w-4" />
-        Rename
+        Umbenennen
       </button>
       <div className="my-1 border-t border-[var(--border-flat)]" />
       <button
@@ -75,7 +75,7 @@ export function AreaActionMenu({ visible, animating, triggerRef, onClose, onRena
         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[14px] text-[var(--destructive)] hover:bg-[var(--bg-hover)] transition-colors"
       >
         <Trash2 className="h-4 w-4" />
-        Delete
+        Löschen
       </button>
     </div>
   );

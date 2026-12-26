@@ -47,8 +47,8 @@ export function BinCreateDialog({ open, onOpenChange, prefillName, allTags: allT
         <DialogContent flush className="sm:max-w-lg h-[min(720px,85vh)]">
           {!successInfo && (
             <DialogHeader className="shrink-0 px-5 pt-4 pb-3 mb-0 text-left border-b border-[var(--border-subtle)]">
-              <DialogTitle>New {t.Bin}</DialogTitle>
-              <DialogDescription className="text-[13px]">Add a new storage {t.bin} to your inventory.</DialogDescription>
+              <DialogTitle>Neue {t.Bin}</DialogTitle>
+              <DialogDescription className="text-[13px]">Füge deinem Inventar eine neue {t.bin} hinzu.</DialogDescription>
             </DialogHeader>
           )}
           {activeLocationId && (

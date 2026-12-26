@@ -16,7 +16,7 @@ export class ImportError extends Error {
 
 async function fetchAndDownload(url: string, filename: string): Promise<void> {
   const resp = await fetch(url, { credentials: 'same-origin' });
-  if (!resp.ok) throw new Error(`Export failed (${resp.status})`);
+  if (!resp.ok) throw new Error(`Export fehlgeschlagen (${resp.status})`);
   const blob = await resp.blob();
   const blobUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -79,17 +79,17 @@ export function validateExportData(data: unknown): data is ExportData {
 
 export async function parseImportFile(file: File): Promise<ExportData> {
   if (file.size > MAX_IMPORT_SIZE) {
-    throw new ImportError('FILE_TOO_LARGE', `File exceeds ${MAX_IMPORT_SIZE / 1024 / 1024} MB limit`);
+    throw new ImportError('FILE_TOO_LARGE', `Datei überschreitet das Limit von ${MAX_IMPORT_SIZE / 1024 / 1024} MB`);
   }
   const text = await file.text();
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    throw new ImportError('INVALID_JSON', 'File is not valid JSON');
+    throw new ImportError('INVALID_JSON', 'Datei ist kein gültiges JSON');
   }
   if (!validateExportData(json)) {
-    throw new ImportError('INVALID_FORMAT', 'File does not match the expected backup format');
+    throw new ImportError('INVALID_FORMAT', 'Datei entspricht nicht dem erwarteten Backup-Format');
   }
   return json;
 }

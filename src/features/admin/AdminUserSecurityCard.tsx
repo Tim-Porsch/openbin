@@ -14,20 +14,20 @@ interface AdminUserSecurityCardProps {
 export function AdminUserSecurityCard({ detail, isSelf, actions }: AdminUserSecurityCardProps) {
   return (
     <Card>
-      <CardHeader><CardTitle>Security</CardTitle></CardHeader>
+      <CardHeader><CardTitle>Sicherheit</CardTitle></CardHeader>
       <CardContent>
         <div className="flex flex-col divide-y divide-[var(--border-subtle)]">
           <div className="row-spread py-3 first:pt-0">
             <div>
-              <span className="text-[14px] text-[var(--text-secondary)]">Account status</span>
+              <span className="text-[14px] text-[var(--text-secondary)]">Kontostatus</span>
               {detail.suspendedAt && (
                 <p className="text-[12px] text-[var(--destructive)]">
-                  Suspended {new Date(detail.suspendedAt).toLocaleString()}
+                  Gesperrt am {new Date(detail.suspendedAt).toLocaleString('de-DE')}
                 </p>
               )}
             </div>
             {detail.suspendedAt ? (
-              <Button variant="outline" size="sm" onClick={actions.handleReactivate}>Reactivate</Button>
+              <Button variant="outline" size="sm" onClick={actions.handleReactivate}>Reaktivieren</Button>
             ) : (
               <Button
                 variant="outline"
@@ -37,21 +37,21 @@ export function AdminUserSecurityCard({ detail, isSelf, actions }: AdminUserSecu
                 className="text-[var(--destructive)] hover:text-[var(--destructive)]"
               >
                 <ShieldOff className="h-3.5 w-3.5 mr-1.5" />
-                Suspend
+                Sperren
               </Button>
             )}
           </div>
 
           <div className="row-spread py-3">
-            <span className="text-[14px] text-[var(--text-secondary)]">Revoke all sessions</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">Alle Sitzungen widerrufen</span>
             <Button variant="outline" size="sm" onClick={() => actions.setRevokeSessionsOpen(true)}>
               <LogOut className="h-3.5 w-3.5 mr-1.5" />
-              Revoke
+              Widerrufen
             </Button>
           </div>
 
           <div className="row-spread py-3">
-            <span className="text-[14px] text-[var(--text-secondary)]">Require password change</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">Passwortänderung erzwingen</span>
             <Switch
               checked={!!detail.stats.forcePasswordChange}
               onCheckedChange={actions.handleForcePasswordChange}
@@ -60,10 +60,10 @@ export function AdminUserSecurityCard({ detail, isSelf, actions }: AdminUserSecu
           </div>
 
           <div className="row-spread py-3 last:pb-0">
-            <span className="text-[14px] text-[var(--text-secondary)]">Revoke all API keys</span>
+            <span className="text-[14px] text-[var(--text-secondary)]">Alle API-Schlüssel widerrufen</span>
             <Button variant="outline" size="sm" onClick={() => actions.setRevokeKeysOpen(true)}>
               <KeyRound className="h-3.5 w-3.5 mr-1.5" />
-              Revoke All
+              Alle widerrufen
             </Button>
           </div>
         </div>

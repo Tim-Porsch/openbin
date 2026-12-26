@@ -75,7 +75,7 @@ function loadModels(force: boolean): void {
       if (generation !== storeGeneration) return;
       setState({
         isLoading: false,
-        error: getErrorMessage(err, 'Failed to load OpenCode Go models'),
+        error: getErrorMessage(err, 'OpenCode-Go-Modelle konnten nicht geladen werden'),
       });
     })
     .finally(() => {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AreaPicker } from '@/features/areas/AreaPicker';
 import { useAuth } from '@/lib/auth';
 import { BulkUpdateDialog } from '@/lib/bulk/BulkUpdateDialog';
+import { useTerminology } from '@/lib/terminology';
 import { pluralizeBins } from './pluralizeBins';
 import { updateBin } from './useBins';
 
@@ -14,6 +15,7 @@ interface BulkAreaDialogProps {
 
 export function BulkAreaDialog({ open, onOpenChange, binIds, onDone }: BulkAreaDialogProps) {
   const { activeLocationId } = useAuth();
+  const t = useTerminology();
   const [areaId, setAreaId] = useState<string | null>(null);
 
   async function apply(ids: string[]) {
@@ -25,12 +27,12 @@ export function BulkAreaDialog({ open, onOpenChange, binIds, onDone }: BulkAreaD
     <BulkUpdateDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Move to Area"
-      description={`Assign ${pluralizeBins(binIds.length)} to an area.`}
+      title={`${t.Area} zuweisen`}
+      description={`Ordne ${pluralizeBins(binIds.length, t)} einem ${t.area} zu.`}
       selectedIds={binIds}
       onApply={apply}
       onApplied={onDone}
-      loadingLabel="Moving..."
+      loadingLabel="Verschieben…"
     >
       <div className="space-y-2">
         <AreaPicker

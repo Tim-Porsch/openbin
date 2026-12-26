@@ -7,7 +7,7 @@ export type QuantityOutcome =
   | { ok: true; quantity: number | null; removed?: boolean }
   | { ok: false; error: string };
 
-const FALLBACK = 'Request failed';
+const FALLBACK = 'Anfrage fehlgeschlagen';
 
 export async function checkoutItemSafe(binId: string, itemId: string): Promise<ItemActionOutcome> {
   try {

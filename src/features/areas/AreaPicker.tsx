@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogPortal } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useTerminology } from '@/lib/terminology';
 import { cn } from '@/lib/utils';
 import { CreateAreaDialog } from './AreaDialogs';
 import { buildAreaTree, flattenAreaTree, useAreaList } from './useAreas';
@@ -16,6 +17,7 @@ interface AreaPickerProps {
 }
 
 export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
+  const t = useTerminology();
   const dialogPortal = useDialogPortal();
   const { areas } = useAreaList(locationId);
   const [open, setOpen] = useState(false);
@@ -139,7 +141,7 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
           !selectedArea && 'text-[var(--text-tertiary)]'
         )}
       >
-        <span className="truncate">{selectedArea ? selectedArea.name : 'No area'}</span>
+        <span className="truncate">{selectedArea ? selectedArea.name : `Kein ${t.Area}`}</span>
         <ChevronDown className={cn('h-4 w-4 text-[var(--text-tertiary)] shrink-0 transition-transform', open && 'rotate-180')} />
       </button>
 
@@ -156,7 +158,7 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setHighlightIndex(-1); }}
                 onKeyDown={handleKeyDown}
-                placeholder="Search areas..."
+                placeholder={`${t.Areas} durchsuchen…`}
                 className="h-8 text-sm border-0 bg-transparent focus-visible:ring-0 focus-visible:shadow-none"
               />
             </div>
@@ -175,7 +177,7 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
                     : 'text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)]',
               )}
             >
-              No area
+              Kein {t.Area}
             </button>
             {filtered.map((area, i) => {
               const idx = i + 1;
@@ -216,7 +218,7 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
               )}
             >
               <Plus className="h-3.5 w-3.5 flex-shrink-0 text-[var(--accent)]" />
-              <span>Create new area...</span>
+              <span>{t.Area} erstellen…</span>
             </button>
           </div>
         </div>,

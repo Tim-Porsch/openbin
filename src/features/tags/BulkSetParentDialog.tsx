@@ -35,22 +35,22 @@ export function BulkSetParentDialog({
         if (!v) setParentValue('');
         onOpenChange(v);
       }}
-      title={`Set parent for ${selectedTagNames.length} tag${selectedTagNames.length === 1 ? '' : 's'}`}
-      description="Choose a parent tag, or None to clear."
+      title={`Übergeordnetes Tag für ${selectedTagNames.length} ${selectedTagNames.length === 1 ? 'Tag' : 'Tags'} festlegen`}
+      description="Wähle ein übergeordnetes Tag oder „Keines“, um die Zuordnung zu entfernen."
       selectedIds={selectedTagNames}
       onApply={(tags) => onApply(tags, parentValue || null)}
-      applyLabel="Save"
-      loadingLabel="Saving…"
+      applyLabel="Speichern"
+      loadingLabel="Wird gespeichert…"
     >
       <div className="space-y-2">
-        <Label htmlFor="bulk-set-parent-select">Parent</Label>
+        <Label htmlFor="bulk-set-parent-select">Übergeordnetes Tag</Label>
         <select
           id="bulk-set-parent-select"
           value={parentValue}
           onChange={(e) => setParentValue(e.target.value)}
           className={cn(inputBase, 'h-10 focus-visible:ring-2 focus-visible:ring-[var(--accent)]')}
         >
-          <option value="">None</option>
+          <option value="">Keines</option>
           {eligible.map((tag) => (
             <option key={tag} value={tag}>
               {tag}

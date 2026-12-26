@@ -45,7 +45,7 @@ const ACCEPTED_MIME_TYPES = [
 ];
 const ACCEPT_ATTR = [...ACCEPTED_EXTENSIONS, ...ACCEPTED_MIME_TYPES].join(',');
 const ACCEPTED_EXTENSIONS_SET = new Set(ACCEPTED_EXTENSIONS);
-const ACCEPTED_TYPES_HINT = 'PDF, Word, Excel, PowerPoint, text, CSV, JSON, ODF, ZIP, 7z, tar, gz';
+const ACCEPTED_TYPES_HINT = 'PDF, Word, Excel, PowerPoint, Text, CSV, JSON, ODF, ZIP, 7z, TAR, GZ';
 
 function extOf(filename: string): string {
   const idx = filename.lastIndexOf('.');
@@ -55,7 +55,7 @@ function extOf(filename: string): string {
 
 function getExtensionLabel(filename: string): string {
   const ext = extOf(filename);
-  return ext ? ext.slice(1).toUpperCase().slice(0, 5) : 'FILE';
+  return ext ? ext.slice(1).toUpperCase().slice(0, 5) : 'DATEI';
 }
 
 function isAcceptedFile(filename: string): boolean {
@@ -89,7 +89,7 @@ export function AttachmentsList({ binId, attachments, canUpload, canDelete }: At
     }
     if (rejected.length > 0) {
       showToast({
-        message: `${rejected.length === 1 ? `"${rejected[0]}" is not a supported file type` : `${rejected.length} files have unsupported types`}. Allowed: ${ACCEPTED_TYPES_HINT}.`,
+        message: `${rejected.length === 1 ? `„${rejected[0]}“ hat einen nicht unterstützten Dateityp` : `${rejected.length} Dateien haben nicht unterstützte Dateitypen`}. Erlaubt: ${ACCEPTED_TYPES_HINT}.`,
         variant: 'error',
       });
     }
@@ -101,12 +101,12 @@ export function AttachmentsList({ binId, attachments, canUpload, canDelete }: At
     await Promise.all(accepted.map(async (file) => {
       try {
         if (file.size > MAX_MB * 1024 * 1024) {
-          showToast({ message: `"${file.name}" exceeds the ${MAX_MB} MB limit`, variant: 'error' });
+          showToast({ message: `„${file.name}“ überschreitet das Limit von ${MAX_MB} MB`, variant: 'error' });
           return;
         }
         await uploadAttachment(binId, file);
       } catch (err) {
-        showToast({ message: getErrorMessage(err, `Failed to upload "${file.name}"`), variant: 'error' });
+        showToast({ message: getErrorMessage(err, `„${file.name}“ konnte nicht hochgeladen werden`), variant: 'error' });
       } finally {
         setUploadingCount((c) => c - 1);
       }
@@ -117,9 +117,9 @@ export function AttachmentsList({ binId, attachments, canUpload, canDelete }: At
   const handleDelete = useCallback(async (attachment: Attachment) => {
     try {
       await deleteAttachment(attachment.id);
-      showToast({ message: 'Attachment deleted', variant: 'success' });
+      showToast({ message: 'Anhang gelöscht', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to delete'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Löschen fehlgeschlagen'), variant: 'error' });
     }
   }, [showToast]);
 
@@ -132,7 +132,7 @@ export function AttachmentsList({ binId, attachments, canUpload, canDelete }: At
           <a
             href={getAttachmentDownloadUrl(a.id)}
             download={a.filename}
-            aria-label={`Download ${a.filename}`}
+            aria-label={`Anhang ${a.filename} herunterladen`}
             className={`flex h-20 w-52 items-center gap-3 rounded-[var(--radius-sm)] bg-[var(--bg-input)] px-3 transition-colors duration-150 hover:bg-[var(--bg-hover)] active:bg-[var(--bg-active)] snap-start ${focusRing}`}
           >
             <div className="flex h-14 w-12 flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-xs)] border border-[var(--border-subtle)]">
@@ -154,13 +154,13 @@ export function AttachmentsList({ binId, attachments, canUpload, canDelete }: At
             </div>
           </a>
           {canDelete && isOwnerOrAdmin(a) && (
-            <Tooltip content="Delete attachment">
+            <Tooltip content="Anhang löschen">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => handleDelete(a)}
                 className="absolute top-1 right-1 h-8 w-8 rounded-[var(--radius-xs)] bg-[var(--overlay-button)] text-white opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)]"
-                aria-label={`Delete ${a.filename}`}
+                aria-label={`Anhang ${a.filename} löschen`}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -176,19 +176,19 @@ export function AttachmentsList({ binId, attachments, canUpload, canDelete }: At
           className="flex h-20 w-52 flex-shrink-0 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--bg-input)] snap-start"
         >
           <Loader2 className="h-4 w-4 animate-spin text-[var(--text-tertiary)]" aria-hidden="true" />
-          <span className="text-[var(--text-xs)] text-[var(--text-tertiary)]">Uploading…</span>
+          <span className="text-[var(--text-xs)] text-[var(--text-tertiary)]">Wird hochgeladen…</span>
         </output>
       ))}
       {canUpload && (
-        <Tooltip content={`${ACCEPTED_TYPES_HINT} · up to ${MAX_MB} MB`}>
+        <Tooltip content={`${ACCEPTED_TYPES_HINT} · bis ${MAX_MB} MB`}>
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            aria-label={`Add attachment. Allowed types: ${ACCEPTED_TYPES_HINT}. Max ${MAX_MB} MB.`}
+            aria-label={`Anhang hinzufügen. Erlaubte Typen: ${ACCEPTED_TYPES_HINT}. Max. ${MAX_MB} MB.`}
             className={`flex h-20 w-52 flex-shrink-0 items-center justify-center gap-2 rounded-[var(--radius-sm)] border-2 border-dashed border-[var(--border-subtle)] text-[var(--text-tertiary)] transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)] snap-start ${focusRing}`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span className="text-[var(--text-xs)] font-medium">Add File</span>
+            <span className="text-[var(--text-xs)] font-medium">Datei hinzufügen</span>
           </button>
         </Tooltip>
       )}

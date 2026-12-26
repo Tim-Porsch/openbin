@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import { normalizeForMatch } from '../lib/inventoryMatch.js';
 import { deserializeRow } from './shared.js';
 import type { DatabaseEngine, QueryResult, TxQueryFn } from './types.js';
 
@@ -76,6 +77,9 @@ export function initSqlite(dbPath: string): Database.Database {
   instance.pragma('foreign_keys = ON');
   instance.pragma('busy_timeout = 5000');
   registerFuzzyMatch(instance);
+  // SQLite's built-in LOWER only handles ASCII (e.g. Öl ≠ öl).
+  instance.function('inventory_normalize', { deterministic: true }, (value: unknown) =>
+    normalizeForMatch(String(value ?? '')));
   db = instance;
   return instance;
 }

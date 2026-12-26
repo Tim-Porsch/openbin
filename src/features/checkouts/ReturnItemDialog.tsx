@@ -13,6 +13,7 @@ import { RadioOption } from '@/components/ui/radio-option';
 import { useToast } from '@/components/ui/toast';
 import { ScanDialog } from '@/features/qrcode/ScanDialog';
 import { useAuth } from '@/lib/auth';
+import { useTerminology } from '@/lib/terminology';
 import type { Bin } from '@/types';
 import { returnItem } from './useCheckouts';
 
@@ -27,6 +28,7 @@ interface ReturnItemDialogProps {
 
 export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, originBinName }: ReturnItemDialogProps) {
   const { activeLocationId } = useAuth();
+  const t = useTerminology();
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'origin' | 'different'>('origin');
   const [targetId, setTargetId] = useState<string | null>(null);
@@ -70,9 +72,9 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
       const target = mode === 'different' && targetId ? targetId : undefined;
       await returnItem(binId, itemId, target);
       handleOpenChange(false);
-      showToast({ message: `${itemName} returned` });
+      showToast({ message: `${itemName} zurückgegeben` });
     } catch {
-      showToast({ message: 'Failed to return item' });
+      showToast({ message: 'Zurückgeben fehlgeschlagen' });
     } finally {
       setLoading(false);
     }
@@ -84,20 +86,20 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Return &ldquo;{itemName}&rdquo;</DialogTitle>
+          <DialogTitle>&ldquo;{itemName}&rdquo; zurückgeben</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-2">
           <RadioOption
             selected={mode === 'origin'}
             onClick={() => { setMode('origin'); setTargetId(null); setScannedTargetName(null); setScanOpen(false); }}
-            label="Original bin"
+            label={`Ursprüngliche ${t.bin}`}
             description={originBinName}
           />
           <RadioOption
             selected={mode === 'different'}
             onClick={() => setMode('different')}
-            label="Different bin"
+            label={`Andere ${t.bin}`}
           />
         </div>
 
@@ -112,7 +114,7 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
                 aria-expanded={scanOpen}
               >
                 <ScanLine className="h-4 w-4 mr-1.5" />
-                {scanOpen ? 'Stop scanning' : 'Scan destination bin QR'}
+                {scanOpen ? 'Scannen stoppen' : `QR-Code der Ziel-${t.bin} scannen`}
               </Button>
             </div>
 
@@ -127,7 +129,7 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
 
             {scannedTargetName && (
               <output className="block break-words text-[13px] text-[var(--text-primary)]">
-                Scanned destination: <span className="font-medium">{scannedTargetName}</span>
+                Gescanntes Ziel: <span className="font-medium">{scannedTargetName}</span>
               </output>
             )}
 
@@ -143,9 +145,9 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => handleOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => handleOpenChange(false)}>Abbrechen</Button>
           <Button onClick={handleReturn} disabled={loading || !canSubmit}>
-            {loading ? 'Returning…' : 'Return'}
+            {loading ? 'Wird zurückgegeben…' : 'Zurückgeben'}
           </Button>
         </DialogFooter>
       </DialogContent>

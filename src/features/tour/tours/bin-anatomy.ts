@@ -10,9 +10,9 @@ const steps: TourStep[] = [
     id: 'bin-qr',
     selector: '[data-tour="bin-qr"]',
     placement: 'top',
-    title: (ctx) => `Every ${ctx.terminology.bin} has a code`,
+    title: (ctx) => `Jede ${ctx.terminology.bin} hat einen Code`,
     body: (ctx) =>
-      `The 6-character code is a printable QR. Stick it on the ${ctx.terminology.bin} — anyone in this ${ctx.terminology.location} can scan or type it.`,
+      `Der 6-stellige Code ist ein druckbarer QR-Code. Kleb ihn auf die ${ctx.terminology.bin} – alle in diesem ${ctx.terminology.location} können ihn scannen oder eintippen.`,
     route,
     condition: (ctx) => ctx.firstBinId !== null,
     mobilePlacement: 'top',
@@ -21,11 +21,11 @@ const steps: TourStep[] = [
     id: 'quick-add',
     selector: '[data-tour="quick-add"]',
     placement: 'top',
-    title: 'Add items fast',
+    title: 'Gegenstände schnell hinzufügen',
     body: (ctx) =>
       ctx.aiEnabled
-        ? 'Type "3 screwdrivers, a tape measure" and tap the spark — AI parses it into items with quantities.'
-        : 'Type an item name and press Enter. Paste a comma-separated list for multiple.',
+        ? 'Tippe „3 Schraubendreher, ein Maßband“ und tippe auf das Funkeln – die KI zerlegt es in Gegenstände mit Mengen.'
+        : 'Tippe einen Gegenstand ein und drücke Enter. Für mehrere fügst du eine kommagetrennte Liste ein.',
     route,
     condition: (ctx) => ctx.canWrite && ctx.firstBinId !== null,
     mobilePlacement: 'top',
@@ -34,9 +34,9 @@ const steps: TourStep[] = [
     id: 'bin-tabs',
     selector: '[data-tour="bin-tabs"]',
     placement: 'bottom',
-    title: "See what's happening",
+    title: 'Sieh, was passiert',
     body: (ctx) =>
-      `Switch tabs for files, a usage heatmap, and activity — see when this ${ctx.terminology.bin} was last opened and what changed.`,
+      `Wechsle die Tabs für Dateien, Nutzungs-Heatmap und Aktivität – sieh, wann diese ${ctx.terminology.bin} zuletzt geöffnet wurde und was sich geändert hat.`,
     route,
     condition: (ctx) => ctx.firstBinId !== null,
     mobilePlacement: 'bottom',
@@ -45,9 +45,9 @@ const steps: TourStep[] = [
     id: 'bin-appearance',
     selector: '[data-tour="bin-appearance"]',
     placement: 'top',
-    title: 'Tags, area, and appearance',
+    title: (ctx) => `Tags, ${ctx.terminology.area} und Aussehen`,
     body: (ctx) =>
-      `Tags filter across ${ctx.terminology.bins}, ${ctx.terminology.areas} group them, and appearance themes printed labels.`,
+      `Tags filtern über alle ${ctx.terminology.bins}, ${ctx.terminology.areas} gruppieren sie und das Aussehen bestimmt gedruckte Etiketten.`,
     route,
     condition: (ctx) => ctx.firstBinId !== null,
     mobilePlacement: 'top',
@@ -56,19 +56,19 @@ const steps: TourStep[] = [
     id: 'bin-toolbar',
     selector: '[data-tour="bin-toolbar"]',
     placement: 'bottom',
-    title: 'Edit, pin, print, duplicate',
-    body: 'The toolbar has every action you need: edit contents, pin for quick access, print a label, duplicate, or move.',
+    title: 'Bearbeiten, anheften, drucken, duplizieren',
+    body: 'Die Werkzeugleiste hat alle Aktionen: Inhalt bearbeiten, zum Schnellzugriff anheften, Etikett drucken, duplizieren oder verschieben.',
     route,
     condition: (ctx) => ctx.firstBinId !== null,
     mobilePlacement: 'bottom',
-    buttonLabel: 'Got it',
+    buttonLabel: 'Verstanden',
   },
 ];
 
 export const binAnatomy: TourDefinition = {
   id: 'bin-anatomy',
-  title: 'Inside a bin',
-  summary: 'Items, tags, QR, tabs, toolbar',
+  title: 'In einer Kiste',
+  summary: 'Gegenstände, Tags, QR, Tabs, Werkzeugleiste',
   icon: Package,
   steps,
 };

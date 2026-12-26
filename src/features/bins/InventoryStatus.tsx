@@ -7,16 +7,16 @@ export function possiblyMissing(evidence?: Partial<InventoryEvidence>) {
 export function InventoryStatus({ evidence, dateOnly = false }: { evidence?: Partial<InventoryEvidence>; dateOnly?: boolean }) {
   if (evidence?.confirmed == null) return null;
   const status = evidence.confirmed
-    ? '✓ Confirmed'
+    ? '✓ Bestätigt'
     : possiblyMissing(evidence)
-      ? 'Possibly missing'
+      ? 'Möglicherweise fehlend'
       : evidence.likelihood === 'probable'
-        ? 'Likely match'
+        ? 'Wahrscheinlicher Treffer'
         : evidence.likelihood === 'possible'
-          ? 'Possible match'
-          : 'Unverified';
+          ? 'Möglicher Treffer'
+          : 'Unbestätigt';
   const date = evidence.last_seen
-    ? new Date(evidence.last_seen).toLocaleDateString(undefined, {
+    ? new Date(evidence.last_seen).toLocaleDateString('de-DE', {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -24,8 +24,8 @@ export function InventoryStatus({ evidence, dateOnly = false }: { evidence?: Par
     : null;
   return (
     <span className="block text-xs text-[var(--text-secondary)]">
-      {!dateOnly && `${status}${evidence.missed ? ` · ${evidence.missed} pts` : ''} · `}
-      {date ? `Last seen ${date}` : 'No confirmed sighting'}
+      {!dateOnly && `${status}${evidence.missed ? ` · ${evidence.missed} Pkt.` : ''} · `}
+      {date ? `Zuletzt gesehen ${date}` : 'Keine bestätigte Sichtung'}
     </span>
   );
 }

@@ -1,5 +1,6 @@
 import type { ProgressTone } from '@/components/ui/progress-bar';
 import type { PlanInfo, SubscriptionStatus } from '@/types';
+import { isSelfHostedInstance } from './qrConfig';
 import { usePlan } from './usePlan';
 import { cn, pluralize } from './utils';
 
@@ -65,7 +66,7 @@ export function computeCreditEstimate(
 export function formatCreditSuffix(estimate: CreditEstimate | null): string {
   if (!estimate) return '';
   if (estimate.overLimit) {
-    return ` (would exceed ${estimate.isTrial ? 'trial credits' : 'monthly limit'})`;
+    return ` (würde ${estimate.isTrial ? 'Testguthaben' : 'Monatslimit'} überschreiten)`;
   }
   return ` (${estimate.percent}%)`;
 }
@@ -73,19 +74,16 @@ export function formatCreditSuffix(estimate: CreditEstimate | null): string {
 /** Compact mobile suffix: ` · 12%` or ` · over`. */
 export function formatCreditCompactSuffix(estimate: CreditEstimate | null): string {
   if (!estimate) return '';
-  return estimate.overLimit ? ' · over' : ` · ${estimate.percent}%`;
+  return estimate.overLimit ? ' · über Limit' : ` · ${estimate.percent}%`;
 }
 
-/** Compose a "${baseLabel} · N credits (X%)" tooltip label plus a
- *  compact mobile suffix from the user's current plan info. Self-host
- *  has `aiCredits === null` and unlimited plans have `limit === 0`, so
- *  `computeCreditEstimate` returns null and the suffixes collapse to ''
- *  — the label degrades to "baseLabel · N credits" without a gate. */
+/** Self-hosted instances do not debit OpenBin credits. */
 export function useCreditCostLabel(baseLabel: string, cost: number): { label: string; compactSuffix: string } {
   const { planInfo } = usePlan();
+  if (!planInfo.aiCredits) return { label: baseLabel, compactSuffix: '' };
   const estimate = computeCreditEstimate(cost, planInfo.aiCredits, planInfo.status);
   return {
-    label: `${baseLabel} · ${pluralize(cost, 'credit')}${formatCreditSuffix(estimate)}`,
+    label: `${baseLabel} · ${pluralize(cost, 'KI-Credit')}${formatCreditSuffix(estimate)}`,
     compactSuffix: formatCreditCompactSuffix(estimate),
   };
 }
@@ -96,10 +94,10 @@ interface CreditCostProps {
 }
 
 export function CreditCost({ cost, className }: CreditCostProps): JSX.Element | null {
-  if (cost <= 0) return null;
+  if (cost <= 0 || isSelfHostedInstance()) return null;
   return (
     <span className={cn('text-xs text-zinc-500 dark:text-zinc-400', className)}>
-      Uses {pluralize(cost, 'credit')}
+      Verbraucht {pluralize(cost, 'KI-Credit')}
     </span>
   );
 }

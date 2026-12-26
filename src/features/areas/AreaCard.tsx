@@ -58,25 +58,25 @@ export function AreaCard({ id, name, binCount, descendantBinCount, depth, hasChi
           className="h-8 text-[14px]"
         />
         <div className="flex gap-1.5 justify-end">
-          <Tooltip content="Save">
+          <Tooltip content="Speichern">
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={handleSave}
               disabled={!editValue.trim() || saving}
               className="shrink-0 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
-              aria-label="Save"
+              aria-label="Speichern"
             >
               <Check className="h-4 w-4 text-[var(--accent)]" />
             </Button>
           </Tooltip>
-          <Tooltip content="Cancel">
+          <Tooltip content="Abbrechen">
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={cancelEdit}
               className="shrink-0 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
-              aria-label="Cancel"
+              aria-label="Abbrechen"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -110,7 +110,7 @@ export function AreaCard({ id, name, binCount, descendantBinCount, depth, hasChi
           <span className="text-[13px] text-[var(--text-tertiary)] mt-0.5 block">
             {binCount} {binCount !== 1 ? t.bins : t.bin}
             {hasChildren && descendantBinCount > binCount && (
-              <span className="text-[var(--text-tertiary)]"> ({descendantBinCount} total)</span>
+              <span className="text-[var(--text-tertiary)]"> ({descendantBinCount} insgesamt)</span>
             )}
           </span>
         </div>
@@ -122,13 +122,13 @@ export function AreaCard({ id, name, binCount, descendantBinCount, depth, hasChi
           className="absolute top-2.5 right-2.5"
           ref={menuRef}
         >
-          <Tooltip content="More actions" side="bottom">
+          <Tooltip content="Weitere Aktionen" side="bottom">
             <Button
               variant="ghost"
               size="icon"
               onClick={(e) => { e.stopPropagation(); toggle(); }}
               className="[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus:opacity-100 transition-opacity"
-              aria-label="More actions"
+              aria-label="Weitere Aktionen"
             >
               <MoreHorizontal className="h-3.5 w-3.5" />
             </Button>
@@ -161,7 +161,7 @@ export function UnassignedAreaCard({ count, onNavigate }: UnassignedCardProps) {
         </div>
         <div className="flex-1 min-w-0">
           <span className="text-[15px] font-semibold text-[var(--text-secondary)] truncate block">
-            Unassigned
+            Nicht zugeordnet
           </span>
           <span className="text-[13px] text-[var(--text-tertiary)] mt-0.5 block">
             {count} {count !== 1 ? t.bins : t.bin}
@@ -184,7 +184,7 @@ export function CreateAreaCard({ onCreate }: CreateCardProps) {
       <div className="h-9 w-9 rounded-[var(--radius-sm)] border border-dashed border-[var(--border-flat)] flex items-center justify-center shrink-0">
         <Plus className="h-4 w-4" />
       </div>
-      <span className="text-[13px] font-medium">{`Create ${t.Area}`}</span>
+      <span className="text-[13px] font-medium">{`${t.Area} erstellen`}</span>
     </button>
   );
 }

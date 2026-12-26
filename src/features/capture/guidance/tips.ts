@@ -7,10 +7,10 @@ export interface CameraTip {
 }
 
 export const CAMERA_TIPS: CameraTip[] = [
-	{ id: "visibility", icon: Eye, headline: "Open the bin so contents are visible" },
-	{ id: "light", icon: Lightbulb, headline: "Use bright, even light" },
-	{ id: "angles", icon: Images, headline: "Take 2–3 angles" },
-	{ id: "labels", icon: ScanSearch, headline: "Get close to labels" },
+	{ id: "visibility", icon: Eye, headline: "Öffne die Kiste, damit der Inhalt sichtbar ist" },
+	{ id: "light", icon: Lightbulb, headline: "Nutze helles, gleichmäßiges Licht" },
+	{ id: "angles", icon: Images, headline: "Nimm 2–3 Winkel auf" },
+	{ id: "labels", icon: ScanSearch, headline: "Geh nah an Beschriftungen heran" },
 ];
 
 export const PHOTO_TIPS_SEEN_KEY = "openbin-photo-tips-seen";

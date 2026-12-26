@@ -12,14 +12,14 @@ export function DeletePhotoDialog({ open, onOpenChange, onConfirm }: DeletePhoto
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete photo?</DialogTitle>
+          <DialogTitle>Foto löschen?</DialogTitle>
           <DialogDescription>
-            This photo will be permanently deleted. This action cannot be undone.
+            Dieses Foto wird dauerhaft gelöscht. Das kannst du nicht rückgängig machen.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button
             onClick={() => {
@@ -28,7 +28,7 @@ export function DeletePhotoDialog({ open, onOpenChange, onConfirm }: DeletePhoto
             }}
             className="bg-[var(--destructive)] hover:bg-[var(--destructive-hover)] text-[var(--text-on-accent)]"
           >
-            Delete
+            Löschen
           </Button>
         </DialogFooter>
       </DialogContent>

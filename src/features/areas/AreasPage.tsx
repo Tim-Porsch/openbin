@@ -84,7 +84,7 @@ export function AreasPage() {
     try {
       await updateArea(activeLocationId, areaId, newName);
     } catch (err) {
-      showToast({ message: err instanceof ApiError && err.status === 409 ? `${t.Area} name already exists` : 'Something went wrong', variant: 'error' });
+      showToast({ message: err instanceof ApiError && err.status === 409 ? `${t.Area}-Name existiert bereits` : 'Etwas ist schiefgelaufen', variant: 'error' });
       throw err;
     }
   }
@@ -102,9 +102,9 @@ export function AreasPage() {
         setActiveLocationId(other?.id ?? null);
       }
       setLeaveLocationId(null);
-      showToast({ message: 'Left location', variant: 'success' });
+      showToast({ message: `${t.Location} verlassen`, variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to leave'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Verlassen fehlgeschlagen'), variant: 'error' });
     }
   }
 
@@ -128,13 +128,13 @@ export function AreasPage() {
               className="h-10 px-3.5"
             >
               <LogIn className="h-4 w-4 mr-1.5" />
-              Join
+              Beitreten
             </Button>
             <Button
               onClick={() => setCreateLocationOpen(true)}
               size="icon"
               className="h-10 w-10 rounded-[var(--radius-sm)]"
-              aria-label={`Create ${t.location}`}
+              aria-label={`${t.Location} erstellen`}
             >
               <Plus className="h-5 w-5" />
             </Button>
@@ -179,18 +179,18 @@ export function AreasPage() {
         {locations.length === 0 && (
           <EmptyState
             icon={MapPin}
-            title="No locations yet"
-            subtitle="Create a location or join one with an invite code"
+            title={`Noch keine ${t.Locations}`}
+            subtitle={`Erstelle einen ${t.Location} oder tritt mit einem Einladungscode bei`}
             variant="onboard"
           >
             <div className="flex gap-2.5">
               <Button onClick={() => setJoinLocationOpen(true)} variant="outline">
                 <LogIn className="h-4 w-4 mr-2" />
-                Join Location
+                {t.Location} beitreten
               </Button>
               <Button onClick={() => setCreateLocationOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Create Location
+                {t.Location} erstellen
               </Button>
             </div>
           </EmptyState>
@@ -215,11 +215,11 @@ export function AreasPage() {
                 <div className="flex items-center gap-3 flex-wrap min-w-0">
                   <span
                     role="img"
-                    aria-label={`Your role: ${isAdmin ? 'Admin' : isViewer ? 'Viewer' : 'Member'}`}
+                    aria-label={`Deine Rolle: ${isAdmin ? 'Admin' : isViewer ? 'Betrachter' : 'Mitglied'}`}
                     className={cn('inline-flex items-center gap-1.5 text-[12px] font-medium px-2 py-1 rounded-[var(--radius-full)] shrink-0', isAdmin ? 'bg-[var(--accent)]/10 text-[var(--accent)]' : 'bg-[var(--bg-input)] text-[var(--text-secondary)]')}
                   >
                     {isAdmin ? <Shield className="h-3 w-3" /> : isViewer ? <Eye className="h-3 w-3" /> : <User className="h-3 w-3" />}
-                    {isAdmin ? 'Admin' : isViewer ? 'Viewer' : 'Member'}
+                    {isAdmin ? 'Admin' : isViewer ? 'Betrachter' : 'Mitglied'}
                   </span>
                   <span className="text-[var(--text-tertiary)] opacity-30 shrink-0">&middot;</span>
                   <button
@@ -228,15 +228,15 @@ export function AreasPage() {
                     onClick={() => setMembersLocationId(activeLocation.id)}
                     aria-label={
                       viewerCount > 0
-                        ? `View ${memberCount} ${memberCount !== 1 ? 'members' : 'member'} and ${viewerCount} ${viewerCount !== 1 ? 'viewers' : 'viewer'}`
-                        : `View ${memberCount} ${memberCount !== 1 ? 'members' : 'member'}`
+                        ? `${memberCount} ${memberCount !== 1 ? 'Mitglieder' : 'Mitglied'} und ${viewerCount} Betrachter anzeigen`
+                        : `${memberCount} ${memberCount !== 1 ? 'Mitglieder' : 'Mitglied'} anzeigen`
                     }
                   >
                     <Users className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">
-                      {memberCount} {memberCount !== 1 ? 'members' : 'member'}
+                      {memberCount} {memberCount !== 1 ? 'Mitglieder' : 'Mitglied'}
                       {viewerCount > 0 && (
-                        <>, {viewerCount} {viewerCount !== 1 ? 'viewers' : 'viewer'}</>
+                        <>, {viewerCount} Betrachter</>
                       )}
                     </span>
                     <span className="sm:hidden">
@@ -277,18 +277,18 @@ export function AreasPage() {
             {areas.length === 0 && unassignedCount === 0 ? (
               <EmptyState
                 icon={MapPinned}
-                title={`No ${t.areas} yet`}
-                subtitle={isAdmin ? `Create ${t.areas} to organize your ${t.bins} by zone` : `This ${t.location} has no ${t.areas} yet`}
+                title={`Noch keine ${t.Areas}`}
+                subtitle={isAdmin ? `Erstelle ${t.Areas}, um deine ${t.Bins} übersichtlich zu gruppieren` : `${t.Location} hat noch keine ${t.Areas}`}
               >
                 {isAdmin ? (
                   <Button onClick={() => setCreateAreaOpen(true)} variant="outline" size="sm">
                     <Plus className="h-3.5 w-3.5 mr-1.5" />
-                    {`Create ${t.Area}`}
+                    {`${t.Area} erstellen`}
                   </Button>
                 ) : (
                   <Button onClick={() => navigate('/bins')} variant="outline" size="sm">
                     <Box className="h-3.5 w-3.5 mr-1.5" />
-                    {`Browse ${t.Bins}`}
+                    {`${t.Bins} ansehen`}
                   </Button>
                 )}
               </EmptyState>
@@ -364,7 +364,7 @@ export function AreasPage() {
           <DialogContent>
             {__EE__ && (
               <Suspense fallback={null}>
-                <UpgradePrompt feature="Custom Fields" description="Define custom fields for your bins." upgradeAction={planInfo.upgradeAction} />
+                <UpgradePrompt feature="Benutzerdefinierte Felder" description={`Definiere benutzerdefinierte Felder für deine ${t.bins}.`} upgradeAction={planInfo.upgradeAction} />
               </Suspense>
             )}
           </DialogContent>
@@ -381,17 +381,17 @@ export function AreasPage() {
       <Dialog open={!!leaveLocationId} onOpenChange={(open) => !open && setLeaveLocationId(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Leave {t.Location}?</DialogTitle>
+            <DialogTitle>{t.Location} verlassen?</DialogTitle>
             <DialogDescription>
-              You&apos;ll lose access to all {t.bins} and {t.areas} in &quot;{leaveTargetLocation?.name ?? ''}&quot;. You can rejoin later with an invite code.
+              Du verlierst den Zugriff auf alle {t.bins} und {t.areas} in &quot;{leaveTargetLocation?.name ?? ''}&quot;. Du kannst später mit einem Einladungscode wieder beitreten.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setLeaveLocationId(null)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button variant="destructive" onClick={handleLeaveConfirmed}>
-              Leave
+              Verlassen
             </Button>
           </DialogFooter>
         </DialogContent>

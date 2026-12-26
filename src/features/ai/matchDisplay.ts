@@ -45,7 +45,7 @@ export function getMatchDisplay(match: QueryMatch): MatchDisplay {
     return {
       mode: 'nav-disclosure',
       defaultExpanded: false,
-      countLabel: pluralize(totalCount, 'item'),
+      countLabel: pluralize(totalCount, 'Gegenstand', 'Gegenstände'),
     };
   }
   const kind = parseRelevanceKind(match.relevance);
@@ -53,6 +53,6 @@ export function getMatchDisplay(match: QueryMatch): MatchDisplay {
     mode: 'inline-disclosure',
     defaultExpanded: kind === 'item' && itemsCount === 1,
     // Pill shows MATCHED item count; BinItemGroup's "+N more" footer covers the delta to total.
-    countLabel: pluralize(itemsCount, 'item'),
+    countLabel: pluralize(itemsCount, 'Gegenstand', 'Gegenstände'),
   };
 }

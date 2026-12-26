@@ -32,8 +32,8 @@ export function BulkUpdateDialog({
   onApply,
   onApplied,
   applyDisabled = false,
-  applyLabel = 'Apply',
-  loadingLabel = 'Applying...',
+  applyLabel = 'Übernehmen',
+  loadingLabel = 'Wird übernommen...',
   children,
 }: BulkUpdateDialogProps) {
   const [loading, setLoading] = useState(false);
@@ -59,7 +59,7 @@ export function BulkUpdateDialog({
         {children}
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button onClick={handleApply} disabled={loading || applyDisabled}>
             {loading ? loadingLabel : applyLabel}

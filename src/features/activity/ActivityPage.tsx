@@ -60,7 +60,7 @@ export function ActivityPage() {
 
   return (
     <>
-      <SettingsPageHeader title="Activity Log" description="View changes and actions across your location." />
+      <SettingsPageHeader title="Aktivitätsprotokoll" description={`Sieh dir Änderungen und Aktionen in deinem ${t.location} an.`} />
 
       <ActivityFilterBar
         entityTypeFilter={entityTypeFilter}
@@ -82,17 +82,17 @@ export function ActivityPage() {
         {error ? (
           <EmptyState
             icon={AlertTriangle}
-            title="Failed to load activity"
+            title="Aktivität konnte nicht geladen werden"
             subtitle={error}
           />
         ) : filteredEntries.length === 0 ? (
           <EmptyState
             icon={Clock}
-            title={hasFilters ? 'No matching activity' : 'No activity yet'}
+            title={hasFilters ? 'Keine passende Aktivität' : 'Noch keine Aktivität'}
             subtitle={
               hasFilters
-                ? 'Try different filters or search terms'
-                : `Actions like creating, editing, and deleting ${t.bins} will appear here`
+                ? 'Versuche andere Filter oder Suchbegriffe'
+                : `Hier erscheinen Aktionen wie das Erstellen, Bearbeiten und Löschen von ${t.bins}`
             }
             variant={hasFilters ? 'search' : undefined}
           />

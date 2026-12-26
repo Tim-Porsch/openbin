@@ -68,12 +68,12 @@ describe('PhotoDescription', () => {
   it('renders an always-visible labelled textarea with default max length and no auto-focus', () => {
     render(<PhotoDescription {...baseProps} />);
 
-    const textarea = screen.getByRole('textbox', { name: 'Describe contents (optional)' });
+    const textarea = screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' });
     expect(textarea).toBeInTheDocument();
     expect(textarea).toHaveAttribute('maxlength', '5000');
     expect(textarea).toHaveAttribute('rows', '3');
     expect(textarea).not.toHaveFocus();
-    expect(screen.queryByRole('button', { name: /record/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /aufnehmen/i })).not.toBeInTheDocument();
   });
 
   it('supports custom label, id, placeholder, maxLength, and inputRef', () => {
@@ -123,7 +123,7 @@ describe('PhotoDescription', () => {
     );
     expect(onBusyChange).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /record/i }));
+    fireEvent.click(screen.getByRole('button', { name: /aufnehmen/i }));
     expect(onBusyChange).toHaveBeenLastCalledWith(true);
   });
 
@@ -147,8 +147,8 @@ describe('PhotoDescription', () => {
     const textarea = screen.getByRole('textbox');
     const initialOnBusyCalls = onBusyChange.mock.calls.length;
 
-    fireEvent.click(screen.getByRole('button', { name: /record/i }));
-    expect(screen.getByText(/requesting microphone/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /aufnehmen/i }));
+    expect(screen.getByText(/Mikrofon wird angefordert/i)).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
     expect(onBusyChange).toHaveBeenLastCalledWith(true);
 
@@ -156,13 +156,13 @@ describe('PhotoDescription', () => {
       permission.resolve(handle);
     });
 
-    expect(screen.getByLabelText(/recording: 0:00/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /stop recording/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cancel recording/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Aufnahme: 0:00/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Aufnahme beenden/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Aufnahme abbrechen/i })).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /stop recording/i }));
-    expect(screen.getByLabelText(/transcribing audio/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Aufnahme beenden/i }));
+    expect(screen.getByLabelText(/Audio wird transkribiert/i)).toBeInTheDocument();
     expect(onBusyChange).toHaveBeenLastCalledWith(true);
 
     await waitFor(() => {
@@ -172,7 +172,7 @@ describe('PhotoDescription', () => {
       expect(onBusyChange).toHaveBeenLastCalledWith(false);
     });
     expect(onBusyChange.mock.calls.length).toBeGreaterThan(initialOnBusyCalls);
-    expect(screen.getByRole('button', { name: /record/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /aufnehmen/i })).toBeInTheDocument();
     expect(textarea).toBeInTheDocument();
   });
 
@@ -191,11 +191,11 @@ describe('PhotoDescription', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /record/i }));
+    fireEvent.click(screen.getByRole('button', { name: /aufnehmen/i }));
     await act(async () => {
       await Promise.resolve();
     });
-    fireEvent.click(screen.getByRole('button', { name: /stop recording/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Aufnahme beenden/i }));
 
     await waitFor(() => {
       expect(onChange).toHaveBeenCalledWith('abcdefgh ext');
@@ -209,10 +209,10 @@ describe('PhotoDescription', () => {
     const onBusyChange = vi.fn();
     render(<PhotoDescription {...baseProps} canRecord onBusyChange={onBusyChange} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /record/i }));
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: /aufnehmen/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mikrofonanfrage abbrechen/i }));
     expect(onBusyChange).toHaveBeenLastCalledWith(false);
-    expect(screen.getByRole('button', { name: /record/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /aufnehmen/i })).toBeInTheDocument();
 
     await act(async () => {
       permission.resolve(handle);
@@ -231,12 +231,12 @@ describe('PhotoDescription', () => {
       </form>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /record/i }));
+    fireEvent.click(screen.getByRole('button', { name: /aufnehmen/i }));
     await act(async () => {
       await Promise.resolve();
     });
-    fireEvent.click(screen.getByRole('button', { name: /stop recording/i }));
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Aufnahme beenden/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Transkription abbrechen/i }));
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe('PhotoDescription', () => {
       <PhotoDescription {...baseProps} canRecord onBusyChange={onBusyChange} />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /record/i }));
+    fireEvent.click(screen.getByRole('button', { name: /aufnehmen/i }));
     await act(async () => {
       await Promise.resolve();
     });
@@ -264,7 +264,7 @@ describe('PhotoDescription', () => {
     // Fresh recording then unmount should reset parent busy.
     freezeStart();
     rerender(<PhotoDescription {...baseProps} canRecord onBusyChange={onBusyChange} />);
-    fireEvent.click(screen.getByRole('button', { name: /record/i }));
+    fireEvent.click(screen.getByRole('button', { name: /aufnehmen/i }));
     await act(async () => {
       await Promise.resolve();
     });

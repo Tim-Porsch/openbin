@@ -31,13 +31,13 @@ export function BulkDeleteItemsDialog({ open, onOpenChange, count, onConfirm }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete {count} item{count === 1 ? '' : 's'}?</DialogTitle>
-          <DialogDescription>You can undo this immediately after.</DialogDescription>
+          <DialogTitle>{count} {count === 1 ? 'Gegenstand' : 'Gegenstände'} löschen?</DialogTitle>
+          <DialogDescription>Du kannst das direkt danach rückgängig machen.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Abbrechen</Button>
           <Button variant="destructive" onClick={handleConfirm} disabled={loading}>
-            {loading ? 'Deleting…' : 'Delete'}
+            {loading ? 'Wird gelöscht…' : 'Löschen'}
           </Button>
         </DialogFooter>
       </DialogContent>

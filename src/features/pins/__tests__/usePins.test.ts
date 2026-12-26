@@ -44,7 +44,7 @@ describe('usePinnedBins', () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/bins/pinned?location_id=loc-1');
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/bins/pinned?location_id=loc-1', expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(result.current.pinnedBins).toHaveLength(1);
   });
 

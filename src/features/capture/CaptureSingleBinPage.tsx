@@ -44,7 +44,7 @@ export function CaptureSingleBinPage({ binId }: { binId?: string }) {
 
   const handleClose = useCallback(() => {
     if (photos.length > 0 && !binId) {
-      const ok = window.confirm(`Discard ${pluralize(photos.length, 'photo')}?`);
+      const ok = window.confirm(`${pluralize(photos.length, 'Foto', 'Fotos')} verwerfen?`);
       if (!ok) return;
     }
     navigate(-1);
@@ -85,7 +85,7 @@ export function CaptureSingleBinPage({ binId }: { binId?: string }) {
                 focusRing,
                 'h-8 w-8 flex items-center justify-center text-white/90 hover:text-white focus-visible:ring-offset-2 focus-visible:ring-offset-black',
               )}
-              aria-label="Close"
+              aria-label="Schließen"
             >
               <X className="h-5 w-5" />
             </button>
@@ -94,13 +94,13 @@ export function CaptureSingleBinPage({ binId }: { binId?: string }) {
               aria-live="polite"
               className="text-[11px] font-medium text-white/90 tracking-wide"
             >
-              {pluralize(photos.length, 'photo')}
+              {pluralize(photos.length, 'Foto', 'Fotos')}
             </div>
 
             <HelpButton className="bg-transparent hover:bg-white/10" />
           </div>
 
-          <Viewfinder hint={photos.length === 0 ? 'tap shutter to capture' : undefined} />
+          <Viewfinder hint={photos.length === 0 ? 'Tippe auf den Auslöser, um aufzunehmen' : undefined} />
 
           {/* Thumbnail strip */}
           <div
@@ -109,7 +109,7 @@ export function CaptureSingleBinPage({ binId }: { binId?: string }) {
           >
             {photos.length === 0 ? (
               <div className="px-3 py-3 text-[12px] text-white/40 italic">
-                No photos yet
+                Noch keine Fotos
               </div>
             ) : (
               <ul className="flex items-center gap-[2px] px-3 py-2">
@@ -135,7 +135,7 @@ export function CaptureSingleBinPage({ binId }: { binId?: string }) {
             <button
               type="button"
               onClick={flipCamera}
-              aria-label="Flip camera"
+              aria-label="Kamera wechseln"
               className={cn(
                 focusRing,
                 'w-[54px] h-11 flex items-center justify-center text-white/80 hover:text-white transition-colors focus-visible:ring-offset-2 focus-visible:ring-offset-black',
@@ -158,7 +158,7 @@ export function CaptureSingleBinPage({ binId }: { binId?: string }) {
                 'w-[54px] text-[13px] font-semibold text-white hover:text-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-black',
               )}
             >
-              Done
+              Fertig
             </button>
           </div>
         </>

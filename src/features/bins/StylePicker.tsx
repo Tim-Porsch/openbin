@@ -17,28 +17,28 @@ interface StylePickerProps {
 }
 
 const VARIANTS: { key: CardStyleVariant; label: string }[] = [
-  { key: 'default', label: 'Flat' },
-  { key: 'border', label: 'Border' },
-  { key: 'gradient', label: 'Gradient' },
-  { key: 'stripe', label: 'Stripe' },
-  { key: 'photo', label: 'Photo' },
+  { key: 'default', label: 'Flach' },
+  { key: 'border', label: 'Rahmen' },
+  { key: 'gradient', label: 'Verlauf' },
+  { key: 'stripe', label: 'Streifen' },
+  { key: 'photo', label: 'Foto' },
 ];
 
 const STRIPE_POSITIONS: { key: StripePosition; label: string }[] = [
-  { key: 'left', label: 'Left' },
-  { key: 'right', label: 'Right' },
-  { key: 'top', label: 'Top' },
-  { key: 'bottom', label: 'Bottom' },
+  { key: 'left', label: 'Links' },
+  { key: 'right', label: 'Rechts' },
+  { key: 'top', label: 'Oben' },
+  { key: 'bottom', label: 'Unten' },
 ];
 
 const STRIPE_WIDTHS: StripeWidth[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
 const BORDER_WIDTHS: BorderWidth[] = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const BORDER_STYLES: { key: BorderStyle; label: string }[] = [
-  { key: 'solid', label: 'Solid' },
-  { key: 'dashed', label: 'Dashed' },
-  { key: 'dotted', label: 'Dotted' },
-  { key: 'double', label: 'Double' },
+  { key: 'solid', label: 'Durchgezogen' },
+  { key: 'dashed', label: 'Gestrichelt' },
+  { key: 'dotted', label: 'Gepunktet' },
+  { key: 'double', label: 'Doppelt' },
 ];
 
 function VariantPreview({ variant, color, rectangular }: { variant: CardStyleVariant; color: string; rectangular?: boolean }) {
@@ -75,7 +75,7 @@ export function StylePicker({ value, color, onChange, photos }: StylePickerProps
   const [open, setOpen] = useState(false);
   const parsed = parseCardStyle(value);
   const currentVariant = parsed?.variant ?? 'default';
-  const displayLabel = VARIANTS.find((v) => v.key === currentVariant)?.label ?? 'Flat';
+  const displayLabel = VARIANTS.find((v) => v.key === currentVariant)?.label ?? 'Flach';
   const hasPhotos = photos && photos.length > 0;
 
   function updateStyle(patch: Partial<CardStyle>) {
@@ -135,7 +135,7 @@ export function StylePicker({ value, color, onChange, photos }: StylePickerProps
           {currentVariant === 'border' && (
             <div className="space-y-2.5">
               <div className="space-y-1.5">
-                <p className="text-[12px] text-[var(--text-tertiary)]">Border Style</p>
+                <p className="text-[12px] text-[var(--text-tertiary)]">Rahmenstil</p>
                 <OptionGroup
                   options={BORDER_STYLES}
                   value={(parsed?.borderStyle ?? 'solid') as BorderStyle}
@@ -143,7 +143,7 @@ export function StylePicker({ value, color, onChange, photos }: StylePickerProps
                 />
               </div>
               <div className="space-y-1.5">
-                <p className="text-[12px] text-[var(--text-tertiary)]">Thickness</p>
+                <p className="text-[12px] text-[var(--text-tertiary)]">Stärke</p>
                 <OptionGroup
                   options={BORDER_WIDTHS.map((w) => ({ key: w, label: `${w}px` }))}
                   value={(parsed?.borderWidth ?? '2') as BorderWidth}
@@ -166,7 +166,7 @@ export function StylePicker({ value, color, onChange, photos }: StylePickerProps
                 />
               </div>
               <div className="space-y-1.5">
-                <p className="text-[12px] text-[var(--text-tertiary)]">Thickness</p>
+                <p className="text-[12px] text-[var(--text-tertiary)]">Stärke</p>
                 <OptionGroup
                   options={STRIPE_WIDTHS.map((w) => ({ key: w, label: `${w}px` }))}
                   value={(parsed?.stripeWidth ?? '4') as StripeWidth}
@@ -183,7 +183,7 @@ export function StylePicker({ value, color, onChange, photos }: StylePickerProps
               {/* Premade backgrounds — always visible when assets have src */}
               {PREMADE_BACKGROUNDS.some((bg) => bg.src) && (
                 <div className="space-y-1.5">
-                  <p className="text-[12px] text-[var(--text-tertiary)]">Backgrounds</p>
+                  <p className="text-[12px] text-[var(--text-tertiary)]">Hintergründe</p>
                   <div className="grid grid-cols-4 gap-1.5">
                     {PREMADE_BACKGROUNDS.filter((bg) => bg.src).map((bg) => {
                       const isSelected = parsed?.coverAssetId === bg.id;
@@ -216,7 +216,7 @@ export function StylePicker({ value, color, onChange, photos }: StylePickerProps
               {/* User-uploaded photos */}
               {hasPhotos && (
                 <div className="space-y-1.5">
-                  <p className="text-[12px] text-[var(--text-tertiary)]">Your photos</p>
+                  <p className="text-[12px] text-[var(--text-tertiary)]">Deine Fotos</p>
                   <div className="grid grid-cols-4 gap-1.5">
                     {photos?.map((photo) => {
                       const isSelected = !parsed?.coverAssetId && parsed?.coverPhotoId === photo.id;

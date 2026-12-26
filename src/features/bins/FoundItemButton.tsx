@@ -19,10 +19,10 @@ export function FoundItemButton({ binId, item }: { binId: string; item: Pick<Bin
         body: { action: 'confirm', ids: [item.id] },
       });
       notify(Events.BINS);
-      showToast({ message: `${item.name} confirmed` });
+      showToast({ message: `${item.name} bestätigt` });
     } catch (error) {
       if (error instanceof Error && 'status' in error && error.status === 409) notify(Events.BINS);
-      showToast({ message: error instanceof Error ? error.message : 'Could not confirm item', variant: 'error' });
+      showToast({ message: error instanceof Error ? error.message : 'Gegenstand konnte nicht bestätigt werden', variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -30,8 +30,8 @@ export function FoundItemButton({ binId, item }: { binId: string; item: Pick<Bin
 
   return (
     <Button type="button" variant="outline" size="sm" className="min-h-11 gap-1" disabled={saving}
-      aria-label={`Found ${item.name}`} onClick={confirm}>
-      <Check className="size-4" /> {saving ? 'Saving…' : 'Found it'}
+      aria-label={`Gefunden: ${item.name}`} onClick={confirm}>
+      <Check className="size-4" /> {saving ? 'Speichern…' : 'Gefunden'}
     </Button>
   );
 }

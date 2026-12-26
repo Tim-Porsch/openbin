@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
+import { useTerminology } from '@/lib/terminology';
 import { usePlan } from '@/lib/usePlan';
 import { cn, getErrorMessage } from '@/lib/utils';
 import { type BinShare, createShare, revokeShare, useBinShare } from './useBinShare';
@@ -18,6 +19,7 @@ interface ShareBinDialogProps {
 }
 
 export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProps) {
+  const t = useTerminology();
   const { isGated, isSelfHosted, planInfo } = usePlan();
   const sharingGated = !isSelfHosted && isGated('binSharing');
   const { share, isLoading, setShare } = useBinShare(open ? binId : undefined);
@@ -42,7 +44,7 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
       const result = await createShare(binId, visibility, computeExpiresAt());
       setShare(result);
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to create share link'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Freigabelink konnte nicht erstellt werden'), variant: 'error' });
     } finally {
       setCreating(false);
     }
@@ -54,7 +56,7 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
       await revokeShare(binId);
       setShare(null);
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to revoke share link'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Freigabelink konnte nicht widerrufen werden'), variant: 'error' });
     } finally {
       setRevoking(false);
     }
@@ -70,9 +72,9 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
       await navigator.clipboard.writeText(getShareUrl(share));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      showToast({ message: 'Link copied to clipboard', variant: 'success' });
+      showToast({ message: 'Link in die Zwischenablage kopiert', variant: 'success' });
     } catch {
-      showToast({ message: 'Failed to copy link', variant: 'error' });
+      showToast({ message: 'Link konnte nicht kopiert werden', variant: 'error' });
     }
   }
 
@@ -80,15 +82,15 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Share</DialogTitle>
+          <DialogTitle>Teilen</DialogTitle>
         </DialogHeader>
 
         {sharingGated ? (
           __EE__ && (
             <Suspense fallback={null}>
               <UpgradePrompt
-                feature="Bin Sharing"
-                description="Generate public or unlisted links to share bins with anyone."
+                feature={`${t.Bin}-Freigabe`}
+                description={`Erstelle öffentliche oder nicht gelistete Links, um ${t.bins} mit anderen zu teilen.`}
                 upgradeAction={planInfo.upgradeAction}
               />
             </Suspense>
@@ -108,7 +110,7 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
                 onFocus={(e) => e.target.select()}
                 className="flex-1 min-w-0 rounded-[var(--radius-sm)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] truncate outline-none border-none"
               />
-              <Button variant="outline" size="icon" onClick={handleCopy} aria-label="Copy link">
+              <Button variant="outline" size="icon" onClick={handleCopy} aria-label="Link kopieren">
                 {copied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
@@ -122,16 +124,16 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
                   : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
               )}>
                 {share.visibility === 'public' ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                {share.visibility === 'public' ? 'Public' : 'Unlisted'}
+                {share.visibility === 'public' ? 'Öffentlich' : 'Nicht gelistet'}
               </span>
               <span className="inline-flex items-center gap-1">
                 <Eye className="h-3 w-3" />
-                {share.viewCount} view{share.viewCount !== 1 ? 's' : ''}
+                {share.viewCount} Aufruf{share.viewCount !== 1 ? 'e' : ''}
               </span>
               {share.expiresAt && (
                 <span className="inline-flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  Expires {new Date(share.expiresAt).toLocaleDateString()}
+                  Läuft ab am {new Date(share.expiresAt).toLocaleDateString('de-DE')}
                 </span>
               )}
             </div>
@@ -145,18 +147,18 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
               className="text-[var(--destructive)]"
             >
               <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-              {revoking ? 'Revoking...' : 'Revoke Link'}
+              {revoking ? 'Wird widerrufen…' : 'Link widerrufen'}
             </Button>
           </div>
         ) : (
           <div className="space-y-4">
             <p className="text-sm text-[var(--text-secondary)]">
-              Create a link that anyone can use to view this bin without logging in.
+              Erstelle einen Link, mit dem jeder diesen Inhalt ohne Anmeldung ansehen kann.
             </p>
 
             {/* Visibility selector */}
             <div className="space-y-2">
-              <span className="ui-group-label">Visibility</span>
+              <span className="ui-group-label">Sichtbarkeit</span>
               <div className="flex flex-col gap-2">
                 <label className="flex items-start gap-2 text-sm cursor-pointer">
                   <input
@@ -168,9 +170,9 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
                   />
                   <div>
                     <span className="text-[var(--text-primary)] inline-flex items-center gap-1">
-                      <Link2 className="h-3.5 w-3.5" /> Unlisted
+                      <Link2 className="h-3.5 w-3.5" /> Nicht gelistet
                     </span>
-                    <p className="text-xs text-[var(--text-tertiary)]">Only people with the link can view</p>
+                    <p className="text-xs text-[var(--text-tertiary)]">Nur Personen mit dem Link können ansehen</p>
                   </div>
                 </label>
                 <label className="flex items-start gap-2 text-sm cursor-pointer">
@@ -183,9 +185,9 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
                   />
                   <div>
                     <span className="text-[var(--text-primary)] inline-flex items-center gap-1">
-                      <Globe className="h-3.5 w-3.5" /> Public
+                      <Globe className="h-3.5 w-3.5" /> Öffentlich
                     </span>
-                    <p className="text-xs text-[var(--text-tertiary)]">Discoverable and visible to anyone</p>
+                    <p className="text-xs text-[var(--text-tertiary)]">Auffindbar und für alle sichtbar</p>
                   </div>
                 </label>
               </div>
@@ -193,22 +195,22 @@ export function ShareBinDialog({ binId, open, onOpenChange }: ShareBinDialogProp
 
             {/* Expiration selector */}
             <div className="space-y-2">
-              <span className="ui-group-label">Expiration</span>
+              <span className="ui-group-label">Ablauf</span>
               <select
                 value={expiry}
                 onChange={(e) => setExpiry(e.target.value)}
                 className="w-full rounded-[var(--radius-sm)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] border border-[var(--border-flat)] outline-none"
               >
-                <option value="none">Never</option>
-                <option value="1h">1 hour</option>
-                <option value="24h">24 hours</option>
-                <option value="7d">7 days</option>
-                <option value="30d">30 days</option>
+                <option value="none">Nie</option>
+                <option value="1h">1 Stunde</option>
+                <option value="24h">24 Stunden</option>
+                <option value="7d">7 Tage</option>
+                <option value="30d">30 Tage</option>
               </select>
             </div>
 
             <Button onClick={handleCreate} disabled={creating}>
-              {creating ? 'Creating...' : 'Create Share Link'}
+              {creating ? 'Wird erstellt…' : 'Freigabelink erstellen'}
             </Button>
           </div>
         )}

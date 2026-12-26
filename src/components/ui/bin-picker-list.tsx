@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useBinList } from '@/features/bins/useBins';
 import { resolveColor } from '@/lib/colorPalette';
 import { resolveIcon } from '@/lib/iconMap';
+import { useTerminology } from '@/lib/terminology';
 import { cn, focusRing } from '@/lib/utils';
 import { BinIconBadge } from './bin-icon-badge';
 import { SearchInput } from './search-input';
@@ -25,9 +26,12 @@ export function BinPickerList({
   search,
   onSearchChange,
   paused,
-  emptyText = 'No other bins available',
+  emptyText,
 }: BinPickerListProps) {
   const { bins } = useBinList(undefined, 'name', undefined, paused);
+  const t = useTerminology();
+  const binWord = t.bins || t.bin || 'Kisten';
+  const resolvedEmptyText = emptyText ?? `Keine weiteren ${binWord} verfügbar`;
 
   const filtered = useMemo(() => {
     let list = excludeBinId ? bins.filter((b) => b.id !== excludeBinId) : bins;
@@ -46,12 +50,12 @@ export function BinPickerList({
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
         onClear={search ? () => onSearchChange('') : undefined}
-        placeholder="Search bins..."
+        placeholder={`${binWord} durchsuchen...`}
       />
       <div className="max-h-52 overflow-y-auto flex flex-col gap-1">
         {filtered.length === 0 ? (
           <p className="text-[13px] text-[var(--text-tertiary)] text-center py-4">
-            {search ? 'No matching bins' : emptyText}
+            {search ? `Keine passenden ${binWord}` : resolvedEmptyText}
           </p>
         ) : (
           filtered.map((b) => {

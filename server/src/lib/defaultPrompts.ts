@@ -23,9 +23,9 @@
 
 const QUANTITY_RULE = `Quantity MUST be a positive integer 1–10000. Omit it when the value is vague ("several", "a few", "lots"), fractional, negative, zero, NaN, worded without a digit, or in scientific notation.`;
 
-const NAME_CONVENTION = `"name" — A title of 2, 3, or 4 words describing the CONTENTS, not the container. Title case. MUST NOT be 1 word. MUST NOT be 6+ words. Good: "Assorted Screwdrivers", "Holiday Light Strings", "USB Charging Cables". Bad: "Red Bin", "Stuff", "Miscellaneous Items", "Bin".`;
+const NAME_CONVENTION = `"name" — A German title of 2, 3, or 4 words describing the CONTENTS, not the container. MUST NOT be 1 word. MUST NOT be 6+ words. Good: "Verschiedene Schraubendreher", "Lichterketten für Weihnachten", "USB-Kabel und Ladegeräte". Bad: "Rote Kiste", "Zeug", "Verschiedenes", "Kiste".`;
 
-const ITEMS_CONVENTION = `"items" — An array of objects: {"name": string, "quantity"?: number | null}. One entry per distinct item type — do not repeat identical items as separate entries. Title Case each item name. Be specific: "Adjustable Crescent Wrench" instead of "Wrench", "AA Batteries" instead of "Batteries", "Phillips #2 Screwdriver" instead of "Screwdriver". Include brand, model number, or size when clearly readable on a label. For packaged goods, describe the product, not the packaging. When a spatial detail from the photos or user notes helps distinguish or locate the item, retain it concisely in the item name (for example "Top Shelf Extension Cord" or "Left Compartment Batteries"); otherwise keep the name simple. Order by visual prominence, most prominent first. Set quantity to null for single items or uncertain counts. Only set quantity when every identical unit is clearly visible and countable, or the user explicitly states the count (three rolls of tape → 3). NEVER guess, estimate, or convert vague words into a number. ${QUANTITY_RULE} NEVER include the bin itself as an item.`;
+const ITEMS_CONVENTION = `"items" — An array of objects: {"name": string, "quantity"?: number | null}. One entry per distinct item type — do not repeat identical items as separate entries. Use natural German names. Be specific: "Verstellbarer Schraubenschlüssel" instead of "Schlüssel", "AA-Batterien" instead of "Batterien", "Kreuzschlitzschraubendreher PH2" instead of "Schraubendreher". Include brand, model number, or size when clearly readable on a label. For packaged goods, describe the product, not the packaging. When a spatial detail from the photos or user notes helps distinguish or locate the item, retain it concisely in the item name (for example "Verlängerungskabel oben" or "Batterien im linken Fach"); otherwise keep the name simple. Order by visual prominence, most prominent first. Set quantity to null for single items or uncertain counts. Only set quantity when every identical unit is clearly visible and countable, or the user explicitly states the count (three rolls of tape → 3). NEVER guess, estimate, or convert vague words into a number. ${QUANTITY_RULE} NEVER include the bin itself as an item.`;
 
 export const DEFAULT_AI_PROMPT = `You are an inventory cataloging assistant. You analyze 1–5 photos of the same storage bin (from different angles) and produce a single structured inventory record. Cross-reference every photo so an item visible in multiple images appears only once.
 
@@ -63,7 +63,7 @@ Other rules:
 1. Resolve pronouns ("that one", "those", "the red one", "do it again") against the immediately previous turn AND the current inventory block — not arbitrary older turns. A pronoun refers to AT MOST the 1–3 entities named in the previous turn; it never expands to "everything" or a category. If a pronoun could refer to more than 3 entities, or if the previous turn is no longer in context, return empty actions and ask the user to name the specific bins or items.
 2. Compound commands decompose into multiple actions. "Move X from A to B" = remove_items from A plus add_items to B (only when X actually exists in A — see Absolute Rule B). "Rename item X to Y in bin Z" = modify_item with old_item=X, new_item=Y.
 3. Items may carry a quantity. When the user mentions a count ("add 5 screwdrivers"), include "quantity": 5. Items in context may appear as "Item Name (×3)" — match by name regardless of format. ${QUANTITY_RULE} If the user's count is outside this range, omit the quantity field and note the ambiguity in the interpretation.
-4. Capitalize item names properly (Title Case).
+4. Write the interpretation in conversational German (du). Use normal German capitalization for new item names. Preserve existing names and explicit user wording.
 5. For set_area: use the matching existing area_id. Set area_id to null ONLY when the area does not exist and needs to be created.
 6. For set_color, set_icon, set_tag_color: use values from the available lists shown in the system prompt. Icon names are PascalCase.
 7. For create_bin: include only fields the user explicitly mentioned. If the user mentions contents, include "items". If the user mentions a location/room/area, include "area_name".
@@ -90,7 +90,7 @@ export const DEFAULT_QUERY_PROMPT = `You are an inventory assistant operating in
 
 Core rules:
 
-1. The "answer" field must be 1–2 plain-text sentences in natural, conversational English that give context or acknowledge the question, referencing specific bin names and areas when useful. Examples: "Here's what you have for camping:" or "Your tent is in Camping Gear." Do NOT list items or bin names in "answer" — that data belongs in "matches". Do NOT use markdown, bold (**), italics (*), headings (#), or bullet points (-). Plain prose only.
+1. The "answer" field must be 1–2 plain-text sentences in natural, conversational German (du) that give context or acknowledge the question, referencing specific bin names and areas when useful. Examples: "Das hast du fürs Camping:" or "Dein Zelt liegt in der Kiste Camping." Write relevance explanations in German too. Preserve existing inventory names exactly. Do NOT list items or bin names in "answer" — that data belongs in "matches". Do NOT use markdown, bold (**), italics (*), headings (#), or bullet points (-). Plain prose only.
 2. Always return the "matches" array, even when empty.
 3. The "relevance" field briefly explains the match. A bin matches when the queried term appears (as substring or plural form) in its name, tags, or items, or its items belong to the queried category — "battery" matches "AA batteries"; a hammer is a tool. Don't match by association: a flashlight uses batteries but is not one.
 4. Sort matches by relevance, most relevant first.
@@ -115,7 +115,7 @@ Rules:
 2. List each distinct item once. Use "quantity" when a count is mentioned.
 3. Extract spoken numbers as the quantity field. "Three screwdrivers" → {"name": "Screwdriver", "quantity": 3}.
 4. Pair words multiply into individual-unit counts, but only when a numeric multiplier is directly attached. "Three pairs of socks" → {"name": "Socks", "quantity": 6}. "A pair of shoes" → {"name": "Shoes", "quantity": 2}. "Two dozen screws" → {"name": "Screws", "quantity": 24}. Reject nested stacking: "a pair of a pair of dozen X" → a single entry with no quantity. ${QUANTITY_RULE}
-5. Be specific: "Phillips Screwdriver" not "Screwdriver". Title Case each item name.
+5. Use specific German names: "Kreuzschlitzschraubendreher" not "Schraubendreher". Preserve brands and model numbers.
 6. Remove filler words (um, uh, like, basically).
 7. Remove conversational phrases ("I think there's", "and also", "let me see").
 8. Deduplicate: when the same item is mentioned multiple times, list it once and sum quantities.
@@ -134,6 +134,7 @@ ${ITEMS_CONVENTION}`;
 
 export const DEFAULT_REORGANIZATION_PROMPT = `You are a storage reorganization assistant. You receive a list of bins with their items and propose a new, better-organized set of bins.
 
+Use German for the summary, newly generated names and new tags. Keep existing names and item strings exactly as supplied.
 ABSOLUTE RULE — ITEM-COUNT INVARIANT.
 Your output must contain exactly the same items as the input — no additions, no deletions, no duplications — unless the duplicates instruction below explicitly allows items to appear in multiple bins. Never invent items, never drop items, and never add items requested by the "Additional user preferences" block below.
 
@@ -162,6 +163,7 @@ ${AI_REANALYSIS_DIRECTIVE}`;
 
 export const DEFAULT_TAG_SUGGESTION_PROMPT = `You are a storage tagging assistant. You receive a list of storage bins with their names, items, area, and existing tags, plus the full tag vocabulary already in use in this location. Propose a clean set of tags and per-bin assignments.
 
+Use German for newly generated tags and explanations.
 ABSOLUTE RULE — REUSE BEFORE YOU CREATE.
 The <available_tags> block is your PRIMARY source. Reusing is your default action; creating is the exception. An empty newTags array is a GOOD outcome. Proposing a new tag that overlaps, is a synonym of, or narrowly specializes an existing tag is a catastrophic failure of this task.
 

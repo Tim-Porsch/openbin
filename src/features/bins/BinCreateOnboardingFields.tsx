@@ -73,7 +73,7 @@ export function BinCreateOnboardingFields({
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={`${t.Bin} name`}
+          placeholder={`Name der ${t.Bin}`}
           maxLength={255}
           required
           autoFocus
@@ -105,7 +105,7 @@ export function BinCreateOnboardingFields({
       <PhotoUploadSection {...photoUpload} />
 
       <div className="text-left">
-        <label htmlFor="bin-color" className={compactLabel}>Color</label>
+        <label htmlFor="bin-color" className={compactLabel}>Farbe</label>
         <ColorPicker
           value={color}
           onChange={setColor}
@@ -115,11 +115,11 @@ export function BinCreateOnboardingFields({
         />
       </div>
       <div className="text-left">
-        <label htmlFor="bin-icon" className={compactLabel}>Icon</label>
+        <label htmlFor="bin-icon" className={compactLabel}>Symbol</label>
         <IconPicker value={icon} onChange={setIcon} />
       </div>
       <div className="text-left">
-        <label htmlFor="bin-style" className={compactLabel}>Style</label>
+        <label htmlFor="bin-style" className={compactLabel}>Stil</label>
         <StylePicker value={cardStyle} color={color} onChange={setCardStyle} />
       </div>
     </>

@@ -8,12 +8,12 @@ import { ApiError } from '@/lib/api';
 export function mapAiError(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
     if (err.code === 'AI_CREDITS_EXHAUSTED') return err.message;
-    if (err.code === 'AI_RATE_LIMITED') return 'Too many AI requests — try again in a moment';
+    if (err.code === 'AI_RATE_LIMITED') return 'Zu viele KI-Anfragen – versuch es gleich noch einmal';
     if (err.code === 'VALIDATION_ERROR') return err.message;
     switch (err.status) {
-      case 422: return 'Invalid API key or model — check Settings > AI';
-      case 429: return 'AI provider rate limited — wait a moment and try again';
-      case 502: return 'Your AI provider returned an error — verify your settings';
+      case 422: return 'Ungültiger API-Schlüssel oder ungültiges Modell – prüfe Einstellungen > KI';
+      case 429: return 'KI-Anbieter begrenzt Anfragen – warte einen Moment und versuch es noch einmal';
+      case 502: return 'Dein KI-Anbieter hat einen Fehler zurückgegeben – prüfe deine Einstellungen';
       default: return err.message;
     }
   }

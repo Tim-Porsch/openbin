@@ -26,13 +26,13 @@ export function SearchBarOverflowMenu({ viewMode, onViewModeChange, applicableFi
 
   return (
     <div ref={menuRef} className="relative">
-      <Tooltip content="View settings" side="bottom">
+      <Tooltip content="Ansichtseinstellungen" side="bottom">
         <Button
           variant="ghost"
           size="icon"
           onClick={toggle}
           className="h-10 w-10 rounded-[var(--radius-sm)]"
-          aria-label="View settings"
+          aria-label="Ansichtseinstellungen"
           aria-haspopup="menu"
           aria-expanded={isOpen}
         >
@@ -45,7 +45,7 @@ export function SearchBarOverflowMenu({ viewMode, onViewModeChange, applicableFi
           'absolute right-0 mt-1 w-56 rounded-[var(--radius-md)] flat-popover overflow-hidden z-20',
         )}>
           <div className="ui-eyebrow px-3.5 py-2">
-            View
+            Ansicht
           </div>
           <div className="px-3.5 pb-2">
             <ViewModeToggle value={viewMode} onChange={onViewModeChange} />
@@ -53,7 +53,7 @@ export function SearchBarOverflowMenu({ viewMode, onViewModeChange, applicableFi
           {applicableFields.length > 0 && (
             <>
               <div className="ui-eyebrow px-3.5 py-2 border-t border-[var(--border-subtle)]">
-                Fields
+                Felder
               </div>
               <FieldToggleList fields={applicableFields} visibility={visibility} onToggle={onColumnToggle} customFieldLabels={customFieldLabels} />
             </>

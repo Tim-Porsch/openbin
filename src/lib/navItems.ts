@@ -12,11 +12,11 @@ export interface NavItem {
 }
 
 export const navItems: NavItem[] = [
-  { path: '/', label: 'Home', icon: LayoutDashboard },
-  { path: '/bins', label: 'Bins', icon: Package, termKey: 'Bins' },
-  { path: '/locations', label: 'Locations', icon: MapPin, termKey: 'Locations' },
-  { path: '/checkouts', label: 'Checked Out', icon: PackageSearch },
-  { path: '/print', label: 'Print', icon: Printer },
-  { path: '/reorganize', label: 'Reorganize', icon: Sparkles, proOnly: true },
-  { path: '/scan', label: 'Scan', icon: ScanLine },
+  { path: '/', label: 'Start', icon: LayoutDashboard },
+  { path: '/bins', label: 'Kisten', icon: Package, termKey: 'Bins' },
+  { path: '/locations', label: 'Standorte', icon: MapPin, termKey: 'Locations' },
+  { path: '/checkouts', label: 'Ausgeliehen', icon: PackageSearch },
+  { path: '/print', label: 'Drucken', icon: Printer },
+  { path: '/reorganize', label: 'Neu ordnen', icon: Sparkles, proOnly: true },
+  { path: '/scan', label: 'Scannen', icon: ScanLine },
 ];

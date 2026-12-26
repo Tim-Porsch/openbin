@@ -65,7 +65,7 @@ export function ReorganizePreview({
     <div className="space-y-4">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <Label className="text-[15px] font-semibold text-[var(--text-primary)]">
-          Proposal
+          Vorschlag
         </Label>
         <div className="flex items-center gap-2 text-[12px] text-[var(--text-tertiary)] tabular-nums flex-wrap">
           <span>
@@ -77,19 +77,19 @@ export function ReorganizePreview({
           <span aria-hidden="true" className="text-[var(--text-quaternary)]">·</span>
           <span>
             <span className="font-medium text-[var(--text-secondary)]">{totalItems}</span>
-            {' '}item{totalItems !== 1 ? 's' : ''}
+            {' '}{totalItems === 1 ? 'Gegenstand' : 'Gegenstände'}
           </span>
           <span aria-hidden="true" className="text-[var(--text-quaternary)]">·</span>
           <span>
             <span className="font-medium text-[var(--text-secondary)]">{totalMoves}</span>
-            {' '}move{totalMoves !== 1 ? 's' : ''}
+            {' '}{totalMoves === 1 ? 'Umzug' : 'Umzüge'}
           </span>
           {binsKept > 0 && (
             <>
               <span aria-hidden="true" className="text-[var(--text-quaternary)]">·</span>
               <span>
                 <span className="font-medium text-[var(--text-secondary)]">{binsKept}</span>
-                {' '}kept
+                {' '}beibehalten
               </span>
             </>
           )}
@@ -100,7 +100,7 @@ export function ReorganizePreview({
         <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">{summary}</p>
       )}
 
-      <ul className="flex flex-col gap-3" aria-label="Source bins with outgoing moves">
+      <ul className="flex flex-col gap-3" aria-label="Quellkisten mit ausgehenden Umzügen">
         {sourceCards.map((card, idx) => (
           <SourceCardRow key={card.sourceBin.id} card={card} delay={idx * 40} />
         ))}
@@ -112,7 +112,7 @@ export function ReorganizePreview({
             {isApplying ? (
               <>
                 <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                Applying…
+                Wird angewendet…
               </>
             ) : (
               buildAcceptLabel(itemsMoving, binsKept, binsCreated, t.bin, t.bins)
@@ -121,15 +121,15 @@ export function ReorganizePreview({
           <div className="flex gap-2 justify-center flex-wrap">
             {onPrint && (
               <Button variant="ghost" size="sm" onClick={onPrint} disabled={isApplying}>
-                Print move list
+                Umzugsliste drucken
               </Button>
             )}
             <Button variant="ghost" size="sm" onClick={onRegenerate} disabled={isApplying}>
               <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-              Regenerate
+              Neu generieren
             </Button>
             <Button variant="ghost" size="sm" onClick={onCancel} disabled={isApplying}>
-              Start over
+              Neu starten
             </Button>
           </div>
         </div>
@@ -159,11 +159,11 @@ function SourceCardRow({ card, delay }: { card: SourceCard; delay: number }) {
   const chipBg = colorPreset?.bg ?? 'var(--bg-hover)';
   const itemTotal = card.outgoingClusters.reduce((sum, c) => sum + c.items.length, 0);
   const destinationCount = card.outgoingClusters.length;
-  const statusText = card.preserved ? 'will be kept' : 'will be emptied';
+  const statusText = card.preserved ? 'wird beibehalten' : 'wird geleert';
 
   return (
     <li
-      aria-label={`${card.sourceBin.name}: ${itemTotal} item${itemTotal !== 1 ? 's' : ''}, ${statusText}`}
+      aria-label={`${card.sourceBin.name}: ${itemTotal} ${itemTotal === 1 ? 'Gegenstand' : 'Gegenstände'}, ${statusText}`}
       className="ai-stagger-item rounded-[var(--radius-md)] border border-[var(--border-flat)] bg-[var(--bg-flat)] overflow-hidden"
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -180,8 +180,8 @@ function SourceCardRow({ card, delay }: { card: SourceCard; delay: number }) {
             {card.sourceBin.name || '…'}
           </div>
           <div className="text-[12px] text-[var(--text-tertiary)] mt-0.5 tabular-nums">
-            {itemTotal} item{itemTotal !== 1 ? 's' : ''}
-            {destinationCount > 1 && ` → ${destinationCount} destinations`}
+            {itemTotal} {itemTotal === 1 ? 'Gegenstand' : 'Gegenstände'}
+            {destinationCount > 1 && ` → ${destinationCount} Ziele`}
           </div>
         </div>
         <span
@@ -206,6 +206,7 @@ function SourceCardRow({ card, delay }: { card: SourceCard; delay: number }) {
 }
 
 function ClusterRow({ cluster }: { cluster: SourceCard['outgoingClusters'][number] }) {
+  const t = useTerminology();
   const [expanded, setExpanded] = useState(false);
   const hasOverflow = cluster.items.length > COLLAPSED_ITEM_LIMIT;
   const visibleItems = expanded ? cluster.items : cluster.items.slice(0, COLLAPSED_ITEM_LIMIT);
@@ -234,10 +235,10 @@ function ClusterRow({ cluster }: { cluster: SourceCard['outgoingClusters'][numbe
               cluster.destinationKept ? 'bg-[var(--color-success)]' : 'bg-[var(--text-tertiary)]',
             )}
           />
-          {cluster.destinationKept ? 'Existing bin' : 'New bin'}
+          {cluster.destinationKept ? `Bestehende ${t.Bin}` : `Neue ${t.Bin}`}
         </span>
         <span className="ml-auto shrink-0 text-[11px] text-[var(--text-tertiary)] tabular-nums">
-          {itemCount} item{itemCount !== 1 ? 's' : ''}
+          {itemCount} {itemCount === 1 ? 'Gegenstand' : 'Gegenstände'}
         </span>
       </div>
 
@@ -251,7 +252,7 @@ function ClusterRow({ cluster }: { cluster: SourceCard['outgoingClusters'][numbe
         </div>
       )}
 
-      <ul className="pl-5 space-y-1" aria-label={`Items moving to ${cluster.destinationName}`}>
+      <ul className="pl-5 space-y-1" aria-label={`Gegenstände, die nach ${cluster.destinationName} wandern`}>
         {visibleItems.map((item, idx) => (
           <ItemRow key={`${item.name}-${idx}`} item={item} />
         ))}
@@ -263,7 +264,7 @@ function ClusterRow({ cluster }: { cluster: SourceCard['outgoingClusters'][numbe
           onClick={() => setExpanded((v) => !v)}
           className="ml-5 text-[12px] font-medium text-[var(--accent)] hover:opacity-80"
         >
-          {expanded ? 'Show less' : `Show ${hiddenCount} more`}
+          {expanded ? 'Weniger anzeigen' : `${hiddenCount} weitere anzeigen`}
         </button>
       )}
     </li>
@@ -285,7 +286,7 @@ function ItemRow({ item }: { item: MoveListItem }) {
         {item.name}
         {multi && (
           <span className="text-[var(--text-tertiary)] ml-1 text-[12px]">
-            (×{item.multiDestinationCount} destinations)
+            (×{item.multiDestinationCount} Ziele)
           </span>
         )}
       </span>
@@ -301,12 +302,12 @@ function buildAcceptLabel(
   binsWord: string,
 ): string {
   const parts: string[] = [];
-  parts.push(`Move ${itemsMoving} item${itemsMoving !== 1 ? 's' : ''}`);
+  parts.push(`${itemsMoving} ${itemsMoving === 1 ? 'Gegenstand' : 'Gegenstände'} verschieben`);
   if (binsKept > 0) {
-    parts.push(`keep ${binsKept} ${binsKept === 1 ? binWord : binsWord}`);
+    parts.push(`${binsKept} ${binsKept === 1 ? binWord : binsWord} behalten`);
   }
   if (binsCreated > 0) {
-    parts.push(`create ${binsCreated} ${binsCreated === 1 ? binWord : binsWord}`);
+    parts.push(`${binsCreated} neue ${binsCreated === 1 ? binWord : binsWord} erstellen`);
   }
-  return `Accept — ${parts.join(', ')}`;
+  return `Übernehmen — ${parts.join(', ')}`;
 }

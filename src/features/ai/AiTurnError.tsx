@@ -18,7 +18,7 @@ export function AiTurnError({ error, canRetry, onRetry }: AiTurnErrorProps) {
           {canRetry && (
             <Button type="button" size="sm" variant="ghost" onClick={onRetry}>
               <RotateCw className="h-3.5 w-3.5 mr-1" />
-              Retry
+              Erneut versuchen
             </Button>
           )}
         </div>

@@ -44,7 +44,7 @@ export function BinSelectorCard({
       if (areaBins.length > 0) groups.push({ areaId: area.id, label: area.name, depth: area.depth, bins: areaBins });
     }
     const unassigned = allBins.filter((b) => !b.area_id);
-    if (unassigned.length > 0) groups.push({ areaId: null, label: 'Unassigned', depth: 0, bins: unassigned });
+    if (unassigned.length > 0) groups.push({ areaId: null, label: 'Nicht zugeordnet', depth: 0, bins: unassigned });
     return groups;
   }, [allBins, areas]);
 
@@ -59,7 +59,7 @@ export function BinSelectorCard({
             onClick={() => onExpandedChange(!expanded)}
           >
             <Package className="h-4 w-4 text-[var(--text-tertiary)] shrink-0" />
-            <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">Select {t.Bins}</Label>
+            <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">{t.Bins} auswählen</Label>
             {selectedIds.size > 0 && (
               <span className="text-[13px] text-[var(--text-tertiary)]">
                 ({selectedIds.size}/{allBins.length})
@@ -69,8 +69,8 @@ export function BinSelectorCard({
           <div className="flex items-center shrink-0">
             {allBins.length > 0 && (
               <>
-                <Button variant="ghost" size="sm" onClick={selectAll} className="text-[13px] text-[var(--accent)] h-7 px-2">All</Button>
-                <Button variant="ghost" size="sm" onClick={selectNone} className="text-[13px] text-[var(--accent)] h-7 px-2">None</Button>
+                <Button variant="ghost" size="sm" onClick={selectAll} className="text-[13px] text-[var(--accent)] h-7 px-2">Alle</Button>
+                <Button variant="ghost" size="sm" onClick={selectNone} className="text-[13px] text-[var(--accent)] h-7 px-2">Keine</Button>
               </>
             )}
             <button type="button" className="p-1" onClick={() => onExpandedChange(!expanded)}>
@@ -85,7 +85,7 @@ export function BinSelectorCard({
         {expanded && (
           allBins.length === 0 ? (
             <p className="text-[13px] text-[var(--text-tertiary)] py-8 text-center">
-              No {t.bins} to print. Create some {t.bins} first.
+              Keine {t.bins} zum Drucken. Erstelle zuerst {t.bins}.
             </p>
           ) : (
             <>

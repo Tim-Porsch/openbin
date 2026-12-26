@@ -127,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const data = await apiFetch<{ token: string; user: User; activeLocationId?: string }>('/api/auth/login', {
       method: 'POST',
+      skipRefresh: true,
       body: { email, password },
     });
     if (data.activeLocationId) {

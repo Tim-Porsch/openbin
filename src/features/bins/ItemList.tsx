@@ -147,7 +147,7 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
     if (reorderTimerRef.current) clearTimeout(reorderTimerRef.current);
     reorderTimerRef.current = setTimeout(() => {
       reorderItems(binId, sorted.map((i) => i.id), { quiet: true }).catch(() => {
-        showToast({ message: 'Failed to sort items', variant: 'error' });
+        showToast({ message: 'Gegenstände konnten nicht sortiert werden', variant: 'error' });
       });
     }, 500);
   }, [items, localItems, viewMode, binId, onItemsChange, showToast]);
@@ -166,7 +166,7 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
       markSaved(itemId);
     } catch {
       setLocalItems(items);
-      showToast({ message: 'Failed to update item', variant: 'error' });
+      showToast({ message: 'Gegenstand konnte nicht aktualisiert werden', variant: 'error' });
     }
   }
 
@@ -203,7 +203,7 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
           .catch(() => {
             setLocalItems(itemsRef.current);
             setPendingDeleteIds((prev) => { const n = new Set(prev); n.delete(itemId); return n; });
-            showToast({ message: 'Failed to delete item', variant: 'error' });
+            showToast({ message: 'Gegenstand konnte nicht gelöscht werden', variant: 'error' });
           });
       }
     }, 5000);
@@ -250,10 +250,10 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
       void addItemsToShoppingList(binId, names)
         .then((entries) => {
           showToast({
-            message: names.length === 1 ? 'Added to shopping list' : `Added ${names.length} to list`,
+            message: names.length === 1 ? 'Zur Einkaufsliste hinzugefügt' : `${names.length} zur Einkaufsliste hinzugefügt`,
             variant: 'success',
             action: {
-              label: 'Undo',
+              label: 'Rückgängig',
               onClick: () => {
                 void Promise.all(entries.map((e) => removeFromShoppingList(e.id)));
               },
@@ -261,14 +261,14 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
           });
         })
         .catch(() => {
-          showToast({ message: 'Failed to add to list', variant: 'error' });
+          showToast({ message: 'Hinzufügen zur Einkaufsliste fehlgeschlagen', variant: 'error' });
         });
     };
     const payload = {
-      message: count === 1 ? 'Item removed' : `${count} items removed`,
+      message: count === 1 ? 'Gegenstand entfernt' : `${count} Gegenstände entfernt`,
       duration: 5500,
-      action: { label: 'Undo', onClick: undo },
-      secondaryAction: binId ? { label: count === 1 ? 'Add to list' : 'Add all to list', onClick: addToList } : undefined,
+      action: { label: 'Rückgängig', onClick: undo },
+      secondaryAction: binId ? { label: count === 1 ? 'Zur Einkaufsliste' : 'Alle zur Einkaufsliste', onClick: addToList } : undefined,
     };
     if (isNewBatch) {
       batch.toastId = showToast(payload);
@@ -281,9 +281,9 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
     if (!binId) return;
     try {
       await checkoutItem(binId, itemId);
-      showToast({ message: 'Item checked out' });
+      showToast({ message: 'Gegenstand ausgeliehen' });
     } catch {
-      showToast({ message: 'Failed to check out item' });
+      showToast({ message: 'Ausleihen fehlgeschlagen' });
     }
   }
 
@@ -291,9 +291,9 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
     if (!binId) return;
     try {
       await returnItem(binId, itemId);
-      showToast({ message: 'Item returned' });
+      showToast({ message: 'Gegenstand zurückgegeben' });
     } catch {
-      showToast({ message: 'Failed to return item' });
+      showToast({ message: 'Zurückgeben fehlgeschlagen' });
     }
   }
 
@@ -364,9 +364,9 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
 
   if (hideWhenEmpty && items.length === 0) return null;
 
-  const itemWord = displayItems.length === 1 ? 'Item' : 'Items';
+  const itemWord = displayItems.length === 1 ? 'Gegenstand' : 'Gegenstände';
   const headerCount = filterQuery
-    ? `${filteredItems.length} of ${displayItems.length} ${itemWord}`
+    ? `${filteredItems.length} von ${displayItems.length} ${displayItems.length === 1 ? 'Gegenstand' : 'Gegenständen'}`
     : `${displayItems.length} ${itemWord}`;
   const showSortHeaders = !readOnly && effectiveItems.length >= 2;
   // Only read-only lists can omit the qty column when every item lacks a quantity;
@@ -379,7 +379,7 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
         <div className="row-spread mb-2 min-h-8">
           <Label>
             {headerCount}
-            {checkouts.length > 0 && ` · ${checkouts.length} out`}
+            {checkouts.length > 0 && ` · ${checkouts.length} ausgeliehen`}
           </Label>
           {headerExtra && <span className="inline-flex items-center gap-1.5">{headerExtra}</span>}
         </div>
@@ -391,14 +391,14 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
             onClear={filterQuery ? () => setFilterQuery('') : undefined}
-            placeholder="Filter items..."
-            aria-label="Filter items"
+            placeholder="Gegenstände filtern..."
+            aria-label="Gegenstände filtern"
           />
           {filterQuery && hideHeader && (
             <div className="row-spread text-sm text-[var(--text-secondary)]">
               <output>{headerCount}</output>
               <button type="button" className="min-h-11 font-medium text-[var(--accent)]" onClick={() => setFilterQuery('')}>
-                Show all items
+                Alle Gegenstände anzeigen
               </button>
             </div>
           )}
@@ -407,36 +407,36 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
 
       {displayItems.length === 0 && !footerSlot ? (
         <p className="text-[14px] text-[var(--text-tertiary)] py-2">
-          {emptyMessage ?? (readOnly ? 'No items' : 'No items yet — add one below')}
+          {emptyMessage ?? (readOnly ? 'Keine Gegenstände' : 'Noch keine Gegenstände — füge unten einen hinzu')}
         </p>
       ) : (
-        <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-transparent overflow-hidden sm:border-[var(--border-flat)] sm:bg-[var(--bg-input)] max-sm:[&_button[aria-label='Item_actions']]:opacity-70">
+        <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-transparent overflow-hidden sm:border-[var(--border-flat)] sm:bg-[var(--bg-input)] max-sm:[&_button[aria-label='Gegenstandsaktionen']]:opacity-70">
           {displayItems.length > 0 && (
             <div className="row-tight min-h-[44px] px-3.5 py-2 border-b border-[var(--border-subtle)] bg-transparent sm:bg-[var(--bg-hover)]">
               {showSortHeaders ? (
                 <>
                   <SortHeader label="Name" column="name" currentColumn={sortColumn} currentDirection={sortDirection} onSort={handleHeaderSort} className="flex-1" />
                   {showQtyColumn && (
-                    <SortHeader label="Qty" column="qty" currentColumn={sortColumn} currentDirection={sortDirection} onSort={handleHeaderSort} defaultDirection="desc" className={cn(QTY_COL_WIDTH, 'justify-end')} />
+                    <SortHeader label="Menge" column="qty" currentColumn={sortColumn} currentDirection={sortDirection} onSort={handleHeaderSort} defaultDirection="desc" className={cn(QTY_COL_WIDTH, 'justify-end')} />
                   )}
                 </>
               ) : (
                 <>
                   <span className="ui-col-header flex-1">Name</span>
                   {showQtyColumn && (
-                    <span className={cn('ui-col-header', QTY_COL_WIDTH, 'text-right')}>Qty</span>
+                    <span className={cn('ui-col-header', QTY_COL_WIDTH, 'text-right')}>Menge</span>
                   )}
                 </>
               )}
               {!readOnly && (
-                <span className={cn('ui-col-header', ACTIONS_COL_WIDTH, 'text-right')}>Actions</span>
+                <span className={cn('ui-col-header', ACTIONS_COL_WIDTH, 'text-right')}>Aktionen</span>
               )}
             </div>
           )}
           {displayItems.length > 0 && (
             visibleItems.length === 0 && filterQuery ? (
               <p className="px-3.5 py-3 text-[14px] text-[var(--text-tertiary)] italic">
-                No items match &ldquo;{filterQuery}&rdquo;
+                Keine Gegenstände gefunden für „{filterQuery}“
               </p>
             ) : (
               <div key={page} className="animate-page-enter">
@@ -458,7 +458,7 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
             onPageChange={setPage}
-            itemLabel={displayItems.length === 1 ? 'item' : 'items'}
+            itemLabel={displayItems.length === 1 ? 'Gegenstand' : 'Gegenstände'}
           />
         </div>
       )}

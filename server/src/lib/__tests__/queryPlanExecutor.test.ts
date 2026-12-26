@@ -68,7 +68,7 @@ describe('executeQueryPlan — content', () => {
     expect(result.matches).toEqual([]);
     expect(result.near_misses.map((m) => m.name)).toContain('Garden Tools');
     // Server overrides answer when there are no matches but a near-miss exists.
-    expect(result.answer).toMatch(/did you mean/i);
+    expect(result.answer).toMatch(/Meinst du/);
     expect(result.answer).toMatch(/Garden Tools/);
   });
 
@@ -81,7 +81,7 @@ describe('executeQueryPlan — content', () => {
     );
     expect(result.matches).toEqual([]);
     expect(result.near_misses).toEqual([]);
-    expect(result.answer).toMatch(/couldn'?t find|no matches|nothing/i);
+    expect(result.answer).toBe('Keine passende Kiste gefunden.');
   });
 });
 
@@ -122,7 +122,7 @@ describe('executeQueryPlan — metadata', () => {
       s.userId,
     );
     expect(result.matches).toEqual([]);
-    expect(result.answer).toMatch(/no|none|don'?t have/i);
+    expect(result.answer).toBe('Du hast noch keine Kisten angeheftet.');
   });
 });
 

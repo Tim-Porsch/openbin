@@ -27,7 +27,7 @@ export function CopiesStepper({ label, value, onChange, min = 1, max = 10, icon:
               'h-7 w-7 flex items-center justify-center rounded-[var(--radius-sm)] text-[15px] font-medium transition-colors',
               value <= min ? 'text-[var(--text-tertiary)] opacity-40' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] active:bg-[var(--bg-active)]',
             )}
-            aria-label={`Decrease ${label.toLowerCase()}`}
+            aria-label={`${label} verringern`}
           >
             -
           </button>
@@ -40,7 +40,7 @@ export function CopiesStepper({ label, value, onChange, min = 1, max = 10, icon:
               'h-7 w-7 flex items-center justify-center rounded-[var(--radius-sm)] text-[15px] font-medium transition-colors',
               value >= max ? 'text-[var(--text-tertiary)] opacity-40' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] active:bg-[var(--bg-active)]',
             )}
-            aria-label={`Increase ${label.toLowerCase()}`}
+            aria-label={`${label} erhöhen`}
           >
             +
           </button>

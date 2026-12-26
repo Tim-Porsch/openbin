@@ -94,7 +94,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
       )}
     >
       {variantIcons[toast.variant ?? 'default']}
-      <span className="text-[15px] flex-1">{toast.message}</span>
+      <span className="text-[15px] flex-1 min-w-0 break-words">{toast.message}</span>
       {toast.action && (
         <button
           type="button"
@@ -119,7 +119,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
           setVisible(false);
           setTimeout(() => onDismiss(toast.id), 300);
         }}
-        aria-label="Dismiss"
+        aria-label="Schließen"
         className="p-2.5 -mr-1.5 rounded-[var(--radius-lg)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center"
       >
         <X className="h-3.5 w-3.5" />

@@ -43,11 +43,11 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
       stop();
       setLight(null);
       setLoading(false);
-      setError(getErrorMessage(reason, 'Failed to start scanner'));
+      setError(getErrorMessage(reason, 'Scanner konnte nicht gestartet werden'));
     }
 
     async function start(preview: HTMLVideoElement) {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera unavailable. Please use HTTPS.');
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera nicht verfügbar. Bitte verwende HTTPS.');
       stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
@@ -70,7 +70,7 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
 
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) throw new Error('Camera frames unavailable');
+      if (!ctx) throw new Error('Kamerabilder nicht verfügbar');
       const decoder = new Worker(new URL('./qr.worker.ts', import.meta.url), { type: 'module' });
       worker = decoder;
       let pass = 0;
@@ -100,7 +100,7 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
           fail(err);
         }
       }
-      decoder.onerror = () => fail(new Error('QR decoder unavailable. Try again or enter the code below.'));
+      decoder.onerror = () => fail(new Error('QR-Decoder nicht verfügbar. Versuche es erneut oder gib den Code unten ein.'));
       // Keep at most one frame in flight, even on slower phones.
       decoder.onmessage = ({ data }: MessageEvent<string | null>) => {
         if (stopped) return;
@@ -132,7 +132,7 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
 
   async function toggleLight() {
     if (!light) {
-      setLightHint('This browser or camera does not offer flashlight control. Try brighter lighting.');
+      setLightHint('Dieser Browser oder diese Kamera bietet keine Taschenlampensteuerung. Versuche es mit mehr Licht.');
       return;
     }
     const options: CameraOptions = { torch: !lit };
@@ -142,15 +142,15 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
       const settings = light.getSettings() as MediaTrackSettings & { torch?: boolean };
       if (settings.torch === undefined) {
         setLit(!lit);
-        setLightHint('The camera cannot report the flashlight status.');
+        setLightHint('Die Kamera kann den Status der Taschenlampe nicht melden.');
       } else if (settings.torch !== !lit) {
-        setLightHint('The camera did not confirm the flashlight change.');
+        setLightHint('Die Kamera hat die Änderung der Taschenlampe nicht bestätigt.');
       } else {
         setLit(settings.torch);
         setLightHint('');
       }
     } catch {
-      setLightHint('Could not switch the flashlight. Try brighter lighting.');
+      setLightHint('Taschenlampe konnte nicht umgeschaltet werden. Versuche es mit mehr Licht.');
     } finally {
       setSwitching(false);
     }
@@ -166,7 +166,7 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
         hidden={!!error || paused}
       />
       {loading && !paused && (
-        <p className="absolute inset-0 grid place-items-center text-white">Starting camera…</p>
+        <p className="absolute inset-0 grid place-items-center text-white">Kamera wird gestartet…</p>
       )}
       {!paused && !error && (
         <Button
@@ -174,7 +174,7 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
           className="absolute right-2 bottom-2"
           size="icon"
           disabled={loading || switching}
-          aria-label="Flashlight"
+          aria-label="Taschenlampe"
           aria-pressed={lit}
           onClick={toggleLight}
         >
@@ -190,7 +190,7 @@ export function QrScanner({ paused, onScanSuccess }: ScannerProps) {
         <div className="flex flex-col items-center gap-3 text-center">
           <p role="alert">{error}</p>
           <Button type="button" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
-            Try Again
+            Erneut versuchen
           </Button>
         </div>
       )}

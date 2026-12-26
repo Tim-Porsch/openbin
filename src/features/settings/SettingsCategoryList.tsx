@@ -32,7 +32,7 @@ export function SettingsCategoryList({ mainCategories, adminCategories }: Settin
 
   return (
     <div className="page-content">
-      <h1 className="mb-4 text-[var(--text-2xl)] font-bold text-[var(--text-primary)]">Settings</h1>
+      <h1 className="mb-4 text-[var(--text-2xl)] font-bold text-[var(--text-primary)]">Einstellungen</h1>
 
       <div className="flex flex-col">
         {mainCategories.map((cat) => (

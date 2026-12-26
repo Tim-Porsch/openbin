@@ -78,11 +78,11 @@ export function DashboardPage() {
   if (!activeLocationId) {
     return (
       <div className="page-content-wide">
-        <PageHeader title="Dashboard" />
+        <PageHeader title="Übersicht" />
         <EmptyState
           icon={MapPin}
-          title={`No ${t.location} selected`}
-          subtitle={`Create or join a ${t.location} to start organizing ${t.bins}`}
+          title={`Keine ${t.locations} ausgewählt`}
+          subtitle={`Erst ${t.location} anlegen oder beitreten, um ${t.bins} zu organisieren`}
           variant="onboard"
         >
           <Button
@@ -90,7 +90,7 @@ export function DashboardPage() {
             className="mt-1"
           >
             <MapPin className="h-4 w-4 mr-2" />
-            {`Manage ${t.Locations}`}
+            {`${t.Locations} verwalten`}
           </Button>
         </EmptyState>
       </div>
@@ -110,19 +110,19 @@ export function DashboardPage() {
   return (
     <div className="page-content-wide">
       <PageHeader
-        title="Dashboard"
+        title="Übersicht"
         actions={
           <div className="row">
             <div className="flex items-center gap-1">
               <TourLauncher tourId="highlights" />
               <DashboardSettingsMenu settings={dashSettings} onUpdate={updateDashSettings} onReset={resetDashSettings} terminology={t} />
-              <Tooltip content="Scan QR code" side="bottom">
+              <Tooltip content="QR-Code scannen" side="bottom">
                 <Button
                   onClick={() => openScanDialog()}
                   size="icon"
                   variant="ghost"
                   className="hidden lg:inline-flex h-10 w-10 rounded-[var(--radius-sm)]"
-                  aria-label="Scan QR code"
+                  aria-label="QR-Code scannen"
                   data-tour="scan-button"
                 >
                   <ScanLine className="h-5 w-5" />
@@ -135,11 +135,11 @@ export function DashboardPage() {
                     variant="ghost"
                     size="sm"
                     className="hidden lg:inline-flex h-10 gap-1.5 rounded-[var(--radius-sm)] bg-[var(--ai-accent)]/10 text-[var(--ai-accent)] hover:bg-[var(--ai-accent)]/15 active:bg-[var(--ai-accent)]/20 ai-shimmer"
-                    aria-label="Ask AI"
+                    aria-label="KI fragen"
                     data-tour="ask-ai-button"
                   >
                     <Sparkles className="h-4 w-4" />
-                    Ask AI
+                    KI fragen
                   </Button>
                 </Tooltip>
               )}
@@ -150,7 +150,7 @@ export function DashboardPage() {
 
       {/* Search */}
       <form
-        aria-label="Inventory search"
+        aria-label="Bestandssuche"
         className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
         onSubmit={(event) => {
           event.preventDefault();
@@ -165,25 +165,25 @@ export function DashboardPage() {
             enterKeyHint="search"
             onChange={(e) => setSearch(e.target.value)}
             onClear={search ? () => setSearch('') : undefined}
-            placeholder={`Search ${t.bins} and items…`}
-            aria-label={`Search ${t.bins} and items`}
+            placeholder={`${t.Bins} und Gegenstände suchen`}
+            aria-label={`In ${t.bins} und Gegenständen suchen`}
             className="text-base"
             containerClassName={cn('min-h-12 rounded-[var(--radius-md)]', search.trim() && 'pr-14')}
           />
           {search.trim() && (
-            <Button type="submit" size="icon" className="absolute right-0.5 top-1/2 -translate-y-1/2" aria-label="Search">
+            <Button type="submit" size="icon" className="absolute right-0.5 top-1/2 -translate-y-1/2" aria-label="Suchen">
               <ArrowRight className="size-5" />
             </Button>
           )}
         </div>
         {canCreateBin && (
           <div className="grid grid-cols-2 gap-2.5 sm:flex">
-            <Button type="button" className="h-12 gap-2 px-3" onClick={() => navigate('/capture')}>
-              <Camera className="size-5" /> Take photo
+            <Button type="button" className="min-h-12 gap-2 px-2 py-1.5 sm:px-3" onClick={() => navigate('/capture')}>
+              <Camera className="size-5 shrink-0" /> Foto aufnehmen
             </Button>
-            <Button type="button" className="h-12 min-w-0 gap-2 px-3" variant="outline"
+            <Button type="button" className="min-h-12 min-w-0 gap-2 px-2 py-1.5 sm:px-3" variant="outline"
               onClick={() => setCreateOpen(true)} data-tour="new-bin-button">
-              <Plus className="size-5 shrink-0" /><span className="truncate">New {t.bin}</span>
+              <Plus className="size-5 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{t.Bin} erstellen</span>
             </Button>
           </div>
         )}
@@ -214,9 +214,9 @@ export function DashboardPage() {
               </div>
               <div className="text-left">
                 <p className="text-[15px] font-semibold text-[var(--text-primary)]">
-                  {needsOrganizing} {needsOrganizing !== 1 ? t.bins : t.bin} need{needsOrganizing === 1 ? 's' : ''} organizing
+                  {needsOrganizing} {needsOrganizing !== 1 ? t.bins : t.bin} {needsOrganizing === 1 ? 'muss' : 'müssen'} organisiert werden
                 </p>
-                <p className="text-[12px] text-[var(--text-tertiary)]">No tags, area, or items</p>
+                <p className="text-[12px] text-[var(--text-tertiary)]">Keine Tags, keine {t.areas} und keine Gegenstände</p>
               </div>
             </div>
             <ChevronRight className="h-4 w-4 text-[var(--color-warning)] opacity-60" />
@@ -233,7 +233,7 @@ export function DashboardPage() {
           <div className="contents lg:col-span-2 lg:flex lg:flex-col lg:gap-4 lg:min-w-0">
             {dashSettings.showSavedViews && savedViews.length > 0 && (
               <section aria-labelledby="dash-saved-views" className="flex flex-col gap-2 order-2 lg:order-none min-w-0">
-                <SectionHeader id="dash-saved-views" icon={Bookmark} title="Saved searches" />
+                <SectionHeader id="dash-saved-views" icon={Bookmark} title="Gespeicherte Suchen" />
                 <SavedViewChips
                   views={savedViews}
                   onApply={(view) => {
@@ -242,7 +242,7 @@ export function DashboardPage() {
                   }}
                   onDelete={(viewId) => {
                     deleteView(viewId).catch((err) => {
-                      showToast({ message: getErrorMessage(err, 'Failed to delete saved view'), variant: 'error' });
+                      showToast({ message: getErrorMessage(err, 'Gespeicherte Suche konnte nicht gelöscht werden'), variant: 'error' });
                     });
                   }}
                 />
@@ -254,8 +254,8 @@ export function DashboardPage() {
                 <SectionHeader
                   id="dash-pinned"
                   icon={Pin}
-                  title="Pinned"
-                  action={{ label: `All ${t.Bins}`, onClick: () => navigate('/bins?pinned=true') }}
+                  title="Angeheftet"
+                  action={{ label: `Alle ${t.Bins}`, onClick: () => navigate('/bins?pinned=true') }}
                 />
                 <div className="flex gap-3 overflow-x-auto scrollbar-hide -mx-1 px-1 py-1 snap-x snap-mandatory">
                   {pinnedBins.map((bin, i) => (
@@ -274,8 +274,8 @@ export function DashboardPage() {
             {dashSettings.showRecentBins && recentBins.length > 0 && !selectable && (
               <section aria-labelledby="dash-recent" className="order-3 min-w-0 space-y-2 lg:order-none">
                 <SectionHeader
-                  id="dash-recent" icon={Clock} title="Recently updated"
-                  action={{ label: `All ${t.Bins}`, onClick: () => navigate('/bins') }}
+                  id="dash-recent" icon={Clock} title="Zuletzt aktualisiert"
+                  action={{ label: `Alle ${t.Bins}`, onClick: () => navigate('/bins') }}
                 />
                 <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
                   {recentBins.map((bin, index) => (
@@ -295,25 +295,25 @@ export function DashboardPage() {
           <div className="contents lg:flex lg:flex-col lg:gap-4 lg:min-w-0">
             {dashSettings.showStats && (
               <section aria-labelledby="dash-stats" className="flex flex-col gap-2 order-4 lg:order-none min-w-0">
-                <SectionHeader id="dash-stats" icon={BarChart3} title="Overview" />
-                <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-2 lg:gap-3">
+                <SectionHeader id="dash-stats" icon={BarChart3} title="Überblick" />
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2 lg:gap-3">
                   <StatCard
-                    label={t.Bins}
+                    label={totalBins === 1 ? t.Bin : t.Bins}
                     value={totalBins}
                     onClick={() => navigate('/bins')}
                   />
                   <StatCard
-                    label={t.Areas}
+                    label={totalAreas === 1 ? t.Area : t.Areas}
                     value={totalAreas}
                     onClick={() => navigate('/locations')}
                   />
                   <StatCard
-                    label="Items"
+                    label={totalItems === 1 ? 'Gegenstand' : 'Gegenstände'}
                     value={totalItems}
                     onClick={() => navigate('/items')}
                   />
                   <StatCard
-                    label="Checked out"
+                    label="Ausgeliehen"
                     value={checkoutCount}
                     variant={checkoutCount > 0 ? 'warning' : 'default'}
                     onClick={() => navigate('/checkouts')}
@@ -325,7 +325,7 @@ export function DashboardPage() {
                     className="justify-between gap-2"
                     onClick={() => navigate('/items?status=missing')}
                   >
-                    {possiblyMissingCount} possibly missing {possiblyMissingCount === 1 ? 'item' : 'items'}
+                    {possiblyMissingCount === 1 ? '1 Gegenstand fehlt möglicherweise' : `${possiblyMissingCount} Gegenstände fehlen möglicherweise`}
                     <ChevronRight className="size-4" />
                   </Button>
                 )}
@@ -359,26 +359,26 @@ export function DashboardPage() {
             </div>
             <div className="text-center space-y-1.5">
               <h3 className="text-[19px] font-semibold text-[var(--text-secondary)]">
-                Get started with {t.Bins}
+                Loslegen mit {t.Bins}
               </h3>
               <p className="text-[14px] text-[var(--text-tertiary)] max-w-xs mx-auto">
-                Create your first {t.bin} and print a QR label — next time, just scan to see what's inside.
+                {t.bin} erstellen und QR-Etikett drucken – beim nächsten Mal einfach scannen, um den Inhalt zu sehen.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
               {canCreateBin && (
                 <Button onClick={() => setCreateOpen(true)}>
                   <Plus className="h-4 w-4 mr-2" />
-                  Create {t.bin}
+                  {t.bin} erstellen
                 </Button>
               )}
               <Button variant="outline" onClick={() => navigate('/print')}>
                 <Printer className="h-4 w-4 mr-2" />
-                Print labels
+                Etiketten drucken
               </Button>
               <Button variant="outline" onClick={() => openScanDialog()}>
                 <QrCode className="h-4 w-4 mr-2" />
-                Scan QR
+                QR scannen
               </Button>
             </div>
           </div>
@@ -387,19 +387,19 @@ export function DashboardPage() {
         {totalBins > 0 && !anySectionVisible && (
           <div className="flex flex-col items-center justify-center gap-4 py-6 text-[var(--text-tertiary)]">
             <div className="text-center space-y-1.5">
-              <p className="text-[17px] font-semibold text-[var(--text-secondary)]">Your dashboard is empty</p>
-              <p className="text-[13px]">Turn on sections to see your data</p>
+              <p className="text-[17px] font-semibold text-[var(--text-secondary)]">Deine Übersicht ist leer</p>
+              <p className="text-[13px]">Aktiviere Abschnitte, um deine Daten zu sehen</p>
             </div>
             <div className="w-full max-w-xs space-y-1">
               {([
-                { key: 'showStats' as const, label: 'Stats' },
-                { key: 'showNeedsOrganizing' as const, label: 'Needs Organizing' },
-                { key: 'showSavedViews' as const, label: 'Saved searches' },
-                { key: 'showPinnedBins' as const, label: `Pinned ${t.Bins}` },
-                { key: 'showRecentBins' as const, label: 'Recently updated' },
-                { key: 'showRecentlyScanned' as const, label: 'Recent scans' },
-                { key: 'showCheckouts' as const, label: 'Checked out' },
-                { key: 'showActivity' as const, label: 'Activity' },
+                { key: 'showStats' as const, label: 'Statistik' },
+                { key: 'showNeedsOrganizing' as const, label: 'Ordnung nötig' },
+                { key: 'showSavedViews' as const, label: 'Gespeicherte Suchen' },
+                { key: 'showPinnedBins' as const, label: `Angeheftete ${t.Bins}` },
+                { key: 'showRecentBins' as const, label: 'Zuletzt aktualisiert' },
+                { key: 'showRecentlyScanned' as const, label: 'Letzte Scans' },
+                { key: 'showCheckouts' as const, label: 'Ausgeliehen' },
+                { key: 'showActivity' as const, label: 'Aktivität' },
               ]).map(({ key, label }) => (
                 <div key={key} className="flex items-center justify-between py-2 px-3 rounded-[var(--radius-md)]">
                   <span className="text-[14px] text-[var(--text-primary)]">{label}</span>
@@ -411,7 +411,7 @@ export function DashboardPage() {
               ))}
               {preferences.checklist_eligible && (
                 <div className="flex items-center justify-between py-2 px-3 rounded-[var(--radius-md)]">
-                  <span className="text-[14px] text-[var(--text-primary)]">Onboarding checklist</span>
+                  <span className="text-[14px] text-[var(--text-primary)]">Einstiegs-Checkliste</span>
                   <Switch
                     checked={dashSettings.showChecklist}
                     onCheckedChange={(checked) => updateDashSettings({ showChecklist: checked })}
@@ -439,8 +439,8 @@ export function DashboardPage() {
           <UpgradeDialog
             open={upgradeOpen}
             onOpenChange={setUpgradeOpen}
-            feature="AI Features"
-            description="AI-powered commands, analysis, and suggestions are available on the Pro plan."
+            feature="KI-Funktionen"
+            description="KI-gestützte Befehle, Analysen und Vorschläge sind im Pro-Tarif verfügbar."
           />
         </Suspense>
       )}

@@ -12,6 +12,10 @@ vi.mock('@/lib/usePlan', () => ({
   usePlan: vi.fn(),
 }));
 
+vi.mock('@/features/locations/useLocations', () => ({
+  useLocationList: vi.fn(() => ({ locations: [], isLoading: false })),
+}));
+
 const exportZipMock = vi.fn();
 vi.mock('../../exportImport', () => ({
   exportZip: (...args: unknown[]) => exportZipMock(...args),
@@ -79,50 +83,50 @@ describe('DeleteAccountDialog', () => {
     setupPlan();
     renderDialog();
     expect(screen.getByText('jane@example.com')).toBeTruthy();
-    expect(screen.getByText(/30 days/)).toBeTruthy();
-    expect(screen.getByText('Step 1 of 2')).toBeTruthy();
+    expect(screen.getByText(/30 Tagen/)).toBeTruthy();
+    expect(screen.getByText('Schritt 1 von 2')).toBeTruthy();
   });
 
   it('skips subscription step for free users (A -> C)', () => {
     setupAuth({ plan: 'free' });
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText('Confirm Account Deletion')).toBeTruthy();
-    expect(screen.getByText('Step 2 of 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByText('Kontolöschung bestätigen')).toBeTruthy();
+    expect(screen.getByText('Schritt 2 von 2')).toBeTruthy();
   });
 
   it('skips subscription step on self-hosted even with active sub', () => {
     setupAuth({ plan: 'pro', subscriptionStatus: 'active' });
     setupPlan({ selfHosted: true });
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText('Confirm Account Deletion')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByText('Kontolöschung bestätigen')).toBeTruthy();
   });
 
   it('shows subscription step for active Pro sub on cloud', () => {
     setupAuth({ plan: 'pro', subscriptionStatus: 'active' });
     setupPlan({ billingPeriod: 'annual' });
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText('Cancel Subscription')).toBeTruthy();
-    expect(screen.getByText('Step 2 of 3')).toBeTruthy();
-    expect(screen.getByText(/annual/)).toBeTruthy();
-    expect(screen.getByText('Cancel and stop billing now')).toBeTruthy();
-    expect(screen.getByText('Cancel and refund the unused time')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByText('Abo kündigen')).toBeTruthy();
+    expect(screen.getByText('Schritt 2 von 3')).toBeTruthy();
+    expect(screen.getByText(/jährlich/)).toBeTruthy();
+    expect(screen.getByText('Jetzt kündigen und Abrechnung stoppen')).toBeTruthy();
+    expect(screen.getByText('Kündigen und nicht genutzte Zeit erstatten')).toBeTruthy();
   });
 
   it('disables Delete button until type-to-confirm matches exactly', () => {
     setupAuth({ hasPassword: false, plan: 'free' });
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    const deleteBtn = screen.getByRole('button', { name: 'Delete Account' });
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    const deleteBtn = screen.getByRole('button', { name: 'Konto löschen' });
     expect((deleteBtn as HTMLButtonElement).disabled).toBe(true);
-    const input = screen.getByLabelText(/Type/) as HTMLInputElement;
+    const input = screen.getByLabelText(/Tippe/) as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'wrong text' } });
     expect((deleteBtn as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(input, { target: { value: 'delete my account' } });
+    fireEvent.change(input, { target: { value: 'mein konto löschen' } });
     expect((deleteBtn as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -130,11 +134,11 @@ describe('DeleteAccountDialog', () => {
     setupAuth({ hasPassword: true, plan: 'free' });
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    const deleteBtn = screen.getByRole('button', { name: 'Delete Account' });
-    fireEvent.change(screen.getByLabelText(/Type/), { target: { value: 'delete my account' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    const deleteBtn = screen.getByRole('button', { name: 'Konto löschen' });
+    fireEvent.change(screen.getByLabelText(/Tippe/), { target: { value: 'mein konto löschen' } });
     expect((deleteBtn as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Enter your password'), { target: { value: 'pw' } });
+    fireEvent.change(screen.getByLabelText('Gib dein Passwort ein'), { target: { value: 'pw' } });
     expect((deleteBtn as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -142,8 +146,8 @@ describe('DeleteAccountDialog', () => {
     setupAuth({ hasPassword: false, plan: 'free' });
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.queryByLabelText('Enter your password')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.queryByLabelText('Gib dein Passwort ein')).toBeNull();
   });
 
   it('calls deleteAccount with password and refundPolicy on submit', async () => {
@@ -151,12 +155,12 @@ describe('DeleteAccountDialog', () => {
     setupAuth({ hasPassword: true, plan: 'pro', subscriptionStatus: 'active' }, deleteAccount);
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.click(screen.getByText('Cancel and refund the unused time'));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.change(screen.getByLabelText(/Type/), { target: { value: 'delete my account' } });
-    fireEvent.change(screen.getByLabelText('Enter your password'), { target: { value: 'mypass' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    fireEvent.click(screen.getByText('Kündigen und nicht genutzte Zeit erstatten'));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    fireEvent.change(screen.getByLabelText(/Tippe/), { target: { value: 'mein konto löschen' } });
+    fireEvent.change(screen.getByLabelText('Gib dein Passwort ein'), { target: { value: 'mypass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Konto löschen' }));
     await waitFor(() => {
       expect(deleteAccount).toHaveBeenCalledWith('mypass', 'prorated');
     });
@@ -172,9 +176,9 @@ describe('DeleteAccountDialog', () => {
     setupAuth({ hasPassword: false, plan: 'free' }, deleteAccount);
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.change(screen.getByLabelText(/Type/), { target: { value: 'delete my account' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    fireEvent.change(screen.getByLabelText(/Tippe/), { target: { value: 'mein konto löschen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Konto löschen' }));
     await waitFor(() => {
       expect(deleteAccount).toHaveBeenCalledWith(undefined, 'none');
     });
@@ -185,9 +189,9 @@ describe('DeleteAccountDialog', () => {
     setupAuth({ hasPassword: false, plan: 'free' }, deleteAccount);
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.change(screen.getByLabelText(/Type/), { target: { value: 'delete my account' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    fireEvent.change(screen.getByLabelText(/Tippe/), { target: { value: 'mein konto löschen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Konto löschen' }));
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeTruthy();
     });
@@ -198,14 +202,14 @@ describe('DeleteAccountDialog', () => {
     setupAuth({ plan: 'free' });
     setupPlan();
     renderDialog();
-    expect(screen.getByRole('button', { name: /Download my data first/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Meine Daten zuerst herunterladen/ })).toBeTruthy();
   });
 
   it('clicking Download my data calls exportZip with active location', async () => {
     setupAuth({ plan: 'free' });
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: /Download my data first/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Meine Daten zuerst herunterladen/ }));
     await waitFor(() => {
       expect(exportZipMock).toHaveBeenCalledWith('loc-1');
     });
@@ -221,13 +225,13 @@ describe('DeleteAccountDialog', () => {
     setupAuth({ plan: 'free' });
     setupPlan();
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: /Download my data first/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Meine Daten zuerst herunterladen/ }));
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Downloading/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Wird heruntergeladen/ })).toBeTruthy();
     });
     resolveExport();
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Download my data first/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Meine Daten zuerst herunterladen/ })).toBeTruthy();
     });
   });
 
@@ -236,10 +240,10 @@ describe('DeleteAccountDialog', () => {
     setupPlan();
     renderDialog();
     // Step A -> B (subscription)
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     expect(screen.queryByRole('button', { name: /Download my data first/ })).toBeNull();
     // Step B -> C (confirm)
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     expect(screen.queryByRole('button', { name: /Download my data first/ })).toBeNull();
   });
 });

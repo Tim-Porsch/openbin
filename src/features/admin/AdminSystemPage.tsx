@@ -32,6 +32,7 @@ import { Table, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth';
+import { useTerminology } from '@/lib/terminology';
 import { formatBytes, getErrorMessage, relativeTime } from '@/lib/utils';
 import {
   fetchMaintenanceStatus,
@@ -53,9 +54,9 @@ function formatUptime(seconds: number): string {
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+  if (d > 0) return `${d} T ${h} Std.`;
+  if (h > 0) return `${h} Std. ${m} Min.`;
+  return `${m} Min.`;
 }
 
 function HealthCard({ label, value, tone, subtitle }: { label: string; value: string | number; tone?: 'default' | 'warning'; subtitle?: string }) {
@@ -96,7 +97,7 @@ function SystemTab() {
         setMaintenanceMsg(m.message || '');
       })
       .catch((err) => {
-        showToast({ message: getErrorMessage(err, 'Failed to load system status'), variant: 'error' });
+        showToast({ message: getErrorMessage(err, 'Systemstatus konnte nicht geladen werden'), variant: 'error' });
       })
       .finally(() => setLoadingHealth(false));
   }, [showToast]);
@@ -105,9 +106,9 @@ function SystemTab() {
     try {
       const result = await toggleMaintenance(enabled, maintenanceMsg || undefined);
       setMaintenance(result);
-      showToast({ message: enabled ? 'Maintenance mode enabled' : 'Maintenance mode disabled', variant: 'success' });
+      showToast({ message: enabled ? 'Wartungsmodus aktiviert' : 'Wartungsmodus deaktiviert', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to toggle maintenance'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Wartungsmodus konnte nicht umgeschaltet werden'), variant: 'error' });
     }
   }, [maintenanceMsg, showToast]);
 
@@ -116,11 +117,11 @@ function SystemTab() {
     setBannerSaving(true);
     try {
       await createAnnouncement({ text: bannerForm.text, type: bannerForm.type });
-      showToast({ message: 'Announcement created', variant: 'success' });
+      showToast({ message: 'Ankündigung erstellt', variant: 'success' });
       setNewBannerOpen(false);
       setBannerForm({ text: '', type: 'info' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to create announcement'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Ankündigung konnte nicht erstellt werden'), variant: 'error' });
     } finally {
       setBannerSaving(false);
     }
@@ -129,9 +130,9 @@ function SystemTab() {
   const handleDeleteBanner = useCallback(async (id: string) => {
     try {
       await deleteAnnouncement(id);
-      showToast({ message: 'Announcement deleted', variant: 'success' });
+      showToast({ message: 'Ankündigung gelöscht', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to delete announcement'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Ankündigung konnte nicht gelöscht werden'), variant: 'error' });
     }
   }, [deleteAnnouncement, showToast]);
 
@@ -159,16 +160,16 @@ function SystemTab() {
       {/* Health */}
       {health && (
         <Card>
-          <CardHeader><CardTitle>System Health</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Systemzustand</CardTitle></CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-              <HealthCard label="DB Size" value={formatBytes(health.dbSizeBytes)} />
-              <HealthCard label="Total Users" value={health.userCount.total} />
-              <HealthCard label="Active Users" value={health.userCount.active} />
-              <HealthCard label="Deleted Users" value={health.userCount.deleted} />
-              <HealthCard label="Suspended Users" value={health.userCount.suspended} />
-              <HealthCard label="Active Sessions" value={health.activeSessions} />
-              <HealthCard label="Uptime" value={formatUptime(health.uptime)} />
+              <HealthCard label="DB-Größe" value={formatBytes(health.dbSizeBytes)} />
+              <HealthCard label="Benutzer gesamt" value={health.userCount.total} />
+              <HealthCard label="Aktive Benutzer" value={health.userCount.active} />
+              <HealthCard label="Gelöschte Benutzer" value={health.userCount.deleted} />
+              <HealthCard label="Gesperrte Benutzer" value={health.userCount.suspended} />
+              <HealthCard label="Aktive Sitzungen" value={health.activeSessions} />
+              <HealthCard label="Laufzeit" value={formatUptime(health.uptime)} />
             </div>
           </CardContent>
         </Card>
@@ -176,7 +177,7 @@ function SystemTab() {
 
       {/* Account deletion lifecycle */}
       <Card>
-        <CardHeader><CardTitle>Account deletion lifecycle</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Ablauf der Kontolöschung</CardTitle></CardHeader>
         <CardContent>
           {diagnosticsLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -191,38 +192,38 @@ function SystemTab() {
           ) : diagnostics ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <HealthCard
-                label="Pending"
+                label="Ausstehend"
                 value={diagnostics.pendingDeletionCount}
-                subtitle="in grace window"
+                subtitle="in der Wiederherstellungsfrist"
               />
               <HealthCard
-                label="Expired"
+                label="Abgelaufen"
                 value={diagnostics.expiredPendingCount}
-                subtitle="awaiting cleanup"
+                subtitle="wartet auf Bereinigung"
                 tone={diagnostics.expiredPendingCount > 0 ? 'warning' : 'default'}
               />
               <HealthCard
-                label="Orphan callbacks"
+                label="Verwaiste Callbacks"
                 value={diagnostics.subscriptionOrphanCount30d}
-                subtitle="last 30 days"
+                subtitle="letzte 30 Tage"
               />
             </div>
           ) : (
-            <p className="text-[14px] text-[var(--text-tertiary)] py-2">Failed to load diagnostics.</p>
+            <p className="text-[14px] text-[var(--text-tertiary)] py-2">Diagnose konnte nicht geladen werden.</p>
           )}
         </CardContent>
       </Card>
 
       {/* Maintenance */}
       <Card>
-        <CardHeader><CardTitle>Maintenance Mode</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Wartungsmodus</CardTitle></CardHeader>
         <CardContent>
           <div className="flex flex-col gap-3">
             <div className="row-spread">
               <div>
-                <span className="text-[14px] text-[var(--text-secondary)]">Maintenance mode</span>
+                <span className="text-[14px] text-[var(--text-secondary)]">Wartungsmodus</span>
                 {maintenance?.enabled && (
-                  <p className="text-[12px] text-[var(--color-warning)]">Currently active</p>
+                  <p className="text-[12px] text-[var(--color-warning)]">Derzeit aktiv</p>
                 )}
               </div>
               <Switch
@@ -230,18 +231,18 @@ function SystemTab() {
                 onCheckedChange={handleToggleMaintenance}
               />
             </div>
-            <FormField label="Message (shown to users)" htmlFor="maint-msg">
+            <FormField label="Nachricht (für Benutzer sichtbar)" htmlFor="maint-msg">
               <Input
                 id="maint-msg"
                 value={maintenanceMsg}
                 onChange={(e) => setMaintenanceMsg(e.target.value)}
-                placeholder="We are performing scheduled maintenance..."
+                placeholder="Wir führen geplante Wartungsarbeiten durch..."
                 className="text-[14px]"
               />
             </FormField>
             {maintenanceMsg !== (maintenance?.message || '') && (
               <Button size="sm" className="self-start" onClick={() => handleToggleMaintenance(maintenance?.enabled ?? false)}>
-                Update Message
+                Nachricht aktualisieren
               </Button>
             )}
           </div>
@@ -252,10 +253,10 @@ function SystemTab() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Announcements</CardTitle>
+            <CardTitle>Ankündigungen</CardTitle>
             <Button variant="outline" size="sm" onClick={() => setNewBannerOpen(true)}>
               <Plus className="h-3.5 w-3.5 mr-1.5" />
-              New
+              Neu
             </Button>
           </div>
         </CardHeader>
@@ -268,7 +269,7 @@ function SystemTab() {
               ))}
             </div>
           ) : announcements.length === 0 ? (
-            <p className="text-[14px] text-[var(--text-tertiary)] py-2">No active announcements.</p>
+            <p className="text-[14px] text-[var(--text-tertiary)] py-2">Keine aktiven Ankündigungen.</p>
           ) : (
             <div className="flex flex-col divide-y divide-[var(--border-subtle)]">
               {announcements.map((a) => (
@@ -283,7 +284,7 @@ function SystemTab() {
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => handleDeleteBanner(a.id)}
-                    aria-label="Delete announcement"
+                    aria-label="Ankündigung löschen"
                     className="text-[var(--destructive)] hover:text-[var(--destructive)] shrink-0"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -299,36 +300,36 @@ function SystemTab() {
       <Dialog open={newBannerOpen} onOpenChange={(open) => !open && setNewBannerOpen(false)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New Announcement</DialogTitle>
-            <DialogDescription>Create a banner announcement visible to all users.</DialogDescription>
+            <DialogTitle>Neue Ankündigung</DialogTitle>
+            <DialogDescription>Erstelle eine Banner-Ankündigung, die für alle Benutzer sichtbar ist.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <FormField label="Type" htmlFor="banner-type">
+            <FormField label="Typ" htmlFor="banner-type">
               <OptionGroup
                 options={[
                   { key: 'info' as const, label: 'Info' },
-                  { key: 'warning' as const, label: 'Warning' },
-                  { key: 'critical' as const, label: 'Critical' },
+                  { key: 'warning' as const, label: 'Warnung' },
+                  { key: 'critical' as const, label: 'Kritisch' },
                 ]}
                 value={bannerForm.type}
                 onChange={(type) => setBannerForm(f => ({ ...f, type }))}
                 size="sm"
               />
             </FormField>
-            <FormField label="Message" htmlFor="banner-text">
+            <FormField label="Nachricht" htmlFor="banner-text">
               <Textarea
                 id="banner-text"
                 value={bannerForm.text}
                 onChange={(e) => setBannerForm(f => ({ ...f, text: e.target.value }))}
-                placeholder="Announcement text..."
+                placeholder="Ankündigungstext..."
                 rows={3}
               />
             </FormField>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setNewBannerOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setNewBannerOpen(false)}>Abbrechen</Button>
             <Button onClick={handleCreateBanner} disabled={!bannerForm.text.trim() || bannerSaving}>
-              {bannerSaving ? 'Creating...' : 'Create'}
+              {bannerSaving ? 'Wird erstellt...' : 'Erstellen'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -349,7 +350,7 @@ function AuditLogTab() {
     <>
       <div className="flex items-center gap-2">
         <SearchInput
-          placeholder="Filter by action..."
+          placeholder="Nach Aktion filtern..."
           value={actionFilter}
           onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
           onClear={actionFilter ? () => { setActionFilter(''); setPage(1); } : undefined}
@@ -380,24 +381,24 @@ function AuditLogTab() {
       ) : entries.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="No audit entries found"
-          subtitle={actionFilter ? 'Try a different filter' : undefined}
+          title="Keine Audit-Einträge gefunden"
+          subtitle={actionFilter ? 'Versuche einen anderen Filter' : undefined}
           variant="search"
         />
       ) : (
         <Table>
           <TableHeader>
             <div className="w-28">
-              <span className="ui-col-header">Time</span>
+              <span className="ui-col-header">Zeit</span>
             </div>
             <div className="w-24">
-              <span className="ui-col-header">Actor</span>
+              <span className="ui-col-header">Akteur</span>
             </div>
             <div className="w-28">
-              <span className="ui-col-header">Action</span>
+              <span className="ui-col-header">Aktion</span>
             </div>
             <div className="flex-1">
-              <span className="ui-col-header">Target</span>
+              <span className="ui-col-header">Ziel</span>
             </div>
             <div className="hidden lg:block flex-1">
               <span className="ui-col-header">Details</span>
@@ -438,7 +439,7 @@ function AuditLogTab() {
         onPageChange={setPage}
         totalCount={count}
         pageSize={PAGE_SIZE}
-        itemLabel="entries"
+        itemLabel="Einträge"
       />
     </>
   );
@@ -447,6 +448,7 @@ function AuditLogTab() {
 // ── Locations Tab ───────────────────────────────────────────────────
 
 function LocationsTab() {
+  const t = useTerminology();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const { locations, count, isLoading } = useAdminLocations(search, page);
@@ -456,7 +458,7 @@ function LocationsTab() {
     <>
       <div className="flex items-center gap-2">
         <SearchInput
-          placeholder="Search locations..."
+          placeholder={`Suche nach ${t.Locations}...`}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           onClear={search ? () => { setSearch(''); setPage(1); } : undefined}
@@ -490,8 +492,8 @@ function LocationsTab() {
       ) : locations.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="No locations found"
-          subtitle={search ? 'Try a different search term' : undefined}
+          title={`Keine ${t.Locations} gefunden`}
+          subtitle={search ? 'Versuche einen anderen Suchbegriff' : undefined}
           variant="search"
         />
       ) : (
@@ -501,19 +503,19 @@ function LocationsTab() {
               <span className="ui-col-header">Name</span>
             </div>
             <div className="w-24">
-              <span className="ui-col-header">Owner</span>
+              <span className="ui-col-header">Besitzer</span>
             </div>
             <div className="hidden sm:block w-16">
-              <span className="ui-col-header">Members</span>
+              <span className="ui-col-header">Mitglieder</span>
             </div>
             <div className="hidden sm:block w-14">
-              <span className="ui-col-header">Bins</span>
+              <span className="ui-col-header">{t.Bins}</span>
             </div>
             <div className="hidden lg:block w-14">
-              <span className="ui-col-header">Areas</span>
+              <span className="ui-col-header">{t.Areas}</span>
             </div>
             <div className="hidden sm:block w-24">
-              <span className="ui-col-header">Created</span>
+              <span className="ui-col-header">Erstellt</span>
             </div>
           </TableHeader>
           {locations.map((loc) => (
@@ -528,7 +530,7 @@ function LocationsTab() {
               <div className="hidden sm:block w-14 text-[14px] text-[var(--text-secondary)] tabular-nums">{loc.binCount}</div>
               <div className="hidden lg:block w-14 text-[14px] text-[var(--text-secondary)] tabular-nums">{loc.areaCount}</div>
               <div className="hidden sm:block w-24">
-                <span className="text-[12px] text-[var(--text-tertiary)] whitespace-nowrap">{new Date(loc.createdAt).toLocaleDateString()}</span>
+                <span className="text-[12px] text-[var(--text-tertiary)] whitespace-nowrap">{new Date(loc.createdAt).toLocaleDateString('de-DE')}</span>
               </div>
             </TableRow>
           ))}
@@ -541,7 +543,7 @@ function LocationsTab() {
         onPageChange={setPage}
         totalCount={count}
         pageSize={PAGE_SIZE}
-        itemLabel="locations"
+        itemLabel={t.Locations}
       />
     </>
   );
@@ -551,6 +553,7 @@ function LocationsTab() {
 
 export function AdminSystemPage() {
   const { user } = useAuth();
+  const t = useTerminology();
   const navigate = useNavigate();
 
   // Redirect non-admins
@@ -573,8 +576,8 @@ export function AdminSystemPage() {
           <OptionGroup
             options={[
               { key: 'system' as const, label: 'System', icon: Server },
-              { key: 'audit' as const, label: 'Audit Log', icon: ShieldAlert },
-              { key: 'locations' as const, label: 'Locations', icon: MapPin },
+              { key: 'audit' as const, label: 'Audit-Protokoll', icon: ShieldAlert },
+              { key: 'locations' as const, label: t.Locations, icon: MapPin },
             ]}
             value={tab}
             onChange={setTab}

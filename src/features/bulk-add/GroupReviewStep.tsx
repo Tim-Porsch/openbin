@@ -168,12 +168,12 @@ export function GroupReviewStep({ groups, currentIndex, editingFromSummary, aiSe
     ai.aiReady && group.status === 'pending' && !ai.isAnyActive && !retryBandDismissed;
 
   const nextLabel = !isLast
-    ? 'Next'
+    ? 'Weiter'
     : isSingleBin
       ? isCreating
-        ? 'Creating...'
-        : `Create ${t.Bin}`
-      : 'Review all';
+        ? 'Wird erstellt...'
+        : `${t.Bin} erstellen`
+      : 'Alle prüfen';
 
   const photoOverlay = showProgressBar ? (
     <PhotoScanFrame phase={ai.confirmPhase === 'locking' ? 'locking' : 'scanning'} />
@@ -181,7 +181,7 @@ export function GroupReviewStep({ groups, currentIndex, editingFromSummary, aiSe
     <button
       type="button"
       onClick={() => setCorrectionOpen(!correctionOpen)}
-      title="Adjust AI suggestions"
+      title="KI-Vorschläge anpassen"
       className={cn(
         'absolute top-2 right-2 p-1.5 rounded-full transition-colors animate-fade-in',
         correctionOpen
@@ -219,7 +219,7 @@ export function GroupReviewStep({ groups, currentIndex, editingFromSummary, aiSe
           onClick={() => setAiSetupExpanded(!aiSetupExpanded)}
           className="self-start text-[12px] text-[var(--accent)] font-medium flex items-center gap-0.5"
         >
-          Set up AI
+          KI einrichten
           {aiSetupExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         </button>
       )}
@@ -274,12 +274,12 @@ export function GroupReviewStep({ groups, currentIndex, editingFromSummary, aiSe
       <div className={cn('row-spread', stickyDialogFooter)}>
         <Button variant="ghost" disabled={isCreating} onClick={handleBack}>
           <ChevronLeft className="h-4 w-4 mr-1" />
-          {editingFromSummary ? 'Back to summary' : 'Back'}
+          {editingFromSummary ? 'Zurück zur Übersicht' : 'Zurück'}
         </Button>
         {editingFromSummary ? (
           <Button onClick={() => dispatch({ type: 'GO_TO_SUMMARY' })}>
             <CheckCircle2 className="h-4 w-4 mr-1" />
-            Done
+            Fertig
           </Button>
         ) : (
           <Button

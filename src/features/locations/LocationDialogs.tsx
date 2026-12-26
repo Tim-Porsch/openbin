@@ -42,9 +42,9 @@ export function LocationCreateDialog({ open, onOpenChange }: LocationCreateDialo
       const location = await createLocation(name.trim());
       setActiveLocationId(location.id);
       onOpenChange(false);
-      showToast({ message: `Created "${location.name}"`, variant: 'success' });
+      showToast({ message: `${t.Location} "${location.name}" erstellt`, variant: 'success' });
     } catch (err) {
-      showToast({ message: err instanceof Error ? err.message : `Failed to create ${t.location}`, variant: 'error' });
+      showToast({ message: err instanceof Error ? err.message : `${t.Location} konnte nicht erstellt werden`, variant: 'error' });
     } finally {
       setCreating(false);
     }
@@ -54,9 +54,9 @@ export function LocationCreateDialog({ open, onOpenChange }: LocationCreateDialo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create {t.Location}</DialogTitle>
+          <DialogTitle>{t.Location} erstellen</DialogTitle>
           <DialogDescription>
-            A {t.location} is a shared space where members can manage {t.bins} together.
+            {t.Location} ist ein gemeinsamer Ort, an dem Mitglieder zusammen {t.bins} verwalten können.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -66,7 +66,7 @@ export function LocationCreateDialog({ open, onOpenChange }: LocationCreateDialo
               id="location-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., My House, Office"
+              placeholder="z. B. Zuhause, Büro"
               maxLength={255}
               autoFocus
               required
@@ -74,10 +74,10 @@ export function LocationCreateDialog({ open, onOpenChange }: LocationCreateDialo
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button type="submit" disabled={!name.trim() || creating}>
-              {creating ? 'Creating...' : 'Create'}
+              {creating ? 'Wird erstellt…' : 'Erstellen'}
             </Button>
           </DialogFooter>
         </form>
@@ -113,9 +113,9 @@ export function LocationJoinDialog({ open, onOpenChange }: LocationJoinDialogPro
       const location = await joinLocation(inviteCode.trim());
       setActiveLocationId(location.id);
       onOpenChange(false);
-      showToast({ message: `Joined "${location.name}"`, variant: 'success' });
+      showToast({ message: `${t.Location} "${location.name}" beigetreten`, variant: 'success' });
     } catch (err) {
-      showToast({ message: err instanceof Error ? err.message : `Failed to join ${t.location}`, variant: 'error' });
+      showToast({ message: err instanceof Error ? err.message : `Beitritt zu ${t.Location} fehlgeschlagen`, variant: 'error' });
     } finally {
       setJoining(false);
     }
@@ -125,29 +125,29 @@ export function LocationJoinDialog({ open, onOpenChange }: LocationJoinDialogPro
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Join {t.Location}</DialogTitle>
+          <DialogTitle>{t.Location} beitreten</DialogTitle>
           <DialogDescription>
-            Enter the invite code shared by a {t.location} owner to join.
+            Gib den Einladungscode ein, um einem {t.Location} beizutreten.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="invite-code">Invite Code</Label>
+            <Label htmlFor="invite-code">Einladungscode</Label>
             <Input
               id="invite-code"
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value)}
-              placeholder="Enter invite code"
+              placeholder="Einladungscode eingeben"
               autoFocus
               required
             />
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button type="submit" disabled={!inviteCode.trim() || joining}>
-              {joining ? 'Joining...' : 'Join'}
+              {joining ? 'Beitritt läuft…' : 'Beitreten'}
             </Button>
           </DialogFooter>
         </form>
@@ -183,9 +183,9 @@ export function LocationRenameDialog({ locationId, currentName, open, onOpenChan
     try {
       await updateLocation(locationId, { name: name.trim() });
       onOpenChange(false);
-      showToast({ message: `${t.Location} renamed`, variant: 'success' });
+      showToast({ message: `${t.Location} umbenannt`, variant: 'success' });
     } catch (err) {
-      showToast({ message: err instanceof Error ? err.message : `Failed to rename ${t.location}`, variant: 'error' });
+      showToast({ message: err instanceof Error ? err.message : `${t.Location} konnte nicht umbenannt werden`, variant: 'error' });
     } finally {
       setRenaming(false);
     }
@@ -195,9 +195,9 @@ export function LocationRenameDialog({ locationId, currentName, open, onOpenChan
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Rename {t.Location}</DialogTitle>
+          <DialogTitle>{t.Location} umbenennen</DialogTitle>
           <DialogDescription>
-            Enter a new name for this {t.location}.
+            Gib einen neuen Namen für diesen {t.Location} ein.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -214,10 +214,10 @@ export function LocationRenameDialog({ locationId, currentName, open, onOpenChan
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button type="submit" disabled={!name.trim() || renaming}>
-              {renaming ? 'Saving...' : 'Save'}
+              {renaming ? 'Wird gespeichert…' : 'Speichern'}
             </Button>
           </DialogFooter>
         </form>
@@ -252,9 +252,9 @@ export function LocationDeleteDialog({ locationId, locationName, binCount, areaC
         setActiveLocationId(remaining.length > 0 ? remaining[0].id : null);
       }
       onOpenChange(false);
-      showToast({ message: `${t.Location} deleted`, variant: 'success' });
+      showToast({ message: `${t.Location} gelöscht`, variant: 'success' });
     } catch (err) {
-      showToast({ message: err instanceof Error ? err.message : `Failed to delete ${t.location}`, variant: 'error' });
+      showToast({ message: err instanceof Error ? err.message : `${t.Location} konnte nicht gelöscht werden`, variant: 'error' });
     } finally {
       setDeleting(false);
     }
@@ -268,23 +268,23 @@ export function LocationDeleteDialog({ locationId, locationName, binCount, areaC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete {t.Location}?</DialogTitle>
+          <DialogTitle>{t.Location} löschen?</DialogTitle>
           <DialogDescription>
-            This will permanently delete &quot;{locationName}&quot;
-            {assetParts.length > 0 ? <> including {assetParts.join(' and ')}, along with all photos. </> : ' and all its data. '}
-            This cannot be undone.
+            &quot;{locationName}&quot; wird dauerhaft gelöscht
+            {assetParts.length > 0 ? <> einschließlich {assetParts.join(' und ')} sowie aller Fotos. </> : ' und alle zugehörigen Daten. '}
+            Dies kann nicht rückgängig gemacht werden.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button
             variant="destructive"
             onClick={handleDelete}
             disabled={deleting}
           >
-            {deleting ? 'Deleting...' : 'Delete'}
+            {deleting ? 'Wird gelöscht…' : 'Löschen'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -24,15 +24,15 @@ export function computeAnalyzeLabel(opts: {
   complete: boolean;
 }): AnalyzeLabelState {
   if (opts.complete) {
-    return { text: 'Done', showEllipsis: false, itemCount: 0 };
+    return { text: 'Fertig', showEllipsis: false, itemCount: 0 };
   }
 
   if (opts.mode === 'locking') {
     const itemCount = parseAnalysisItemCount(opts.partialText);
     const text =
       itemCount === 0
-        ? 'No items found'
-        : `${itemCount} ${itemCount === 1 ? 'item' : 'items'} found`;
+        ? 'Keine Gegenstände gefunden'
+        : `${itemCount} ${itemCount === 1 ? 'Gegenstand' : 'Gegenstände'} gefunden`;
     return { text, showEllipsis: false, itemCount };
   }
 
@@ -44,14 +44,14 @@ export function computeAnalyzeLabel(opts: {
 
   if (itemCount === 0) {
     if (opts.mode === 'reanalyze') {
-      return { text: 'Reanalyzing', showEllipsis: true, itemCount: 0 };
+      return { text: 'Analysiere erneut', showEllipsis: true, itemCount: 0 };
     }
     if (opts.mode === 'correction') {
-      return { text: 'Applying correction', showEllipsis: true, itemCount: 0 };
+      return { text: 'Korrektur wird angewendet', showEllipsis: true, itemCount: 0 };
     }
-    return { text: 'Scanning', showEllipsis: true, itemCount: 0 };
+    return { text: 'Scan läuft', showEllipsis: true, itemCount: 0 };
   }
 
-  const noun = itemCount === 1 ? 'item' : 'items';
-  return { text: `Found ${itemCount} ${noun}`, showEllipsis: true, itemCount };
+  const noun = itemCount === 1 ? 'Gegenstand' : 'Gegenstände';
+  return { text: `${itemCount} ${noun} gefunden`, showEllipsis: true, itemCount };
 }

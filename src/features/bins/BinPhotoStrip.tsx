@@ -42,9 +42,9 @@ export function BinPhotoStrip({
       });
       notifyBinsChanged();
       setActive(undefined);
-      showToast({ message: pinned ? 'Automatic cover enabled' : 'Cover saved' });
+      showToast({ message: pinned ? 'Automatisches Titelbild aktiviert' : 'Titelbild gespeichert' });
     } catch (error) {
-      showToast({ message: error instanceof Error ? error.message : 'Could not update cover' });
+      showToast({ message: error instanceof Error ? error.message : 'Titelbild konnte nicht aktualisiert werden' });
     } finally {
       setSaving(false);
     }
@@ -52,7 +52,7 @@ export function BinPhotoStrip({
   const control =
     'absolute top-1/2 -translate-y-1/2 rounded-full bg-black/55 text-white size-10 grid place-items-center hover:bg-black/80';
   return (
-    <section aria-label="Bin photos" className="mb-4 min-w-0">
+    <section aria-label="Fotos" className="mb-4 min-w-0">
       <div className="flex items-center gap-3 text-[13px] text-[var(--text-secondary)] mb-2">
         {bin.area_name && (
           <span className="flex items-center min-w-0 gap-1">
@@ -61,12 +61,12 @@ export function BinPhotoStrip({
           </span>
         )}
         <span className="font-mono">{bin.short_code}</span>
-        <span className="ml-auto whitespace-nowrap">{pluralize(bin.items.length, 'item')}</span>
+        <span className="ml-auto whitespace-nowrap">{pluralize(bin.items.length, 'Gegenstand', 'Gegenstände')}</span>
       </div>
       <div className="relative overflow-hidden rounded-[var(--radius-lg)] bg-black/90">
         <button
           type="button"
-          aria-label={`Enlarge photo ${index + 1} of ${ordered.length}`}
+          aria-label={`Foto ${index + 1} von ${ordered.length} vergrößern`}
           className="block w-full h-[clamp(170px,30dvh,350px)] lg:h-auto lg:aspect-[4/3] touch-pan-y"
           onClick={() => setOpen(true)}
           onTouchStart={(e) => {
@@ -93,7 +93,7 @@ export function BinPhotoStrip({
         {index > 0 && (
           <button
             type="button"
-            aria-label="Previous photo"
+            aria-label="Vorheriges Foto"
             onClick={() => setActive(ordered[index - 1].id)}
             className={cn(control, 'left-2')}
           >
@@ -103,7 +103,7 @@ export function BinPhotoStrip({
         {index < ordered.length - 1 && (
           <button
             type="button"
-            aria-label="Next photo"
+            aria-label="Nächstes Foto"
             onClick={() => setActive(ordered[index + 1].id)}
             className={cn(control, 'right-2')}
           >
@@ -118,7 +118,7 @@ export function BinPhotoStrip({
               <button
                 type="button"
                 key={p.id}
-                aria-label={`Show photo ${i + 1}`}
+                aria-label={`Foto ${i + 1} anzeigen`}
                 aria-current={index === i}
                 className="grid place-items-center h-10 w-6 shrink-0"
                 onClick={() => setActive(p.id)}
@@ -140,7 +140,7 @@ export function BinPhotoStrip({
             className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-[var(--text-secondary)] h-10 hover:text-[var(--text-primary)]"
           >
             <Star className={cn('size-4', pinned && 'fill-current text-[var(--accent)]')} />
-            {pinned ? 'Use automatic cover' : 'Set as cover'}
+            {pinned ? 'Automatisches Titelbild' : 'Als Titelbild festlegen'}
           </button>
         )}
       </div>

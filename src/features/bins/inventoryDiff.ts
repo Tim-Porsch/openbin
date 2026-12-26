@@ -43,7 +43,7 @@ export function inventoryDiff(
     !Array.isArray(rows) ||
     rows.some((r) => !r || typeof r.name !== 'string' || !Number.isInteger(r.index))
   )
-    throw new Error('Invalid comparison. Try again.');
+    throw new Error('Ungültiger Vergleich. Versuche es erneut.');
   const names = new Set(items.map((i) => key(i.name)));
   const choices: InventoryChoice[] = [];
   const unchanged: (BinItem & { evidence?: string })[] = [];
@@ -61,7 +61,7 @@ export function inventoryDiff(
       name: r.name.trim(),
       evidence: r.evidence,
       quantity,
-      label: quantity ? `Qty ${quantity}` : '',
+      label: quantity ? `Menge ${quantity}` : '',
       selected: true,
     });
   }
@@ -97,7 +97,7 @@ export function inventoryDiff(
       choices.push({
         ...item,
         evidence: r.evidence,
-        label: r.status === 'empty' ? 'Looks empty' : '',
+        label: r.status === 'empty' ? 'Sieht leer aus' : '',
         quantity: null,
         selected: false,
       });
@@ -114,7 +114,7 @@ export function inventoryDiff(
           previousQuantity: item.quantity,
           quantity,
           evidence: r.evidence,
-          label: `${item.quantity ?? 'Unspecified'} → ${quantity}`,
+          label: `${item.quantity ?? 'Unbestimmt'} → ${quantity}`,
           selected: true,
         });
       } else unchanged.push({ ...item, evidence: r.evidence });

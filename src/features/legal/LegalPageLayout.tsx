@@ -35,7 +35,7 @@ export function LegalPageLayout({ title, crossLink, children }: LegalPageLayoutP
     if (!raw) return null;
     const dt = new Date(`${raw}T00:00:00Z`);
     if (Number.isNaN(dt.getTime())) return null;
-    return dt.toLocaleDateString('en-US', {
+    return dt.toLocaleDateString('de-DE', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -51,7 +51,7 @@ export function LegalPageLayout({ title, crossLink, children }: LegalPageLayoutP
       <button
         type="button"
         onClick={() => setThemePreference(cycleThemePreference(preference))}
-        aria-label={`Switch theme, currently ${preference}`}
+        aria-label={`Design wechseln, aktuell ${preference === 'light' ? 'hell' : preference === 'dark' ? 'dunkel' : 'automatisch'}`}
         className={cn(
           'fixed top-4 right-4 z-10 p-3 rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] transition-colors',
           focusRing,
@@ -62,7 +62,7 @@ export function LegalPageLayout({ title, crossLink, children }: LegalPageLayoutP
 
       <div className="relative z-[1] w-full max-w-2xl space-y-8">
         <div className="text-center space-y-1">
-          <Link to="/login" aria-label="Back to sign in">
+          <Link to="/login" aria-label="Zurück zur Anmeldung">
             <BrandIcon className="h-12 w-12 mx-auto text-[var(--accent)] mb-3" />
           </Link>
           <h1 className="font-heading text-[28px] font-bold text-[var(--text-primary)] tracking-tight">
@@ -70,7 +70,7 @@ export function LegalPageLayout({ title, crossLink, children }: LegalPageLayoutP
           </h1>
           {effectiveDate && (
             <p className="text-[13px] text-[var(--text-tertiary)]">
-              Effective {effectiveDate}
+              Gültig ab {effectiveDate}
             </p>
           )}
         </div>
@@ -84,7 +84,7 @@ export function LegalPageLayout({ title, crossLink, children }: LegalPageLayoutP
         <div className="flex items-center justify-between text-[14px] text-[var(--text-secondary)]">
           <Link to="/login" className="inline-flex items-center gap-1 text-[var(--accent)] font-medium hover:underline">
             <ChevronLeft className="h-4 w-4" />
-            Back to sign in
+            Zurück zur Anmeldung
           </Link>
           <Link to={crossLink.to} className="text-[var(--accent)] font-medium hover:underline">
             {crossLink.label}

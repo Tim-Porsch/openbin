@@ -14,7 +14,7 @@ interface StepIndicatorProps {
 
 function StepIndicator({ steps, currentStepIndex, className }: StepIndicatorProps) {
   return (
-    <nav aria-label="Progress" className={cn('w-full', className)}>
+    <nav aria-label="Fortschritt" className={cn('w-full', className)}>
       <ol className="flex items-start">
         {steps.map((step, index) => {
           const isLast = index === steps.length - 1;
@@ -50,7 +50,7 @@ function StepIndicator({ steps, currentStepIndex, className }: StepIndicatorProp
 
                 <span
                   className={cn(
-                    'mt-2 text-center text-[11px] leading-tight transition-colors duration-200 ease-out',
+                    'mt-2 max-w-[4.5rem] sm:max-w-[7rem] text-center text-[11px] leading-tight break-words transition-colors duration-200 ease-out',
                     status === 'active' && 'font-semibold text-[var(--accent)]',
                     status === 'complete' && 'font-medium text-[var(--text-secondary)]',
                     status === 'upcoming' && 'font-normal text-[var(--text-tertiary)]',

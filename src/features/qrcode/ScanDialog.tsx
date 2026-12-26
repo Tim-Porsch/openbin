@@ -107,9 +107,9 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
         setScanErrorType('forbidden');
         return;
       }
-      setManualError(`No ${t.bin} found with that code`);
+      setManualError(`Keine ${t.bin} mit diesem Code gefunden`);
     } catch {
-      if (request === lookup.current) setManualError(`No ${t.bin} found with that code`);
+      if (request === lookup.current) setManualError(`Keine ${t.bin} mit diesem Code gefunden`);
     } finally {
       if (request === lookup.current) setManualLoading(false);
     }
@@ -129,12 +129,12 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
           if (token) {
             binId = (await apiFetch<{ id: string }>(`/api/bins/qr/${token}`)).id;
             if (request !== lookup.current) return;
-            if (!binId) throw new Error('Invalid QR link');
+            if (!binId) throw new Error('Ungültiger QR-Link');
           }
           const bin = !token || destination ? await apiFetch<Bin>(`/api/bins/${binId}`) : null;
           if (request !== lookup.current) return;
           if (destination) {
-            if (!bin?.id) throw new Error('Invalid destination');
+            if (!bin?.id) throw new Error('Ungültiges Ziel');
             selectDestinationBin(bin);
             return;
           }
@@ -152,7 +152,7 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
           } else {
             if (token || (destination && status !== 404)) {
               setScanErrorType('unavailable');
-              setError('Check your connection and access to this bin.');
+              setError(`Prüfe deine Verbindung und deinen Zugriff auf diese ${t.bin}.`);
             }
             else setUnknownId(binId);
           }
@@ -162,7 +162,7 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
         setError(decodedText);
       }
     },
-    [destination, navigate, onOpenChange, selectDestinationBin],
+    [destination, navigate, onOpenChange, selectDestinationBin, t.bin],
   );
 
   function handleRetry() {
@@ -179,17 +179,17 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
       {inline ? (
         <div className="flex flex-col space-y-1 text-left mb-4">
           <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
-            {destination ? `Scan destination ${t.bin}` : 'Scan QR Code'}
+            {destination ? `${t.bin} als Ziel scannen` : 'QR-Code scannen'}
           </h3>
           {destination && (
             <p className="text-[13px] text-[var(--text-tertiary)]">
-              Point your camera at a {t.bin} QR code in this location.
+              Richte die Kamera auf den QR-Code einer {t.bin} an diesem Standort.
             </p>
           )}
         </div>
       ) : (
         <DialogHeader>
-          <DialogTitle>{destination ? `Scan destination ${t.Bin}` : 'Scan QR Code'}</DialogTitle>
+          <DialogTitle>{destination ? `${t.Bin} als Ziel scannen` : 'QR-Code scannen'}</DialogTitle>
         </DialogHeader>
       )}
 
@@ -203,14 +203,14 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
               <div className="space-y-1.5">
                 <p className="text-[17px] font-semibold text-[var(--text-primary)]">
                   {scanErrorType === 'unavailable'
-                    ? (destination ? 'Could not check this label' : 'Could not open this label')
-                    : `Not a ${t.Bin} QR Code`}
+                    ? (destination ? 'Dieses Etikett konnte nicht geprüft werden' : 'Dieses Etikett konnte nicht geöffnet werden')
+                    : `Kein gültiger ${t.Bin}-QR-Code`}
                 </p>
                 <p className="text-[13px] text-[var(--text-tertiary)] break-all max-w-xs mx-auto leading-relaxed">{error}</p>
               </div>
               <Button variant="outline" onClick={handleRetry} className="mt-1">
                 <RotateCcw className="h-4 w-4 mr-1.5" />
-                Scan Again
+                Erneut scannen
               </Button>
             </div>
           </CardContent>
@@ -223,22 +223,22 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
                 <Trash2 className="h-7 w-7 text-[var(--destructive)]" />
               </div>
               <div className="space-y-1.5">
-                <p className="text-[17px] font-semibold text-[var(--text-primary)]">This {t.bin} was deleted</p>
+                <p className="text-[17px] font-semibold text-[var(--text-primary)]">Diese {t.bin} wurde gelöscht</p>
                 <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
                   {destination
-                    ? `Choose another ${t.bin} in this location.`
-                    : 'It may be restorable from the trash.'}
+                    ? `Wähle eine andere ${t.bin} an diesem Standort.`
+                    : 'Sie kann möglicherweise aus dem Papierkorb wiederhergestellt werden.'}
                 </p>
               </div>
               <div className="flex gap-2.5 mt-1">
                 <Button variant="outline" onClick={handleRetry}>
                   <RotateCcw className="h-4 w-4 mr-1.5" />
-                  Scan Again
+                  Erneut scannen
                 </Button>
                 {!destination && (
                   <Button onClick={() => { onOpenChange(false); navigate('/trash'); }}>
                     <Trash2 className="h-4 w-4 mr-1.5" />
-                    View Trash
+                    Papierkorb öffnen
                   </Button>
                 )}
               </div>
@@ -255,18 +255,18 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
               <div className="space-y-1.5">
                 <p className="text-[17px] font-semibold text-[var(--text-primary)]">
                   {destination
-                    ? `You don't have access to this ${t.bin}`
-                    : `This ${t.bin} belongs to another location`}
+                    ? `Du hast keinen Zugriff auf diese ${t.bin}`
+                    : `Diese ${t.bin} gehört zu einem anderen Standort`}
                 </p>
                 <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
                   {destination
-                    ? `Choose a ${t.bin} you can access in this location.`
-                    : `You need to join the location that owns this ${t.bin} to view it.`}
+                    ? `Wähle eine ${t.bin} an diesem Standort, auf die du Zugriff hast.`
+                    : `Du musst dem Standort beitreten, zu dem diese ${t.bin} gehört, um sie zu sehen.`}
                 </p>
               </div>
               <Button variant="outline" onClick={handleRetry} className="mt-1">
                 <RotateCcw className="h-4 w-4 mr-1.5" />
-                Scan Again
+                Erneut scannen
               </Button>
             </div>
           </CardContent>
@@ -280,15 +280,15 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
               </div>
               <div className="space-y-1.5">
                 <p className="text-[17px] font-semibold text-[var(--text-primary)]">
-                  This {t.bin} is in another location
+                  Diese {t.bin} ist an einem anderen Standort
                 </p>
                 <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
-                  Choose a {t.bin} in the same location as this item.
+                  Wähle eine {t.bin} am selben Standort.
                 </p>
               </div>
               <Button variant="outline" onClick={handleRetry} className="mt-1">
                 <RotateCcw className="h-4 w-4 mr-1.5" />
-                Scan Again
+                Erneut scannen
               </Button>
             </div>
           </CardContent>
@@ -301,22 +301,22 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
                 <ScanLine className="h-7 w-7 text-[var(--accent)]" />
               </div>
               <div className="space-y-1.5">
-                <p className="text-[17px] font-semibold text-[var(--text-primary)]">{t.Bin} Not Found</p>
+                <p className="text-[17px] font-semibold text-[var(--text-primary)]">{t.Bin} nicht gefunden</p>
                 <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
                   {destination
-                    ? `This QR code doesn't match a ${t.bin} in this location.`
-                    : `This QR code points to a ${t.bin} that doesn't exist yet.`}
+                    ? `Dieser QR-Code passt zu keiner ${t.bin} an diesem Standort.`
+                    : `Dieser QR-Code verweist auf eine ${t.bin}, die noch nicht existiert.`}
                 </p>
               </div>
               <div className="flex gap-2.5 mt-1">
                 <Button variant="outline" onClick={handleRetry}>
                   <RotateCcw className="h-4 w-4 mr-1.5" />
-                  Scan Again
+                  Erneut scannen
                 </Button>
                 {!destination && (
                   <Button onClick={() => setCreateOpen(true)}>
                     <Plus className="h-4 w-4 mr-1.5" />
-                    Create {t.Bin}
+                    {t.Bin} erstellen
                   </Button>
                 )}
               </div>
@@ -329,12 +329,12 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
             {open && <QrScanner paused={!scanning || manualLoading} onScanSuccess={handleScan} />}
             {scanning && (
               <p className="mt-5 text-center text-[13px] text-[var(--text-tertiary)]">
-                Point your camera at {destination ? 'the destination' : 'a'} {t.bin} QR code
+                Richte die Kamera auf {destination ? `den QR-Code der Ziel-${t.bin}` : `den QR-Code einer ${t.bin}`}
               </p>
             )}
             {!scanning && (
               <div className="flex items-center justify-center py-8 text-[var(--text-tertiary)]">
-                {destination ? 'Checking...' : 'Redirecting...'}
+                {destination ? 'Wird geprüft…' : 'Weiterleitung…'}
               </div>
             )}
           </CardContent>
@@ -344,7 +344,7 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
       {/* Manual lookup by short code */}
       <div className="mt-4">
         <Label className="text-[15px] font-semibold text-[var(--text-primary)] mb-3 block">
-          Manual Lookup
+          Manuelle Suche
         </Label>
         <div className="flex gap-2">
           <Input
@@ -359,7 +359,7 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
                 handleManualLookup();
               }
             }}
-            placeholder={`Enter ${t.bin} code`}
+            placeholder={`Code der ${t.bin} eingeben`}
             maxLength={6}
             disabled={manualLoading}
             className="flex-1 font-mono uppercase tracking-widest"
@@ -370,7 +370,7 @@ export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDial
             className="rounded-[var(--radius-md)] shrink-0"
           >
             <Search className="h-4 w-4 mr-1.5" />
-            Look Up
+            Suchen
           </Button>
         </div>
         {manualError && (

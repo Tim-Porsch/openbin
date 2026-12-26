@@ -28,52 +28,52 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
   const optionFields: OptionField[] = useMemo(
     () => [
       {
-        legend: 'Change level',
+        legend: 'Änderungsgrad',
         options: [
-          { key: 'conservative', label: 'Light' },
-          { key: 'moderate', label: 'Moderate' },
-          { key: 'aggressive', label: 'Thorough' },
+          { key: 'conservative', label: 'Leicht' },
+          { key: 'moderate', label: 'Moderat' },
+          { key: 'aggressive', label: 'Gründlich' },
         ],
         value: form.strictness,
         onChange: (v) => form.setStrictness(v as ReorganizeBinsForm['strictness']),
-        hint: `How much the AI can restructure your ${t.bins}`,
+        hint: `Wie stark die KI deine ${t.bins} umstrukturieren darf`,
       },
       {
-        legend: 'Grouping',
+        legend: 'Gruppierung',
         options: [
-          { key: 'broad', label: 'Broad' },
-          { key: 'medium', label: 'Medium' },
-          { key: 'specific', label: 'Specific' },
+          { key: 'broad', label: 'Grob' },
+          { key: 'medium', label: 'Mittel' },
+          { key: 'specific', label: 'Fein' },
         ],
         value: form.granularity,
         onChange: (v) => form.setGranularity(v as ReorganizeBinsForm['granularity']),
-        hint: 'How narrowly items are categorized',
+        hint: 'Wie fein Gegenstände kategorisiert werden',
       },
       {
-        legend: 'Unmatched items',
+        legend: 'Nicht zugeordnete Gegenstände',
         options: [
-          { key: 'best-fit', label: 'Best match' },
-          { key: 'multi-bin', label: 'Place in multiple' },
-          { key: 'misc-bin', label: `Misc ${t.bin}` },
+          { key: 'best-fit', label: 'Beste Übereinstimmung' },
+          { key: 'multi-bin', label: 'In mehreren platzieren' },
+          { key: 'misc-bin', label: `${t.Bin} für Sonstiges` },
         ],
         value: form.ambiguousPolicy,
         onChange: (v) => form.setAmbiguousPolicy(v as ReorganizeBinsForm['ambiguousPolicy']),
-        hint: "What happens to items that don't fit neatly",
+        hint: "Was mit Gegenständen passiert, die nicht gut passen",
       },
       {
-        legend: 'Duplicate items',
+        legend: 'Doppelte Gegenstände',
         options: [
-          { key: 'force-single', label: `One ${t.bin} only` },
-          { key: 'allow', label: 'Allow copies' },
+          { key: 'force-single', label: `Nur eine ${t.bin}` },
+          { key: 'allow', label: 'Kopien erlauben' },
         ],
         value: form.duplicates,
         onChange: (v) => form.setDuplicates(v as ReorganizeBinsForm['duplicates']),
       },
       {
-        legend: 'Outlier items',
+        legend: 'Ausreißer-Gegenstände',
         options: [
-          { key: 'force-closest', label: 'Nearest match' },
-          { key: 'dedicated', label: `Separate ${t.bin}` },
+          { key: 'force-closest', label: 'Nächstbeste Übereinstimmung' },
+          { key: 'dedicated', label: `Eigene ${t.bin}` },
         ],
         value: form.outliers,
         onChange: (v) => form.setOutliers(v as ReorganizeBinsForm['outliers']),
@@ -88,7 +88,7 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
         <span className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-[var(--text-tertiary)]" />
           <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">
-            Options
+            Optionen
           </Label>
         </span>
       }
@@ -99,7 +99,7 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
             htmlFor="reorg-max-bins"
             className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2"
           >
-            Number of {t.bins}
+            Anzahl {t.bins}
           </Label>
           <Input
             id="reorg-max-bins"
@@ -107,7 +107,7 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
             min={1}
             value={form.maxBins}
             onChange={(e) => form.setMaxBins(e.target.value)}
-            placeholder="Auto"
+            placeholder="Automatisch"
             aria-describedby={form.maxBinsError ? 'reorg-max-bins-error' : undefined}
             aria-invalid={!!form.maxBinsError}
           />
@@ -127,7 +127,7 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
             htmlFor="reorg-min-items"
             className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2"
           >
-            Items per {t.bin}
+            Gegenstände pro {t.bin}
           </Label>
           <div className="flex gap-2">
             <Input
@@ -136,7 +136,7 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
               min={1}
               value={form.minItemsPerBin}
               onChange={(e) => form.setMinItemsPerBin(e.target.value)}
-              placeholder="Min"
+              placeholder="Min."
               aria-invalid={!!form.rangeError}
             />
             <Input
@@ -145,8 +145,8 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
               min={1}
               value={form.maxItemsPerBin}
               onChange={(e) => form.setMaxItemsPerBin(e.target.value)}
-              placeholder="Max"
-              aria-label={`Max items per ${t.bin}`}
+              placeholder="Max."
+              aria-label={`Max. Gegenstände pro ${t.bin}`}
               aria-invalid={!!form.rangeError}
             />
           </div>
@@ -162,13 +162,13 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
             htmlFor="reorg-notes"
             className="text-[12px] text-[var(--text-secondary)] font-medium block mb-2"
           >
-            Additional instructions
+            Zusätzliche Anweisungen
           </Label>
           <Textarea
             id="reorg-notes"
             value={form.userNotes}
             onChange={(e) => form.setUserNotes(e.target.value)}
-            placeholder="e.g. Keep kitchen items separate from garage tools"
+            placeholder="z. B. Küchengegenstände von Garagenwerkzeug getrennt halten"
             rows={2}
           />
         </div>
@@ -196,7 +196,7 @@ export function ReorganizeBinsOptions({ form, itemCount }: Props) {
         ))}
 
         <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] text-[12px] text-[var(--text-tertiary)]">
-          {itemCount} item{itemCount !== 1 ? 's' : ''} across selected {t.bins}
+          {itemCount} {itemCount === 1 ? 'Gegenstand' : 'Gegenstände'} in ausgewählten {t.bins}
         </div>
       </div>
     </Disclosure>

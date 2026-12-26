@@ -35,7 +35,7 @@ export const BinStack = memo(function BinStack({
   const t = useTerminology();
   const { photoSize, padding, spread, binSize } = sizes;
   const count = group.photos.length;
-  const countLabel = count === 1 ? '1 photo' : `${count} photos`;
+  const countLabel = count === 1 ? '1 Foto' : `${count} Fotos`;
   const hoverTarget =
     activeDrag?.dropTarget?.type === 'bin' && activeDrag.dropTarget.groupId === group.id;
   const isHoverFromOther = hoverTarget && activeDrag?.sourceGroupId !== group.id;

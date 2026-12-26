@@ -85,7 +85,7 @@ export function useAskFlow({
             replaceTurn(curr, thinkingTurn.id, {
               kind: 'ai-error',
               id: thinkingTurn.id,
-              error: 'Request failed',
+              error: 'Anfrage fehlgeschlagen',
               canRetry: true,
             }),
           );
@@ -101,7 +101,7 @@ export function useAskFlow({
         // Aborted requests (from cancelStreaming) are user-initiated — don't show an error.
         if (err instanceof DOMException && err.name === 'AbortError') return;
         if (err instanceof Error && err.name === 'AbortError') return;
-        const message = mapAiError(err, 'Request failed');
+        const message = mapAiError(err, 'Anfrage fehlgeschlagen');
         showToast({ message });
         setTurns((curr) =>
           replaceTurn(curr, thinkingTurn.id, {

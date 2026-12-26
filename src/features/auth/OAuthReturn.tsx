@@ -4,21 +4,21 @@ import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth';
 
 const ERROR_MESSAGES: Record<string, string> = {
-  provider_denied: 'Sign-in was cancelled',
-  token_exchange_failed: 'Authentication failed — please try again',
-  email_not_verified: 'Your email must be verified with the provider',
-  nonce_mismatch: 'Authentication failed — please try again',
-  callback_failed: 'Authentication failed — please try again',
-  no_email: 'An email address is required to sign in',
-  invalid_flow: 'Invalid authentication flow',
-  email_in_use: 'An account with this email already exists. Sign in with your password, then link from settings.',
-  link_conflict: 'This account is already linked to a different OpenBin user.',
-  invalid_state: 'Sign-in expired — please try again',
-  token_invalid: 'Authentication failed — please try again',
-  forbidden: 'Sign-in not permitted for this account',
-  discovery_failed: 'Could not reach the sign-in provider — please try again later',
-  issuer_mismatch: 'Sign-in provider configuration error — contact your administrator',
-  missing_nonce: 'Sign-in expired — please try again',
+  provider_denied: 'Anmeldung wurde abgebrochen',
+  token_exchange_failed: 'Authentifizierung fehlgeschlagen – bitte versuche es erneut',
+  email_not_verified: 'Deine E-Mail-Adresse muss beim Anbieter bestätigt sein',
+  nonce_mismatch: 'Authentifizierung fehlgeschlagen – bitte versuche es erneut',
+  callback_failed: 'Authentifizierung fehlgeschlagen – bitte versuche es erneut',
+  no_email: 'Zum Anmelden ist eine E-Mail-Adresse erforderlich',
+  invalid_flow: 'Ungültiger Anmeldeablauf',
+  email_in_use: 'Ein Konto mit dieser E-Mail existiert bereits. Melde dich mit deinem Passwort an und verknüpfe es danach in den Einstellungen.',
+  link_conflict: 'Dieses Konto ist bereits mit einem anderen OpenBin-Benutzer verknüpft.',
+  invalid_state: 'Anmeldung abgelaufen – bitte versuche es erneut',
+  token_invalid: 'Authentifizierung fehlgeschlagen – bitte versuche es erneut',
+  forbidden: 'Anmeldung für dieses Konto nicht erlaubt',
+  discovery_failed: 'Der Anmeldeanbieter ist nicht erreichbar – bitte versuche es später erneut',
+  issuer_mismatch: 'Konfigurationsfehler beim Anmeldeanbieter – kontaktiere deinen Administrator',
+  missing_nonce: 'Anmeldung abgelaufen – bitte versuche es erneut',
 };
 
 export function useOAuthReturn() {
@@ -33,12 +33,12 @@ export function useOAuthReturn() {
     if (oauth === 'success') {
       refreshSession();
     } else if (oauth === 'linked') {
-      showToast({ message: 'Account linked successfully', variant: 'success' });
+      showToast({ message: 'Konto erfolgreich verknüpft', variant: 'success' });
       refreshSession();
     } else if (oauth === 'error') {
       const reason = searchParams.get('reason') || 'callback_failed';
       showToast({
-        message: ERROR_MESSAGES[reason] || 'Authentication failed',
+        message: ERROR_MESSAGES[reason] || 'Authentifizierung fehlgeschlagen',
         variant: 'error',
       });
     }

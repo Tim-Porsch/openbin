@@ -28,10 +28,10 @@ interface QuickAddWidgetProps {
 }
 
 const QUICK_ADD_LABELS: LabelThreshold[] = [
-  [0, 'Processing text...'],
-  [15, 'Extracting items...'],
-  [45, 'Structuring results...'],
-  [75, 'Almost done...'],
+  [0, 'Text wird verarbeitet…'],
+  [15, 'Gegenstände werden extrahiert…'],
+  [45, 'Ergebnisse werden gegliedert…'],
+  [75, 'Fast fertig…'],
 ];
 
 export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictation, canTranscribe, variant = 'card', isEmptyList }: QuickAddWidgetProps) {
@@ -39,13 +39,11 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
   const isRecording = dictation?.state === 'recording';
   const isInline = variant === 'inline';
   const hasValue = quickAdd.value.trim().length > 0;
-  const { label: aiAddLabel } = useCreditCostLabel('Add with AI', 1);
+  const { label: aiAddLabel } = useCreditCostLabel('Mit KI hinzufügen', 1);
   // Sub-panel padding for expanded/preview states. In `card` variant the outer
   // wrapper supplies padding; in `inline` we add it per-state to align with row inset.
   const panelClass = isInline ? 'space-y-2 px-3.5 py-2.5' : 'space-y-2';
-  const inputPlaceholder = isEmptyList && isInline
-    ? 'Add items — type, paste a list, or tap the mic'
-    : 'Add item...';
+  const inputPlaceholder = isEmptyList && isInline ? 'Name oder Liste' : 'Name';
   return (
     <div
       data-tour="quick-add"
@@ -69,7 +67,7 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
                 'shrink-0 size-11 flex items-center justify-center rounded-[var(--radius-sm)] transition-colors disabled:opacity-50',
                 'text-[var(--accent)] hover:bg-[var(--bg-active)]',
               )}
-              aria-label="Add item"
+              aria-label="Gegenstand hinzufügen"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -85,6 +83,7 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
               }
             }}
             onPaste={quickAdd.handlePaste}
+            aria-label="Name des neuen Gegenstands"
             placeholder={inputPlaceholder}
             disabled={isRecording}
             className={cn(
@@ -93,7 +92,7 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
             )}
           />
           {!isInline && !isRecording && hasValue && (
-            <Tooltip content="Add item">
+            <Tooltip content="Gegenstand hinzufügen">
               <button
                 type="button"
                 tabIndex={-1}
@@ -101,7 +100,7 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
                 onClick={() => { quickAdd.handleAdd(); inputRef.current?.focus(); }}
                 disabled={quickAdd.saving}
                 className="shrink-0 flex items-center justify-center size-11 rounded-[var(--radius-lg)] text-[var(--accent)] hover:bg-[var(--bg-active)] transition-colors disabled:opacity-50"
-                aria-label="Add item"
+                aria-label="Gegenstand hinzufügen"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -142,14 +141,14 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
             value={quickAdd.expandedText}
             onChange={(e) => quickAdd.setExpandedText(e.target.value)}
             onKeyDown={quickAdd.handleExpandedKeyDown}
-            placeholder="List or describe items, e.g. 'three socks, AA batteries, winter jacket'"
+            placeholder="Gegenstände auflisten oder beschreiben, z. B. „drei Socken, AA-Batterien, Winterjacke“"
             rows={3}
             disabled={quickAdd.isStructuring}
             className="w-full min-h-[80px] bg-[var(--bg-elevated)] rounded-[var(--radius-sm)] px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none resize-none disabled:opacity-50"
           />
           {!quickAdd.isStructuring && !quickAdd.structureError && (
             <p className="text-[12px] text-[var(--text-quaternary)] -mt-0.5">
-              Paste or type freely — AI will clean it up
+              Frei einfügen oder tippen – die KI räumt die Liste auf
             </p>
           )}
           {quickAdd.isStructuring && (
@@ -164,7 +163,7 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
               onClick={quickAdd.cancelExpanded}
               className="text-[13px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
             >
-              Cancel
+              Abbrechen
             </button>
             <div className="flex-1" />
             <Button
@@ -180,7 +179,7 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              {quickAdd.isStructuring ? 'Extracting...' : 'Extract Items'}
+              {quickAdd.isStructuring ? 'Wird extrahiert...' : 'Gegenstände extrahieren'}
             </Button>
           </div>
         </div>
@@ -218,7 +217,7 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
               className="gap-0.5"
             >
               <ChevronLeft className="h-4 w-4" />
-              Back
+              Zurück
             </Button>
             <div className="flex-1" />
             <Button
@@ -227,7 +226,7 @@ export function QuickAddWidget({ quickAdd, aiEnabled, aiGated, onUpgrade, dictat
               onClick={quickAdd.handleConfirmAdd}
               disabled={quickAdd.selectedCount === 0}
               >
-              Add {quickAdd.selectedCount}
+              {quickAdd.selectedCount} hinzufügen
             </Button>
           </div>
         </div>

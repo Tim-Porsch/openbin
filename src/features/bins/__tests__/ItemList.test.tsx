@@ -6,6 +6,13 @@ import { setItemPageSize } from '../useItemPageSize';
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ useAuth: vi.fn(() => ({ activeLocationId: 'loc-1', token: 'test' })) }));
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
+}));
 vi.mock('@/components/ui/toast', () => ({
   useToast: vi.fn(() => ({ showToast: vi.fn(), updateToast: vi.fn() })),
 }));
@@ -59,9 +66,9 @@ describe('ItemList with onItemsChange (form mode)', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={items} onItemsChange={onItemsChange} />);
 
-    const actionButtons = screen.getAllByLabelText('Item actions');
+    const actionButtons = screen.getAllByLabelText('Gegenstandsaktionen');
     fireEvent.click(actionButtons[0]); // open menu for Hammer
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /löschen/i }));
 
     // A form can be submitted before the undo timer expires.
     expect(onItemsChange).toHaveBeenCalledWith([
@@ -77,7 +84,7 @@ describe('ItemList header sorting', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={unsortedItems} onItemsChange={onItemsChange} />);
 
-    fireEvent.click(screen.getByLabelText('Sort by Name'));
+    fireEvent.click(screen.getByLabelText('Nach Name sortieren'));
 
     expect(onItemsChange).toHaveBeenCalledWith([
       { id: '2', name: 'Apple', quantity: 1 },
@@ -90,8 +97,8 @@ describe('ItemList header sorting', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={unsortedItems} onItemsChange={onItemsChange} />);
 
-    fireEvent.click(screen.getByLabelText('Sort by Name'));
-    fireEvent.click(screen.getByLabelText('Name, sorted ascending'));
+    fireEvent.click(screen.getByLabelText('Nach Name sortieren'));
+    fireEvent.click(screen.getByLabelText('Name, sortiert aufsteigend'));
 
     expect(onItemsChange).toHaveBeenLastCalledWith([
       { id: '1', name: 'Cherry', quantity: 3 },
@@ -110,7 +117,7 @@ describe('ItemList header sorting', () => {
     ];
     render(<ItemList items={itemsWithQty} onItemsChange={onItemsChange} />);
 
-    fireEvent.click(screen.getByLabelText('Sort by Qty'));
+    fireEvent.click(screen.getByLabelText('Nach Menge sortieren'));
 
     expect(onItemsChange).toHaveBeenCalledWith([
       { id: '2', name: 'Banana', quantity: 5 },
@@ -130,8 +137,8 @@ describe('ItemList header sorting', () => {
     ];
     render(<ItemList items={itemsWithQty} onItemsChange={onItemsChange} />);
 
-    fireEvent.click(screen.getByLabelText('Sort by Qty'));
-    fireEvent.click(screen.getByLabelText('Qty, sorted descending'));
+    fireEvent.click(screen.getByLabelText('Nach Menge sortieren'));
+    fireEvent.click(screen.getByLabelText('Menge, sortiert absteigend'));
 
     expect(onItemsChange).toHaveBeenLastCalledWith([
       { id: '1', name: 'Apple', quantity: 1 },
@@ -144,22 +151,22 @@ describe('ItemList header sorting', () => {
   it('does not render sort headers in readOnly mode', () => {
     render(<ItemList items={unsortedItems} readOnly />);
 
-    expect(screen.queryByLabelText('Sort by Name')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Sort by Qty')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nach Name sortieren')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nach Menge sortieren')).not.toBeInTheDocument();
   });
 
   it('does not render sort headers with fewer than 2 items', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={[{ id: '1', name: 'Solo', quantity: 1 }]} onItemsChange={onItemsChange} />);
 
-    expect(screen.queryByLabelText('Sort by Name')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nach Name sortieren')).not.toBeInTheDocument();
   });
 });
 
 describe('ItemList hideHeader', () => {
   it('hides the count header while still rendering items', () => {
     render(<ItemList items={items} readOnly hideHeader />);
-    expect(screen.queryByText('3 Items')).not.toBeInTheDocument();
+    expect(screen.queryByText('3 Gegenstände')).not.toBeInTheDocument();
     expect(screen.getByText('Hammer')).toBeInTheDocument();
   });
 });
@@ -176,8 +183,8 @@ describe('ItemList hideWhenEmpty', () => {
   it('shows header and empty state when hideWhenEmpty is false and items are empty', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={[]} onItemsChange={onItemsChange} />);
-    expect(screen.getByText('0 Items')).toBeInTheDocument();
-    expect(screen.getByText(/no items yet/i)).toBeInTheDocument();
+    expect(screen.getByText('0 Gegenstände')).toBeInTheDocument();
+    expect(screen.getByText(/noch keine gegenstände/i)).toBeInTheDocument();
   });
 
   it('renders items normally when hideWhenEmpty is true but items exist', () => {
@@ -186,7 +193,7 @@ describe('ItemList hideWhenEmpty', () => {
       <ItemList items={items} onItemsChange={onItemsChange} hideWhenEmpty />,
     );
     expect(screen.getByText('Hammer')).toBeInTheDocument();
-    expect(screen.getByText('3 Items')).toBeInTheDocument();
+    expect(screen.getByText('3 Gegenstände')).toBeInTheDocument();
   });
 });
 
@@ -194,14 +201,14 @@ describe('ItemList qty input', () => {
   it('shows the quantity value in the input when set', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={[{ id: '1', name: 'Hammer', quantity: 3 }]} onItemsChange={onItemsChange} />);
-    const qtyInput = screen.getByLabelText('Quantity') as HTMLInputElement;
+    const qtyInput = screen.getByLabelText('Menge') as HTMLInputElement;
     expect(qtyInput.value).toBe('3');
   });
 
   it('leaves the input empty when quantity is null', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={[{ id: '1', name: 'Nails', quantity: null }]} onItemsChange={onItemsChange} />);
-    const qtyInput = screen.getByLabelText('Quantity') as HTMLInputElement;
+    const qtyInput = screen.getByLabelText('Menge') as HTMLInputElement;
     expect(qtyInput.value).toBe('');
   });
 
@@ -209,7 +216,7 @@ describe('ItemList qty input', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={[{ id: '1', name: 'Nails', quantity: null }]} onItemsChange={onItemsChange} />);
     // Input is always in the DOM regardless of value
-    expect(screen.getByLabelText('Quantity')).toBeInTheDocument();
+    expect(screen.getByLabelText('Menge')).toBeInTheDocument();
   });
 
   it('does not render a × prefix on any row', () => {
@@ -225,8 +232,8 @@ describe('ItemList column header position', () => {
   it('renders Name header before Qty header (trailing qty)', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={items} onItemsChange={onItemsChange} />);
-    const nameHeader = screen.getByLabelText('Sort by Name');
-    const qtyHeader = screen.getByLabelText('Sort by Qty');
+    const nameHeader = screen.getByLabelText('Nach Name sortieren');
+    const qtyHeader = screen.getByLabelText('Nach Menge sortieren');
     // Name element should appear before Qty in DOM order
     const order = nameHeader.compareDocumentPosition(qtyHeader);
     // DOCUMENT_POSITION_FOLLOWING === 4 means qtyHeader follows nameHeader
@@ -236,27 +243,27 @@ describe('ItemList column header position', () => {
   it('renders column header in readOnly when items exist', () => {
     render(<ItemList items={items} readOnly />);
     expect(screen.getByText('Name')).toBeInTheDocument();
-    expect(screen.getByText('Qty')).toBeInTheDocument();
+    expect(screen.getByText('Menge')).toBeInTheDocument();
   });
 
   it('hides the Qty header in readOnly lists when no item has a quantity', () => {
     render(<ItemList items={[{ id: '1', name: 'Nails', quantity: null }, { id: '2', name: 'Tape', quantity: null }]} readOnly />);
     expect(screen.getByText('Name')).toBeInTheDocument();
-    expect(screen.queryByText('Qty')).not.toBeInTheDocument();
+    expect(screen.queryByText('Menge')).not.toBeInTheDocument();
   });
 
   it('keeps the Qty input and header in editable lists even when quantities are empty', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={[{ id: '1', name: 'Nails', quantity: null }]} onItemsChange={onItemsChange} />);
     expect(screen.getByText('Name')).toBeInTheDocument();
-    expect(screen.getByText('Qty')).toBeInTheDocument();
-    expect(screen.getByLabelText('Quantity')).toBeInTheDocument();
+    expect(screen.getByText('Menge')).toBeInTheDocument();
+    expect(screen.getByLabelText('Menge')).toBeInTheDocument();
   });
 
   it('does not render column header when list is empty', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={[]} onItemsChange={onItemsChange} />);
-    expect(screen.queryByText('Qty')).not.toBeInTheDocument();
+    expect(screen.queryByText('Menge')).not.toBeInTheDocument();
   });
 });
 
@@ -279,30 +286,30 @@ describe('ItemList checkout row subline', () => {
     render(<ItemList items={[checkoutItem]} binId="bin1" checkouts={[checkout]} />);
     expect(screen.getByText('Hammer')).toBeInTheDocument();
     // Subline contains "Out", user name, and relative time — use a regex for flexibility
-    expect(screen.getByText(/Out.*Jane/)).toBeInTheDocument();
+    expect(screen.getByText(/Ausgeliehen.*Jane/)).toBeInTheDocument();
   });
 
   it('exposes a Return menuitem in the row action menu when canReturn is true', () => {
     render(<ItemList items={[checkoutItem]} binId="bin1" checkouts={[checkout]} />);
-    fireEvent.click(screen.getByLabelText('Item actions'));
-    expect(screen.getByRole('menuitem', { name: /return/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Gegenstandsaktionen'));
+    expect(screen.getByRole('menuitem', { name: /zurückgeben/i })).toBeInTheDocument();
   });
 
   it('does not render any row action menu in readOnly mode', () => {
     render(<ItemList items={[checkoutItem]} readOnly checkouts={[checkout]} />);
-    expect(screen.queryByLabelText('Item actions')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Gegenstandsaktionen')).not.toBeInTheDocument();
     // But the subline should still be visible for readers
-    expect(screen.getByText(/Out.*Jane/)).toBeInTheDocument();
+    expect(screen.getByText(/Ausgeliehen.*Jane/)).toBeInTheDocument();
   });
 
   it('deletes a checked-out item when Delete is chosen from the menu', () => {
     render(<ItemList items={[checkoutItem]} binId="bin1" checkouts={[checkout]} />);
 
-    fireEvent.click(screen.getByLabelText('Item actions'));
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    fireEvent.click(screen.getByLabelText('Gegenstandsaktionen'));
+    fireEvent.click(screen.getByRole('menuitem', { name: /löschen/i }));
 
     // Optimistic hide: checkout row is gone from the DOM
-    expect(screen.queryByText(/Out.*Jane/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ausgeliehen.*Jane/)).not.toBeInTheDocument();
 
     // After the undo window closes, the server DELETE fires
     act(() => { vi.advanceTimersByTime(6000); });
@@ -348,17 +355,17 @@ describe('ItemList pagination', () => {
 
   it('hides the pager on single-page lists', () => {
     render(<ItemList items={makeItems(5)} readOnly />);
-    expect(screen.queryByLabelText('Pagination')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Seitennavigation')).not.toBeInTheDocument();
   });
 
   it('does not render an inline size picker (that now lives in Settings)', () => {
     render(<ItemList items={makeItems(30)} readOnly />);
-    expect(screen.queryByLabelText('Items per page')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Gegenstände pro Seite')).not.toBeInTheDocument();
   });
 
   it('clicking page 2 shows that page slice', () => {
     render(<ItemList items={makeItems(30)} readOnly />);
-    fireEvent.click(screen.getByLabelText('Page 2'));
+    fireEvent.click(screen.getByLabelText('Seite 2'));
     expect(screen.queryByText('Item 25')).not.toBeInTheDocument();
     expect(screen.getByText('Item 26')).toBeInTheDocument();
     expect(screen.getByText('Item 30')).toBeInTheDocument();
@@ -366,7 +373,7 @@ describe('ItemList pagination', () => {
 
   it('reacts to external setItemPageSize — re-slices and resets to page 1', () => {
     render(<ItemList items={makeItems(30)} readOnly />);
-    fireEvent.click(screen.getByLabelText('Page 2'));
+    fireEvent.click(screen.getByLabelText('Seite 2'));
     expect(screen.getByText('Item 26')).toBeInTheDocument();
 
     act(() => setItemPageSize(10));
@@ -379,7 +386,7 @@ describe('ItemList pagination', () => {
   it('hides the pager when size "all" is active', () => {
     setItemPageSize('all');
     render(<ItemList items={makeItems(30)} readOnly />);
-    expect(screen.queryByLabelText('Pagination')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Seitennavigation')).not.toBeInTheDocument();
     expect(screen.getByText('Item 1')).toBeInTheDocument();
     expect(screen.getByText('Item 30')).toBeInTheDocument();
   });
@@ -387,9 +394,9 @@ describe('ItemList pagination', () => {
   it('clicking the Name sort header resets page to 1', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={makeItems(30)} onItemsChange={onItemsChange} />);
-    fireEvent.click(screen.getByLabelText('Page 2'));
+    fireEvent.click(screen.getByLabelText('Seite 2'));
     expect(screen.getByText('Item 26')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText('Sort by Name'));
+    fireEvent.click(screen.getByLabelText('Nach Name sortieren'));
     expect(screen.queryByText('Item 26')).not.toBeInTheDocument();
     expect(screen.getByText('Item 1')).toBeInTheDocument();
   });
@@ -401,14 +408,14 @@ describe('ItemList pagination', () => {
     ]} initialFilter="Hammer" hideHeader readOnly />);
     expect(screen.getByText('Claw hammer')).toBeInTheDocument();
     expect(screen.queryByText('Tape')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Show all items' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alle Gegenstände anzeigen' }));
     expect(screen.getByText('Tape')).toBeInTheDocument();
   });
 
   it('typing in the filter resets to page 1 and paginates matches', () => {
     render(<ItemList items={makeItems(30)} readOnly />);
-    fireEvent.click(screen.getByLabelText('Page 2'));
-    const search = screen.getByPlaceholderText('Filter items...');
+    fireEvent.click(screen.getByLabelText('Seite 2'));
+    const search = screen.getByPlaceholderText('Gegenstände filtern...');
     fireEvent.change(search, { target: { value: 'Item 1' } });
     expect(screen.getByText('Item 1')).toBeInTheDocument();
     expect(screen.getByText('Item 10')).toBeInTheDocument();
@@ -417,7 +424,7 @@ describe('ItemList pagination', () => {
 
   it('paginates in readOnly mode the same as edit mode', () => {
     render(<ItemList items={makeItems(30)} readOnly />);
-    expect(screen.getByLabelText('Pagination')).toBeInTheDocument();
+    expect(screen.getByLabelText('Seitennavigation')).toBeInTheDocument();
     expect(screen.queryByText('Item 26')).not.toBeInTheDocument();
   });
 
@@ -442,16 +449,16 @@ describe('ItemList pagination', () => {
 
   it('does not render the "Show more" collapse button anymore', () => {
     render(<ItemList items={makeItems(15)} readOnly />);
-    expect(screen.queryByText(/show \d+ more/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/show less/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/mehr anzeigen|weniger anzeigen/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/weniger anzeigen/i)).not.toBeInTheDocument();
   });
 });
 
 describe('ItemList batched delete undo', () => {
   function deleteItemAt(index: number) {
-    const buttons = screen.getAllByLabelText('Item actions');
+    const buttons = screen.getAllByLabelText('Gegenstandsaktionen');
     fireEvent.click(buttons[index]);
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /löschen/i }));
   }
 
   it('coalesces rapid deletes into one updating toast and a single Undo cancels them all', () => {
@@ -475,7 +482,7 @@ describe('ItemList batched delete undo', () => {
 
     const lastUpdate = updateToast.mock.calls[updateToast.mock.calls.length - 1];
     expect(lastUpdate[0]).toBe(99);
-    expect(lastUpdate[1].message).toBe('3 items removed');
+    expect(lastUpdate[1].message).toBe('3 Gegenstände entfernt');
     expect(typeof lastUpdate[1].action.onClick).toBe('function');
 
     // Undo: invoke the latest batch action.
@@ -499,7 +506,7 @@ it('collapses repeated misses but keeps unverified and confirmed rows in the mai
  expect(group?.open).toBe(false);
  expect(group?.textContent).toContain('Screwdriver');
  expect(group?.textContent).not.toContain('Nails');
- expect(screen.getByText(/Unverified · 2 pts · Last seen/)).toBeTruthy();
+ expect(screen.getByText(/Unbestätigt · 2 Pkt\. · Zuletzt gesehen/)).toBeTruthy();
  rerender(<ItemList items={rows.map(i=>({...i,inventory:{...i.inventory,confirmed:1,missed:0}}))} binId="bin"/>);
  expect(container.querySelector('details')).toBeNull();
 });

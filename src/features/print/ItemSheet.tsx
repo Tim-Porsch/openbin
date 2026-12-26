@@ -3,6 +3,7 @@ import { getAreaPath } from '@/features/areas/useAreas';
 import { resolveColor } from '@/lib/colorPalette';
 import {binQrKey} from '@/lib/constants';
 import { resolveIcon } from '@/lib/iconMap';
+import { useTerminology } from '@/lib/terminology';
 import { cn } from '@/lib/utils';
 import type { Area, Bin } from '@/types';
 import { generateItemSheetQrMap } from './itemSheetQr';
@@ -32,6 +33,7 @@ export function ItemSheet({
   zebraStripes,
   blankRowCount,
 }: ItemSheetProps) {
+  const t = useTerminology();
   const [qrMap, setQrMap] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(false);
 
@@ -68,7 +70,7 @@ export function ItemSheet({
   if (bins.length === 0) {
     return (
       <div className="flex items-center justify-center py-8 text-[var(--text-tertiary)] text-[13px]">
-        No bins selected
+        Keine {t.bins} ausgewählt
       </div>
     );
   }
@@ -76,7 +78,7 @@ export function ItemSheet({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8 text-[var(--text-tertiary)] text-[13px]">
-        Generating…
+        Wird erstellt…
       </div>
     );
   }
@@ -134,7 +136,7 @@ function BinSection({
 
   const areaPath = showAreaPath && bin.area_id ? getAreaPath(bin.area_id, areas) : '';
   const itemCount = bin.items.length;
-  const itemCountLabel = itemCount === 1 ? '1 item' : `${itemCount} items`;
+  const itemCountLabel = itemCount === 1 ? '1 Gegenstand' : `${itemCount} Gegenstände`;
 
   const hasItems = itemCount > 0;
   const showTable = hasItems || blankRowCount > 0;
@@ -198,7 +200,7 @@ function BinSection({
       )}
 
       {showEmptyPlaceholder && (
-        <p className="item-sheet-empty">No items</p>
+        <p className="item-sheet-empty">Keine Gegenstände</p>
       )}
 
       {showTable && (
@@ -206,9 +208,9 @@ function BinSection({
           <thead>
             <tr>
               {showCheckboxes && <th className="item-sheet-checkbox-col" />}
-              <th className="item-sheet-name-col">Item</th>
-              {showQuantity && <th className="item-sheet-qty-col">Qty</th>}
-              {showNotesColumn && <th className="item-sheet-notes-col">Notes</th>}
+              <th className="item-sheet-name-col">Gegenstand</th>
+              {showQuantity && <th className="item-sheet-qty-col">Menge</th>}
+              {showNotesColumn && <th className="item-sheet-notes-col">Notizen</th>}
             </tr>
           </thead>
           <tbody>

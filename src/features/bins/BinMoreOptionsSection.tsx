@@ -77,7 +77,7 @@ export function BinMoreOptionsSection({
 
   return (
     <Disclosure
-      label="More options"
+      label="Weitere Optionen"
       open={open}
       onOpenChange={onOpenChange}
       labelClassName="py-2 text-[var(--accent)] cursor-pointer"
@@ -89,12 +89,12 @@ export function BinMoreOptionsSection({
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="bin-notes" className={sectionHeader}>Notes</label>
+          <label htmlFor="bin-notes" className={sectionHeader}>Notizen</label>
           <Textarea
             id="bin-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Additional notes..."
+            placeholder="Zusätzliche Notizen..."
             maxLength={10000}
             rows={2}
           />
@@ -107,7 +107,7 @@ export function BinMoreOptionsSection({
 
         {customFieldDefs.length > 0 && (
           <div className="space-y-2">
-            <span className={sectionHeader}>Custom Fields</span>
+            <span className={sectionHeader}>Benutzerdefinierte Felder</span>
             <CustomFieldsEditCard
               fields={customFieldDefs}
               values={customFields}
@@ -117,7 +117,7 @@ export function BinMoreOptionsSection({
         )}
 
         <div className="space-y-3">
-          <span className={sectionHeader}>Appearance</span>
+          <span className={sectionHeader}>Darstellung</span>
           <BinPreviewCard
             name={name}
             color={color}
@@ -128,11 +128,11 @@ export function BinMoreOptionsSection({
             areaName={areaName}
           />
           <div className="space-y-2">
-            <span className="text-[12px] text-[var(--text-tertiary)]">Icon</span>
+            <span className="text-[12px] text-[var(--text-tertiary)]">Symbol</span>
             <IconPicker value={icon} onChange={setIcon} />
           </div>
           <div className="space-y-2">
-            <span className="text-[12px] text-[var(--text-tertiary)]">Color</span>
+            <span className="text-[12px] text-[var(--text-tertiary)]">Farbe</span>
             <ColorPicker
               value={color}
               onChange={setColor}
@@ -142,13 +142,13 @@ export function BinMoreOptionsSection({
             />
           </div>
           <div className="space-y-2">
-            <span className="text-[12px] text-[var(--text-tertiary)]">Style</span>
+            <span className="text-[12px] text-[var(--text-tertiary)]">Stil</span>
             <StylePicker value={cardStyle} color={color} onChange={setCardStyle} />
           </div>
         </div>
 
         <div className="space-y-2">
-          <span className={sectionHeader}>Visibility</span>
+          <span className={sectionHeader}>Sichtbarkeit</span>
           <VisibilityPicker value={visibility} onChange={setVisibility} />
         </div>
       </div>

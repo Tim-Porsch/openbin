@@ -3,9 +3,9 @@ interface AiTurnThinkingProps {
 }
 
 const LABELS: Record<AiTurnThinkingProps['phase'], string> = {
-  parsing: 'Thinking',
-  querying: 'Searching',
-  executing: 'Applying',
+  parsing: 'Denkt nach',
+  querying: 'Sucht',
+  executing: 'Wendet an',
 };
 
 export function AiTurnThinking({ phase }: AiTurnThinkingProps) {
@@ -13,7 +13,7 @@ export function AiTurnThinking({ phase }: AiTurnThinkingProps) {
     <output
       className="ai-turn-enter flex items-center gap-2 text-[13px] text-[var(--text-secondary)] px-1"
       aria-busy="true"
-      aria-label="AI is thinking"
+      aria-label="KI denkt nach"
     >
       <span className="inline-flex gap-1 items-center">
         <span

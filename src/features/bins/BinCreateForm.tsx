@@ -259,7 +259,7 @@ export function BinCreateForm({
   const busy = formBusy || voiceBusy;
   const lines = aiInputText.split('\n').map((line) => line.trim()).filter(Boolean);
   const photoName = isFull && photos.length
-    ? `${t.Bin} · ${startedAt.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+    ? `${t.Bin} · ${startedAt.toLocaleString('de-DE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
     : '';
   const canSavePhoto = !!photoName && !name.trim();
   const pendingText = aiInputText.trim() !== appliedAiTextRef.current ? aiInputText.trim() : '';
@@ -273,26 +273,26 @@ export function BinCreateForm({
     if (target === 'items') {
       const parsed = lines.map(parseItemQuantity);
       if (items.length + parsed.length > 500) {
-        setAiTextError('A bin can hold up to 500 items. Add fewer lines.');
+        setAiTextError(`Eine ${t.bin} kann bis zu 500 Gegenstände enthalten. Füge weniger Zeilen hinzu.`);
         return;
       }
       if (parsed.some((item) => !item.name || item.name.length > 500 || (item.quantity ?? 0) > 999999)) {
-        setAiTextError('Check each line: use a name up to 500 characters and a quantity up to 999999.');
+        setAiTextError('Prüfe jede Zeile: Name mit bis zu 500 Zeichen und Menge bis 999999.');
         return;
       }
       setItems([...items, ...aiItemsToBinItems(parsed)]);
       // An earlier AI snapshot cannot undo manual additions safely.
       if (aiFill.filled.has('items')) aiFill.undo('items');
-      setTextFeedback(`Added ${parsed.length} ${parsed.length === 1 ? 'item' : 'items'} to the list below.`);
+      setTextFeedback(`${parsed.length} ${parsed.length === 1 ? 'Gegenstand' : 'Gegenstände'} zur Liste unten hinzugefügt.`);
     } else {
       const updated = [notes.trimEnd(), aiInputText.trim()].filter(Boolean).join('\n');
       if (updated.length > 10000) {
-        setAiTextError('Combined notes exceed 10,000 characters. Shorten the text first.');
+        setAiTextError('Die Notizen zusammen überschreiten 10.000 Zeichen. Kürze den Text zuerst.');
         return;
       }
       setNotes(updated);
       setMoreOptionsOpen(true);
-      setTextFeedback('Added to Notes under More options.');
+      setTextFeedback('Zu den Notizen unter „Weitere Optionen“ hinzugefügt.');
     }
     appliedAiTextRef.current = '';
     setAiInputText('');
@@ -304,8 +304,8 @@ export function BinCreateForm({
     if (busy) return;
     if (pendingText && !saveAsNote) {
       setAiTextError(aiReady && photos.length
-        ? 'Tap Populate using AI to apply your text, add it as items, or move it to Notes.'
-        : 'Add your text as items or move it to Notes before creating.');
+        ? 'Tippe auf „Mit KI ausfüllen“, um deinen Text anzuwenden, ihn als Gegenstände hinzuzufügen oder in die Notizen zu verschieben.'
+        : 'Füge deinen Text vor dem Erstellen als Gegenstände hinzu oder verschiebe ihn in die Notizen.');
       textRef.current?.focus();
       return;
     }
@@ -314,7 +314,7 @@ export function BinCreateForm({
     if (!savedName) return;
     const savedNotes = saveAsNote ? [notes.trim(), pendingText].filter(Boolean).join('\n') : notes.trim();
     if (savedNotes.length > 10000) {
-      setAiTextError('Combined notes exceed 10,000 characters. Shorten the text first.');
+      setAiTextError('Die Notizen zusammen überschreiten 10.000 Zeichen. Kürze den Text zuerst.');
       textRef.current?.focus();
       return;
     }
@@ -337,7 +337,7 @@ export function BinCreateForm({
   if (addingPhotos) {
     return (
       <CapturePageBulkGroup inventory={{
-        title: `New ${t.bin}`,
+        title: `Neue ${t.Bin}`,
         existing: photos.length,
         onCancel: () => setAddingPhotos(false),
         onDone: (files) => {
@@ -402,7 +402,7 @@ export function BinCreateForm({
             <PhotoDescription
               inputRef={textRef}
               id="bin-ai-text"
-              label="Items or notes (optional)"
+              label="Gegenstände oder Notizen (optional)"
               describedBy={aiTextError ? 'bin-text-error' : 'bin-text-help'}
               invalid={!!aiTextError}
               canRecord={canTranscribe && photos.length > 0}
@@ -414,15 +414,15 @@ export function BinCreateForm({
                 setAiTextError(null);
                 setTextFeedback('');
               }}
-              placeholder={aiReady && photos.length ? 'Under the cables are the spare parts for my 3D printer.' : '2x Hammers\nMeasuring tape'}
+              placeholder={aiReady && photos.length ? 'Unter den Kabeln liegen die Ersatzteile für meinen 3D-Drucker.' : '2x Hammer\nMaßband'}
               maxLength={5000}
             />
             <p id="bin-text-help" className="text-[12px] text-[var(--text-tertiary)] leading-snug">
               {allowBackground
-                ? 'Save & analyze sends photos and this description to AI. You can leave once saved. Populate using AI lets you review first.'
+                ? 'Die KI erhält Fotos und Beschreibung. Nach der Speicherbestätigung kannst du die App schließen.'
                 : aiReady && photos.length
-                ? 'Mention anything hidden. Photos and text are sent to the AI when you tap Populate using AI.'
-                : 'One item per line, or write a note.'}
+                ? 'Erwähne alles Versteckte. Fotos und Text werden an die KI gesendet, wenn du auf „Mit KI ausfüllen“ tippst.'
+                : 'Ein Gegenstand pro Zeile oder schreibe eine Notiz.'}
             </p>
             {aiTextError && (
               <p id="bin-text-error" role="alert" className="text-[12px] text-[var(--destructive)]">
@@ -460,10 +460,10 @@ export function BinCreateForm({
             {lines.length > 0 && aiInputText.trim() !== appliedAiTextRef.current && !voiceBusy && (
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" disabled={busy} onClick={() => applyText('items')}>
-                  Add {lines.length} {lines.length === 1 ? 'item' : 'items'}
+                  {lines.length} {lines.length === 1 ? 'Gegenstand' : 'Gegenstände'} hinzufügen
                 </Button>
                 <Button type="button" variant="ghost" disabled={busy} onClick={() => applyText('notes')}>
-                  Move to Notes
+                  Zu Notizen verschieben
                 </Button>
               </div>
             )}
@@ -488,8 +488,8 @@ export function BinCreateForm({
               id="bin-name"
               value={name}
               onChange={(e) => { setName(e.target.value); setNameError(null); }}
-              onBlur={() => { if (!name.trim() && !photoName) setNameError('Name is required'); }}
-              placeholder={photoName || 'e.g., Holiday Decorations'}
+              onBlur={() => { if (!name.trim() && !photoName) setNameError('Name ist erforderlich'); }}
+              placeholder={photoName || 'z. B. Weihnachtsdeko'}
               maxLength={255}
               required={!photoName}
               aria-invalid={!photoName && !!nameError}
@@ -512,7 +512,7 @@ export function BinCreateForm({
               items={items}
               onItemsChange={setItems}
               headerExtra={aiFill.filled.has('items') ? <AiBadge onUndo={() => handleUndoAiField('items')} /> : undefined}
-              emptyMessage="No items yet"
+              emptyMessage="Noch keine Gegenstände"
             />
           </div>
 
@@ -572,7 +572,7 @@ export function BinCreateForm({
           {aiConfiguredInline ? (
             <AiConfiguredIndicator>
               {photos.length > 0 && (
-                <span className="text-[var(--text-tertiary)]">— tap <Sparkles className="h-3 w-3 inline" /> to analyze</span>
+                <span className="text-[var(--text-tertiary)]">— zum Analysieren auf <Sparkles className="h-3 w-3 inline" /> tippen</span>
               )}
             </AiConfiguredIndicator>
           ) : (
@@ -580,7 +580,7 @@ export function BinCreateForm({
               expanded={aiExpanded}
               onExpandedChange={setAiExpanded}
               setup={setup}
-              label="Set up AI Analysis"
+              label="KI-Analyse einrichten"
             />
           )}
         </div>
@@ -593,11 +593,11 @@ export function BinCreateForm({
           : stickyDialogFooter)}>
           {showCancel && (
             <Button type="button" variant="ghost" disabled={submitting} onClick={onCancel}>
-              Cancel
+              Abbrechen
             </Button>
           )}
           <Button type="submit" variant={canSavePhoto && aiReady ? 'outline' : 'default'} disabled={(!name.trim() && !photoName) || busy}>
-            {submitting ? 'Creating...' : (submitLabel ?? (saveAsNote ? 'Save with note' : canSavePhoto ? `Save ${photos.length === 1 ? 'photo' : 'photos'}` : 'Create'))}
+            {submitting ? 'Wird erstellt...' : (submitLabel ?? (saveAsNote ? 'Mit Notiz speichern' : canSavePhoto ? `${photos.length === 1 ? 'Foto' : 'Fotos'} speichern` : 'Erstellen'))}
           </Button>
         </div>
       ) : (
@@ -606,7 +606,7 @@ export function BinCreateForm({
           disabled={!name.trim() || busy}
           className="w-full rounded-[var(--radius-md)] h-11 text-[15px]"
         >
-          {submitting ? 'Creating...' : (submitLabel ?? `Create ${t.Bin}`)}
+          {submitting ? 'Wird erstellt...' : (submitLabel ?? `${t.Bin} erstellen`)}
         </Button>
       )}
     </form>

@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useTerminology } from '@/lib/terminology';
 
 interface BulkReturnOriginalDialogProps {
   open: boolean;
@@ -22,6 +23,7 @@ export function BulkReturnOriginalDialog({
   count,
   onConfirm,
 }: BulkReturnOriginalDialogProps) {
+  const t = useTerminology();
   const [loading, setLoading] = useState(false);
   async function handle() {
     setLoading(true);
@@ -37,18 +39,18 @@ export function BulkReturnOriginalDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            Return {count} item{count === 1 ? '' : 's'} to original bin{count === 1 ? '' : 's'}?
+            {count} {count === 1 ? 'Gegenstand' : 'Gegenstände'} in die ursprüngliche {t.bin} zurückgeben?
           </DialogTitle>
           <DialogDescription>
-            Each item goes back to where it was checked out from.
+            Jeder Gegenstand kehrt dorthin zurück, wo er ausgeliehen wurde.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
-            Cancel
+            Abbrechen
           </Button>
           <Button onClick={handle} disabled={loading}>
-            {loading ? 'Returning...' : 'Return'}
+            {loading ? 'Wird zurückgegeben…' : 'Zurückgeben'}
           </Button>
         </DialogFooter>
       </DialogContent>

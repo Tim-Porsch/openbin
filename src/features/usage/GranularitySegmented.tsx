@@ -3,9 +3,9 @@ import { useUserPreferences } from '@/lib/userPreferences';
 import type { UsageGranularity } from '@/types';
 
 const OPTIONS = [
-  { key: 'daily' as const, label: 'Day' },
-  { key: 'weekly' as const, label: 'Week' },
-  { key: 'monthly' as const, label: 'Month' },
+  { key: 'daily' as const, label: 'Tag' },
+  { key: 'weekly' as const, label: 'Woche' },
+  { key: 'monthly' as const, label: 'Monat' },
 ];
 
 interface GranularitySegmentedProps {

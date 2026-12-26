@@ -6,13 +6,13 @@ import { isSelfHostedInstance } from '@/lib/qrConfig';
 import type { OverLimits, PlanFeatures, PlanInfo, PlanUsage } from '@/types';
 
 export function getLockedMessage(previousSubStatus: 'trial' | 'active' | null): string {
-  if (previousSubStatus === 'trial') return 'Your trial has ended. Subscribe to continue using OpenBin.';
-  if (previousSubStatus === 'active') return 'Your subscription has expired. Resubscribe to continue using OpenBin.';
-  return 'Your plan is inactive. Subscribe to continue using OpenBin.';
+  if (previousSubStatus === 'trial') return 'Deine Testphase ist beendet. Schließe ein Abo ab, um OpenBin weiter zu nutzen.';
+  if (previousSubStatus === 'active') return 'Dein Abo ist abgelaufen. Schließe ein neues Abo ab, um OpenBin weiter zu nutzen.';
+  return 'Dein Tarif ist inaktiv. Schließe ein Abo ab, um OpenBin weiter zu nutzen.';
 }
 
 export function getLockedCta(previousSubStatus: 'trial' | 'active' | null): string {
-  return previousSubStatus === 'trial' ? 'Subscribe' : 'Resubscribe';
+  return previousSubStatus === 'trial' ? 'Abonnieren' : 'Erneut abonnieren';
 }
 
 const SELF_HOSTED_PLAN: PlanInfo = {

@@ -30,7 +30,7 @@ export function ReorganizeErrorCard({ message, onDismiss, onRetry, retryDisabled
             type="button"
             onClick={onDismiss}
             className="shrink-0 rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2 -mt-1"
-            aria-label="Dismiss error"
+            aria-label="Fehler schließen"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -38,7 +38,7 @@ export function ReorganizeErrorCard({ message, onDismiss, onRetry, retryDisabled
         {onRetry && (
           <div className="flex gap-2 mt-3 pl-7">
             <Button variant="outline" size="sm" onClick={onRetry} disabled={retryDisabled}>
-              Try again
+              Erneut versuchen
             </Button>
           </div>
         )}
@@ -62,7 +62,7 @@ export function ReorganizeProgressCard({ active, complete, label, onCancel }: Pr
         {active && onCancel && (
           <div className="flex justify-end mt-3">
             <Button variant="ghost" size="sm" onClick={onCancel}>
-              Cancel
+              Abbrechen
             </Button>
           </div>
         )}
@@ -82,7 +82,7 @@ export function ReorganizeEmptyState({ message }: EmptyStateProps) {
         <div className="rounded-[var(--radius-xl)] bg-[var(--bg-input)] p-3.5 mb-4">
           <Sparkles className="h-6 w-6 text-[var(--text-tertiary)]" />
         </div>
-        <p className="text-[15px] font-medium text-[var(--text-secondary)] mb-1">No proposal yet</p>
+        <p className="text-[15px] font-medium text-[var(--text-secondary)] mb-1">Noch kein Vorschlag</p>
         <p className="text-[13px] text-[var(--text-tertiary)] max-w-xs px-4">{message}</p>
       </div>
     </div>
@@ -104,7 +104,7 @@ export function ReorganizePlanCapCard({
 }: PlanCapCardProps) {
   const t = useTerminology();
   const canUpgrade = isPlus && upgradeProAction !== null;
-  const capSuffix = canUpgrade ? ', or upgrade to Pro for a higher cap.' : '.';
+  const capSuffix = canUpgrade ? ', oder upgrade auf Pro für ein höheres Limit.' : '.';
   const overBy = selectedCount - binCap;
 
   return (
@@ -114,8 +114,8 @@ export function ReorganizePlanCapCard({
           <AlertCircle className="h-4 w-4 text-[var(--destructive)] shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0 space-y-2">
             <p className="text-sm text-[var(--destructive)]">
-              {isPlus ? 'Plus' : 'Pro'} allows up to {binCap} {binCap === 1 ? t.bin : t.bins} per
-              reorganize run. Deselect {overBy} to continue{capSuffix}
+              {isPlus ? 'Plus' : 'Pro'} erlaubt bis zu {binCap} {binCap === 1 ? t.bin : t.bins} pro
+              Neuorganisation. Wähle {overBy} ab, um fortzufahren{capSuffix}
             </p>
             {canUpgrade && upgradeProAction && (
               <Suspense fallback={null}>
@@ -124,7 +124,7 @@ export function ReorganizePlanCapCard({
                   target="_blank"
                   className="inline-flex items-center text-[13px] font-medium text-[var(--text-primary)] underline underline-offset-2"
                 >
-                  Upgrade to Pro
+                  Auf Pro upgraden
                 </CheckoutLink>
               </Suspense>
             )}

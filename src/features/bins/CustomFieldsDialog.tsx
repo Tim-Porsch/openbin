@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
+import { useTerminology } from '@/lib/terminology';
 import { getErrorMessage } from '@/lib/utils';
 import {
   addCustomField,
@@ -25,6 +26,7 @@ interface CustomFieldsDialogProps {
 }
 
 export function CustomFieldsDialog({ locationId, open, onOpenChange }: CustomFieldsDialogProps) {
+  const t = useTerminology();
   const { fields } = useCustomFields(open ? locationId : null);
   const { showToast } = useToast();
   const [newName, setNewName] = useState('');
@@ -47,7 +49,7 @@ export function CustomFieldsDialog({ locationId, open, onOpenChange }: CustomFie
       await addCustomField(locationId, newName.trim());
       setNewName('');
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to add field'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Feld konnte nicht hinzugefügt werden'), variant: 'error' });
     } finally {
       setAdding(false);
     }
@@ -59,7 +61,7 @@ export function CustomFieldsDialog({ locationId, open, onOpenChange }: CustomFie
       await updateCustomField(locationId, fieldId, { name: editName.trim() });
       setEditingId(null);
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to rename field'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Feld konnte nicht umbenannt werden'), variant: 'error' });
     }
   }
 
@@ -67,9 +69,9 @@ export function CustomFieldsDialog({ locationId, open, onOpenChange }: CustomFie
     if (!locationId) return;
     try {
       await deleteCustomField(locationId, fieldId);
-      showToast({ message: `Deleted "${fieldName}"`, variant: 'success' });
+      showToast({ message: `„${fieldName}“ gelöscht`, variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to delete field'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Feld konnte nicht gelöscht werden'), variant: 'error' });
     }
   }
 
@@ -77,16 +79,16 @@ export function CustomFieldsDialog({ locationId, open, onOpenChange }: CustomFie
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Custom Fields</DialogTitle>
+          <DialogTitle>Benutzerdefinierte Felder</DialogTitle>
           <DialogDescription>
-            Define custom fields that appear on all bins in this location.
+            Definiere benutzerdefinierte Felder, die bei allen {t.bins} an diesem {t.location} erscheinen.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           {fields.length === 0 && (
             <p className="text-[13px] text-[var(--text-tertiary)] py-2">
-              No custom fields yet. Add one below.
+              Noch keine benutzerdefinierten Felder. Füge unten eines hinzu.
             </p>
           )}
 
@@ -142,13 +144,13 @@ export function CustomFieldsDialog({ locationId, open, onOpenChange }: CustomFie
             <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="New field name"
+              placeholder="Name des neuen Felds"
               maxLength={100}
               className="h-8 text-[14px]"
             />
             <Button type="submit" size="sm" disabled={!newName.trim() || adding} className="shrink-0">
               <Plus className="h-3.5 w-3.5 mr-1" />
-              Add
+              Hinzufügen
             </Button>
           </form>
         </div>

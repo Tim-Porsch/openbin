@@ -76,7 +76,7 @@ export function AiTurnCommandPreview({
       {!isFinal && (
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
           <span className="text-[12px] text-[var(--text-tertiary)]">
-            {selectedCount} of {actions.length} selected
+            {selectedCount} von {actions.length} ausgewählt
           </span>
           <Button
             type="button"
@@ -88,12 +88,12 @@ export function AiTurnCommandPreview({
             {isExecuting ? (
               <>
                 <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                Applying…
+                Anwenden…
               </>
             ) : confirmDestructive ? (
-              <>Confirm {selectedCount}</>
+              <>{selectedCount} bestätigen</>
             ) : (
-              <>Apply {selectedCount}</>
+              <>{selectedCount} anwenden</>
             )}
           </Button>
         </div>

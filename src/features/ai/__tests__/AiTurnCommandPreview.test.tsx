@@ -5,9 +5,9 @@ import type { CommandAction } from '../useCommand';
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
-    area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas',
-    location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
   }),
 }));
 
@@ -26,7 +26,7 @@ describe('AiTurnCommandPreview', () => {
         onExecute={vi.fn()}
       />,
     );
-    expect(screen.getByRole('button', { name: /apply/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /anwenden/i })).toBeDefined();
   });
 
   it('hides Apply button when status is executed', () => {
@@ -41,7 +41,7 @@ describe('AiTurnCommandPreview', () => {
         onExecute={vi.fn()}
       />,
     );
-    expect(screen.queryByRole('button', { name: /apply/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /anwenden/i })).toBeNull();
   });
 
   it('calls onExecute with turnId when Apply is clicked (non-destructive)', () => {
@@ -57,7 +57,7 @@ describe('AiTurnCommandPreview', () => {
         onExecute={onExecute}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+    fireEvent.click(screen.getByRole('button', { name: /anwenden/i }));
     expect(onExecute).toHaveBeenCalledWith('t1');
   });
 
@@ -78,10 +78,10 @@ describe('AiTurnCommandPreview', () => {
       />,
     );
     // First click switches to "Confirm" state, does NOT execute
-    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+    fireEvent.click(screen.getByRole('button', { name: /anwenden/i }));
     expect(onExecute).not.toHaveBeenCalled();
     // Second click on Confirm executes
-    fireEvent.click(screen.getByRole('button', { name: /confirm/i }));
+    fireEvent.click(screen.getByRole('button', { name: /bestätigen/i }));
     expect(onExecute).toHaveBeenCalledWith('t1');
   });
 
@@ -98,7 +98,7 @@ describe('AiTurnCommandPreview', () => {
         executingProgress={{ current: 0, total: 1 }}
       />,
     );
-    expect(screen.getByRole('button', { name: /applying/i })).toBeDefined();
-    expect((screen.getByRole('button', { name: /applying/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: /anwenden/i })).toBeDefined();
+    expect((screen.getByRole('button', { name: /anwenden/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

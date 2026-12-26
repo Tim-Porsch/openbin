@@ -42,7 +42,7 @@ export function SettingsProfileHeader({
               'transition-colors duration-150 disabled:opacity-50 opacity-0 group-hover:opacity-100 max-lg:opacity-100',
               focusRing,
             )}
-            aria-label="Remove avatar"
+            aria-label="Profilbild entfernen"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -55,7 +55,7 @@ export function SettingsProfileHeader({
             'relative cursor-pointer hover:opacity-85 transition-opacity duration-150 disabled:opacity-50 rounded-full',
             focusRing,
           )}
-          aria-label="Change avatar"
+          aria-label="Profilbild ändern"
         >
           <UserAvatar avatarUrl={avatarUrl} displayName={displayName} size="lg" />
           <div

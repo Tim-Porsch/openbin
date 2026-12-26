@@ -7,17 +7,17 @@ import { pluralize } from '@/lib/utils';
 import type { QuantityOp } from './useItemBulkActions';
 
 const OPTIONS: Array<{ value: QuantityOp; label: string; needsValue: boolean }> = [
-  { value: 'set', label: 'Set to', needsValue: true },
-  { value: 'inc', label: 'Increment by', needsValue: true },
-  { value: 'dec', label: 'Decrement by', needsValue: true },
-  { value: 'clear', label: 'Clear quantity', needsValue: false },
+  { value: 'set', label: 'Setzen auf', needsValue: true },
+  { value: 'inc', label: 'Erhöhen um', needsValue: true },
+  { value: 'dec', label: 'Verringern um', needsValue: true },
+  { value: 'clear', label: 'Menge entfernen', needsValue: false },
 ];
 
 const DESCRIPTIONS: Record<QuantityOp, string> = {
-  set: 'Sets the quantity on every selected item.',
-  inc: 'Adds to the existing quantity on every selected item.',
-  dec: 'Subtracts from the existing quantity. Items reaching zero will have their quantity cleared.',
-  clear: 'Removes the quantity from every selected item.',
+  set: 'Setzt die Menge für jeden ausgewählten Gegenstand.',
+  inc: 'Addiert bei jedem ausgewählten Gegenstand zur vorhandenen Menge.',
+  dec: 'Zieht von der vorhandenen Menge ab. Bei Menge null wird die Mengenangabe entfernt.',
+  clear: 'Entfernt die Mengenangabe bei jedem ausgewählten Gegenstand.',
 };
 
 interface BulkQuantityDialogProps {
@@ -41,13 +41,13 @@ export function BulkQuantityDialog({ open, onOpenChange, selectedIds, onApply }:
         if (!v) { setOp('set'); setValue('1'); }
         onOpenChange(v);
       }}
-      title={`Update quantity for ${pluralize(selectedIds.length, 'item')}`}
+      title={`Menge für ${pluralize(selectedIds.length, 'Gegenstand', 'Gegenstände')} aktualisieren`}
       description={DESCRIPTIONS[op]}
       selectedIds={selectedIds}
       onApply={async (ids) => onApply(ids, op, needsValue ? numValue : undefined)}
       applyDisabled={!valueValid}
-      applyLabel="Apply"
-      loadingLabel="Applying…"
+      applyLabel="Anwenden"
+      loadingLabel="Wird angewendet…"
     >
       <div className="flex flex-col gap-2">
         {OPTIONS.map((o) => (
@@ -63,7 +63,7 @@ export function BulkQuantityDialog({ open, onOpenChange, selectedIds, onApply }:
       {needsValue && (
         <div className="flex flex-col gap-1.5 mt-3 animate-fade-in">
           <Label htmlFor="bulk-qty-input">
-            {op === 'set' ? 'New quantity' : 'Amount'}
+            {op === 'set' ? 'Neue Menge' : 'Wert'}
           </Label>
           <Input
             id="bulk-qty-input"

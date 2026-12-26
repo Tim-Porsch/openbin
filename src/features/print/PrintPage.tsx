@@ -105,7 +105,7 @@ export function PrintPage() {
   return (
     <>
       <div className="page-content print-hide max-w-6xl">
-        <PageHeader title="Print" back actions={<TourLauncher tourId="print-scan" />} />
+        <PageHeader title="Drucken" back actions={<TourLauncher tourId="print-scan" />} />
 
         <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start gap-4">
         {/* Left column — settings */}
@@ -113,9 +113,9 @@ export function PrintPage() {
           <div data-tour="print-mode">
             <OptionGroup
               options={[
-                { key: 'labels', label: 'Labels', icon: Tag },
-                { key: 'names', label: 'Names', icon: Type },
-                { key: 'items', label: 'Item List', icon: List },
+                { key: 'labels', label: 'Etiketten', icon: Tag },
+                { key: 'names', label: 'Namen', icon: Type },
+                { key: 'items', label: 'Inhalt', icon: List },
               ]}
               value={printMode}
               onChange={handlePrintModeChange}
@@ -146,9 +146,9 @@ export function PrintPage() {
 
           {printMode !== 'names' && (
             <Card><CardContent>
-              <h3 className="font-semibold text-[15px] mb-3">QR profile</h3>
-              <OptionGroup options={[{key:'scan' as const,label:'Easy scan'},{key:'custom' as const,label:'Custom design'}]} value={qrProfile} onChange={setQrProfile}/>
-              <p className="text-[13px] mt-2 text-[var(--text-secondary)]">{qrProfile==='scan'?'Black on white, no logo, automatic error correction.':'Choose your own colors, shapes and error correction.'}</p>
+              <h3 className="font-semibold text-[15px] mb-3">QR-Profil</h3>
+              <OptionGroup options={[{key:'scan' as const,label:'Einfach scannen'},{key:'custom' as const,label:'Eigenes Design'}]} value={qrProfile} onChange={setQrProfile}/>
+              <p className="text-[13px] mt-2 text-[var(--text-secondary)]">{qrProfile==='scan'?'Schwarz auf Weiß, ohne Logo, automatische Fehlerkorrektur.':'Wähle eigene Farben, Formen und Fehlerkorrektur.'}</p>
             </CardContent></Card>
           )}
           {printMode === 'labels' && (

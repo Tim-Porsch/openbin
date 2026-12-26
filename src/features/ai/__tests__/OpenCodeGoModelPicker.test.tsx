@@ -42,13 +42,13 @@ describe('OpenCodeGoModelPicker', () => {
         value={flash.id}
         onChange={vi.fn()}
         models={[flash, coder]}
-        ariaLabel="Model"
+        ariaLabel="Modell"
       />,
     );
 
     expect(
       screen.getByRole('button', {
-        name: 'Model: DeepSeek V4.1 Flash (deepseek-v4.1-flash)',
+        name: 'Modell: DeepSeek V4.1 Flash (deepseek-v4.1-flash)',
       }),
     ).toHaveTextContent('DeepSeek V4.1 Flash (deepseek-v4.1-flash)');
   });
@@ -60,27 +60,27 @@ describe('OpenCodeGoModelPicker', () => {
         value=""
         onChange={onChange}
         models={[flash, coder]}
-        ariaLabel="Model"
-        placeholder="Select a model"
+        ariaLabel="Modell"
+        placeholder="Modell auswählen"
       />,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Model: Select a model' });
-    expect(trigger).toHaveTextContent('Select a model');
+    const trigger = screen.getByRole('button', { name: 'Modell: Modell auswählen' });
+    expect(trigger).toHaveTextContent('Modell auswählen');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).not.toHaveAttribute('aria-controls');
 
     fireEvent.click(trigger);
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByLabelText('Search models')).toHaveFocus();
+    expect(screen.getByLabelText('Modelle suchen')).toHaveFocus();
     const listbox = screen.getByRole('listbox');
     expect(trigger).toHaveAttribute('aria-controls', listbox.id);
     expect(within(listbox).getByText('DeepSeek V4.1 Flash')).toBeInTheDocument();
     expect(within(listbox).getByText('deepseek-v4.1-flash')).toBeInTheDocument();
     expect(within(listbox).getByText('Qwen3 Coder Plus')).toBeInTheDocument();
-    expect(within(listbox).getByText('No vision')).toBeInTheDocument();
-    expect(within(listbox).getByText('Free')).toBeInTheDocument();
+    expect(within(listbox).getByText('Keine Bilderkennung')).toBeInTheDocument();
+    expect(within(listbox).getByText('Kostenlos')).toBeInTheDocument();
 
     fireEvent.click(within(listbox).getByRole('option', { name: /Qwen3 Coder Plus/ }));
 
@@ -95,12 +95,12 @@ describe('OpenCodeGoModelPicker', () => {
         value=""
         onChange={vi.fn()}
         models={[flash, coder]}
-        ariaLabel="Model"
+        ariaLabel="Modell"
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Model: Select model' }));
-    const search = screen.getByLabelText('Search models');
+    fireEvent.click(screen.getByRole('button', { name: 'Modell: Modell auswählen' }));
+    const search = screen.getByLabelText('Modelle suchen');
     const listbox = () => screen.getByRole('listbox');
 
     fireEvent.change(search, { target: { value: 'CODER' } });
@@ -115,7 +115,7 @@ describe('OpenCodeGoModelPicker', () => {
     expect(within(listbox()).getByText('DeepSeek V4.1 Flash')).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: 'does-not-exist' } });
-    expect(within(listbox()).getByText('No models match')).toBeInTheDocument();
+    expect(within(listbox()).getByText('Keine passenden Modelle')).toBeInTheDocument();
   });
 
   it('supports a default (inherited) option when value is empty', async () => {
@@ -125,18 +125,18 @@ describe('OpenCodeGoModelPicker', () => {
         value=""
         onChange={onChange}
         models={[flash]}
-        ariaLabel="Model"
-        defaultOptionLabel="Default (deepseek-v4.1-flash)"
+        ariaLabel="Modell"
+        defaultOptionLabel="Standard (deepseek-v4.1-flash)"
       />,
     );
 
     const trigger = screen.getByRole('button', {
-      name: 'Model: Default (deepseek-v4.1-flash)',
+      name: 'Modell: Standard (deepseek-v4.1-flash)',
     });
-    expect(trigger).toHaveTextContent('Default (deepseek-v4.1-flash)');
+    expect(trigger).toHaveTextContent('Standard (deepseek-v4.1-flash)');
 
     fireEvent.click(trigger);
-    const defaultOption = screen.getByRole('option', { name: 'Default (deepseek-v4.1-flash)' });
+    const defaultOption = screen.getByRole('option', { name: 'Standard (deepseek-v4.1-flash)' });
     expect(defaultOption).toHaveAttribute('aria-selected', 'true');
 
     fireEvent.click(defaultOption);
@@ -152,13 +152,13 @@ describe('OpenCodeGoModelPicker', () => {
         value=""
         onChange={onChange}
         models={[flash, coder]}
-        ariaLabel="Model"
+        ariaLabel="Modell"
       />,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Model: Select model' });
+    const trigger = screen.getByRole('button', { name: 'Modell: Modell auswählen' });
     fireEvent.click(trigger);
-    const search = screen.getByLabelText('Search models');
+    const search = screen.getByLabelText('Modelle suchen');
     const flashOption = screen.getByRole('option', { name: /DeepSeek V4.1 Flash/ });
     const coderOption = screen.getByRole('option', { name: /Qwen3 Coder Plus/ });
 
@@ -194,17 +194,17 @@ describe('OpenCodeGoModelPicker', () => {
         value=""
         onChange={onChange}
         models={[flash]}
-        ariaLabel="Model"
-        defaultOptionLabel="Default (deepseek-v4.1-flash)"
+        ariaLabel="Modell"
+        defaultOptionLabel="Standard (deepseek-v4.1-flash)"
       />,
     );
 
     const trigger = screen.getByRole('button', {
-      name: 'Model: Default (deepseek-v4.1-flash)',
+      name: 'Modell: Standard (deepseek-v4.1-flash)',
     });
     fireEvent.click(trigger);
-    const search = screen.getByLabelText('Search models');
-    const defaultOption = screen.getByRole('option', { name: 'Default (deepseek-v4.1-flash)' });
+    const search = screen.getByLabelText('Modelle suchen');
+    const defaultOption = screen.getByRole('option', { name: 'Standard (deepseek-v4.1-flash)' });
     const flashOption = screen.getByRole('option', { name: /DeepSeek V4.1 Flash/ });
 
     expect(defaultOption).toHaveAttribute('data-active', 'true');
@@ -224,17 +224,17 @@ describe('OpenCodeGoModelPicker', () => {
         onChange={vi.fn()}
         models={[]}
         isLoading
-        ariaLabel="Model"
+        ariaLabel="Modell"
       />,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Model: Loading models…' });
-    expect(trigger).toHaveTextContent('Loading models…');
+    const trigger = screen.getByRole('button', { name: 'Modell: Modelle werden geladen…' });
+    expect(trigger).toHaveTextContent('Modelle werden geladen…');
     expect(trigger).not.toHaveAttribute('aria-controls');
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).not.toHaveAttribute('aria-controls');
-    expect(screen.getByRole('status')).toHaveTextContent('Loading models…');
+    expect(screen.getByRole('status')).toHaveTextContent('Modelle werden geladen…');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
@@ -245,18 +245,18 @@ describe('OpenCodeGoModelPicker', () => {
         value=""
         onChange={vi.fn()}
         models={[]}
-        error="Could not load models"
+        error="Modelle konnten nicht geladen werden"
         onRetry={onRetry}
-        ariaLabel="Model"
+        ariaLabel="Modell"
       />,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Model: Select model' });
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not load models');
+    const trigger = screen.getByRole('button', { name: 'Modell: Modell auswählen' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Modelle konnten nicht geladen werden');
     fireEvent.click(trigger);
     expect(trigger).not.toHaveAttribute('aria-controls');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -266,15 +266,15 @@ describe('OpenCodeGoModelPicker', () => {
         value=""
         onChange={vi.fn()}
         models={[flash]}
-        ariaLabel="Model"
+        ariaLabel="Modell"
       />,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Model: Select model' });
+    const trigger = screen.getByRole('button', { name: 'Modell: Modell auswählen' });
 
     fireEvent.click(trigger);
     expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.getByLabelText('Search models')).toHaveFocus();
+    expect(screen.getByLabelText('Modelle suchen')).toHaveFocus();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(trigger).toHaveFocus();
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
@@ -291,12 +291,12 @@ describe('OpenCodeGoModelPicker', () => {
         value=""
         onChange={vi.fn()}
         models={[flash]}
-        ariaLabel="Model"
+        ariaLabel="Modell"
         disabled
       />,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Model: Select model' });
+    const trigger = screen.getByRole('button', { name: 'Modell: Modell auswählen' });
     expect(trigger).toBeDisabled();
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');

@@ -1,4 +1,5 @@
 import { Checkbox } from '@/components/ui/checkbox';
+import { useTerminology } from '@/lib/terminology';
 import { cn } from '@/lib/utils';
 import { computeLabelsPerPage, computePageSize } from './labelFormats';
 import { computeLabelLayout } from './labelLayout';
@@ -16,7 +17,7 @@ export function PaperControls({ format: f }: { format: FormatState }) {
     <div className="space-y-3 mt-4">
       <div className="grid grid-cols-2 gap-3">
         <label className={caption}>
-          Paper size
+          Papiergröße
           <select
             className={input}
             value={p.size}
@@ -28,7 +29,7 @@ export function PaperControls({ format: f }: { format: FormatState }) {
           </select>
         </label>
         <label className={caption}>
-          Margins (mm)
+          Ränder (mm)
           <select
             className={input}
             value={p.margin}
@@ -41,7 +42,7 @@ export function PaperControls({ format: f }: { format: FormatState }) {
         </label>
       </div>
       <div className="flex items-center justify-between gap-1">
-        <span className="font-semibold text-sm">Labels per sheet</span>
+        <span className="font-semibold text-sm">Etiketten pro Blatt</span>
         <span className={caption}>
           {inchesToMm(width)} × {inchesToMm(height)} mm
         </span>
@@ -54,7 +55,7 @@ export function PaperControls({ format: f }: { format: FormatState }) {
               key={columns * rows}
               type="button"
               aria-pressed={selected}
-              aria-label={`${columns * rows} per sheet, ${columns} columns by ${rows} rows`}
+              aria-label={`${columns * rows} pro Blatt, ${columns} Spalten mal ${rows} Zeilen`}
               onClick={() => updatePaper({ columns, rows })}
               className={cn(
                 'flex flex-wrap gap-2 items-center justify-center py-2 rounded-[var(--radius-sm)] border transition-colors',
@@ -91,7 +92,7 @@ export function PaperControls({ format: f }: { format: FormatState }) {
       <div className="grid grid-cols-2 gap-3">
         {(['columns', 'rows'] as const).map((field) => (
           <label key={field} className={caption}>
-            {field === 'columns' ? 'Columns' : 'Rows'}
+            {field === 'columns' ? 'Spalten' : 'Zeilen'}
             <select
               className={input}
               value={p[field]}
@@ -110,6 +111,7 @@ export function PaperControls({ format: f }: { format: FormatState }) {
 }
 
 export function SheetOptions({ format: f }: { format: FormatState }) {
+  const t = useTerminology();
   const fmt = f.output;
   const n = computeLabelsPerPage(fmt);
   const start = (fmt.startOffset ?? 0) + 1;
@@ -128,22 +130,22 @@ export function SheetOptions({ format: f }: { format: FormatState }) {
   return (
     <div className="mt-3 pt-3 space-y-3 border-t border-[var(--border-subtle)] text-sm">
       <div className="font-medium tabular-nums">
-        {n} per sheet · {inchesToMm(parseFloat(fmt.cellWidth))} × {inchesToMm(parseFloat(fmt.cellHeight))} mm
+        {n} pro Blatt · {inchesToMm(parseFloat(fmt.cellWidth))} × {inchesToMm(parseFloat(fmt.cellHeight))} mm
         {qr !== null && ` · QR ${qr} mm`}
       </div>
       {qr !== null && qr < 25 && (
         <output className="text-[13px] text-amber-600 dark:text-amber-400">
-          Small QR code. Test one print first, especially for links or curved surfaces.
+          Kleiner QR-Code. Teste zuerst einen Ausdruck, besonders für Links oder gewölbte Oberflächen.
         </output>
       )}
       <label htmlFor="print-cut" className="flex gap-2 items-center cursor-pointer">
         <Checkbox id="print-cut" checked={!!fmt.cutLines} onCheckedChange={(v) => f.setCuts(v === true)} />
-        Cut lines
+        Schnittlinien
       </label>
       {n > 1 && (
         <>
           <div className="flex justify-between gap-2 items-center">
-            <label htmlFor="sheet-start">Start position</label>
+            <label htmlFor="sheet-start">Startposition</label>
             <select
               id="sheet-start"
               className={cn(input, 'w-auto')}
@@ -153,7 +155,7 @@ export function SheetOptions({ format: f }: { format: FormatState }) {
               {Array.from({ length: Math.min(n, 1000) }, (_, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: fixed sheet position
                 <option key={i} value={i + 1}>
-                  {i + 1} · Row {Math.floor(i / fmt.columns) + 1}, col {(i % fmt.columns) + 1}
+                  {i + 1} · Zeile {Math.floor(i / fmt.columns) + 1}, Spalte {(i % fmt.columns) + 1}
                 </option>
               ))}
             </select>
@@ -165,14 +167,14 @@ export function SheetOptions({ format: f }: { format: FormatState }) {
               checked={f.fill}
               onCheckedChange={(v) => f.setFill(v === true)}
             />
-            Fill sheet {f.fill && `(${n - start + 1} labels)`}
+            Blatt füllen {f.fill && `(${n - start + 1} Etiketten)`}
           </label>
           {!f.single && (
-            <p className={caption}>Select one bin to fill the remaining positions with its label.</p>
+            <p className={caption}>Wähle eine {t.bin} aus, um die restlichen Positionen mit ihrem Etikett zu füllen.</p>
           )}
         </>
       )}
-      <p className={caption}>Print at actual size (100%) with printer margins off.</p>
+      <p className={caption}>In tatsächlicher Größe (100 %) und ohne Druckerränder drucken.</p>
     </div>
   );
 }

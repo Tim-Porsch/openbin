@@ -19,22 +19,22 @@ import { mapAiError } from '../aiErrors';
 
 describe('mapAiError (command fallback)', () => {
   it('maps 422 to API key message', () => {
-    expect(mapAiError(new ApiError(422, 'fail'), 'Couldn\'t understand that command — try rephrasing')).toBe('Invalid API key or model — check Settings > AI');
+    expect(mapAiError(new ApiError(422, 'fail'), 'Befehl konnte nicht verstanden werden – versuch es anders zu formulieren')).toBe('Ungültiger API-Schlüssel oder ungültiges Modell – prüfe Einstellungen > KI');
   });
 
   it('maps 429 to rate limit message', () => {
-    expect(mapAiError(new ApiError(429, 'fail'), 'Couldn\'t understand that command — try rephrasing')).toBe('AI provider rate limited — wait a moment and try again');
+    expect(mapAiError(new ApiError(429, 'fail'), 'Befehl konnte nicht verstanden werden – versuch es anders zu formulieren')).toBe('KI-Anbieter begrenzt Anfragen – warte einen Moment und versuch es noch einmal');
   });
 
   it('maps 502 to provider error message', () => {
-    expect(mapAiError(new ApiError(502, 'fail'), 'Couldn\'t understand that command — try rephrasing')).toBe('Your AI provider returned an error — verify your settings');
+    expect(mapAiError(new ApiError(502, 'fail'), 'Befehl konnte nicht verstanden werden – versuch es anders zu formulieren')).toBe('Dein KI-Anbieter hat einen Fehler zurückgegeben – prüfe deine Einstellungen');
   });
 
   it('maps unknown error to generic message', () => {
-    expect(mapAiError(new TypeError('oops'), 'Couldn\'t understand that command — try rephrasing')).toBe('Couldn\'t understand that command — try rephrasing');
+    expect(mapAiError(new TypeError('oops'), 'Befehl konnte nicht verstanden werden – versuch es anders zu formulieren')).toBe('Befehl konnte nicht verstanden werden – versuch es anders zu formulieren');
   });
 
   it('maps 422 VALIDATION_ERROR to actual message', () => {
-    expect(mapAiError(new ApiError(422, 'text must be 5000 characters or less', 'VALIDATION_ERROR'), 'Couldn\'t understand that command — try rephrasing')).toBe('text must be 5000 characters or less');
+    expect(mapAiError(new ApiError(422, 'text must be 5000 characters or less', 'VALIDATION_ERROR'), 'Befehl konnte nicht verstanden werden – versuch es anders zu formulieren')).toBe('text must be 5000 characters or less');
   });
 });

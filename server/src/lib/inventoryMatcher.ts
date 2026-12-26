@@ -1,7 +1,8 @@
-import { d, query } from '../db.js';
+import { d, getDialect, query } from '../db.js';
 import { buildSearchProbes, normalizeForCompare } from './inventoryMatch.js';
 
 function sqlNormalizeName(col: string): string {
+  if (getDialect() === 'sqlite') return `inventory_normalize(${col})`;
   return `LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(${col}, '-', ' '), '''', ' '), '/', ' '), '&', ' '), '#', ' '), '.', ' '), ',', ' '), ':', ' '))`;
 }
 

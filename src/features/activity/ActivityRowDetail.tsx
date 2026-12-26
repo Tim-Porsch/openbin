@@ -1,21 +1,31 @@
 import { Badge } from '@/components/ui/badge';
-import { categoryHeader, cn, firstName, formatDate } from '@/lib/utils';
+import { useTerminology } from '@/lib/terminology';
+import { categoryHeader, cn, firstName } from '@/lib/utils';
 import type { ActivityLogEntry } from '@/types';
-import { getActionBadgeLabel, getActionColor, renderChangeDiff } from './activityHelpers';
+import { getActionBadgeLabel, getActionColor, getEntityTypeLabel, renderChangeDiff } from './activityHelpers';
 
 interface ActivityRowDetailProps {
   entry: ActivityLogEntry;
   onNavigate?: () => void;
 }
 
+const DATE_FMT = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
 export function ActivityRowDetail({ entry, onNavigate }: ActivityRowDetailProps) {
-  const changeDiffs = renderChangeDiff(entry);
+  const t = useTerminology();
+  const changeDiffs = renderChangeDiff(entry, t);
+  const createdDate = new Date(entry.created_at);
+  const createdLabel = Number.isNaN(createdDate.getTime()) ? entry.created_at : DATE_FMT.format(createdDate);
 
   return (
     <div className="px-3 py-3 lg:pl-[52px] pl-[50px] border-b border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--accent)_3%,var(--bg-flat))]">
       <div className="flex gap-1.5 mb-2.5 lg:hidden">
         <Badge variant="outline" className="text-[11px] capitalize">
-          {entry.entity_type}
+          {getEntityTypeLabel(entry.entity_type, t)}
         </Badge>
         <Badge
           className={cn(
@@ -30,7 +40,7 @@ export function ActivityRowDetail({ entry, onNavigate }: ActivityRowDetailProps)
 
       {changeDiffs && changeDiffs.length > 0 && (
         <div className="mb-2.5">
-          <div className={cn(categoryHeader, 'mb-1.5')}>Changes</div>
+          <div className={cn(categoryHeader, 'mb-1.5')}>Änderungen</div>
           <div className="flex flex-col gap-1.5">
             {changeDiffs.map((d) => (
               <div key={d.field} className="flex items-baseline gap-2 text-[12px] flex-wrap">
@@ -53,16 +63,16 @@ export function ActivityRowDetail({ entry, onNavigate }: ActivityRowDetailProps)
       )}
 
       <div className={cn('flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--text-tertiary)]', changeDiffs && 'pt-2 border-t border-[var(--border-subtle)]')}>
-        <span title={entry.display_name}>User: {firstName(entry.display_name)}</span>
-        <span>Auth: {entry.auth_method === 'api_key' && entry.api_key_name ? `API: ${entry.api_key_name}` : entry.auth_method ?? 'unknown'}</span>
-        <span>{formatDate(entry.created_at)}</span>
+        <span title={entry.display_name}>Benutzer: {firstName(entry.display_name)}</span>
+        <span>Authentifizierung: {entry.auth_method === 'api_key' && entry.api_key_name ? `API: ${entry.api_key_name}` : entry.auth_method ?? 'unbekannt'}</span>
+        <span>{createdLabel}</span>
         {onNavigate && (
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onNavigate(); }}
             className="text-[var(--accent)] hover:underline font-medium"
           >
-            View {entry.entity_type}
+            {getEntityTypeLabel(entry.entity_type, t)} ansehen
           </button>
         )}
       </div>

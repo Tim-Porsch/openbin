@@ -86,7 +86,7 @@ function TagColorPickerBody({ currentColor, onColorChange, tagName, onClearClose
       {/* Preview badge */}
       {tagName && (
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-[var(--text-quaternary)]">Preview</span>
+          <span className="text-[11px] font-medium text-[var(--text-quaternary)]">Vorschau</span>
           <Badge variant="secondary" className="text-[13px]" style={previewStyle}>
             {tagName}
           </Badge>
@@ -108,8 +108,8 @@ function TagColorPickerBody({ currentColor, onColorChange, tagName, onClearClose
               ? 'border-[var(--accent)] bg-[var(--bg-base)]'
               : 'border-[var(--border-flat)] bg-[var(--bg-base)] hover:border-[var(--text-tertiary)]'
           )}
-          aria-label="None"
-          title="None"
+          aria-label="Keine Farbe"
+          title="Keine Farbe"
         >
           {!currentColor && <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />}
         </button>
@@ -119,8 +119,8 @@ function TagColorPickerBody({ currentColor, onColorChange, tagName, onClearClose
             e.stopPropagation();
             onColorChange('black');
           }}
-          title="Black"
-          aria-label="Black"
+          title="Schwarz"
+          aria-label="Schwarz"
           className={cn(
             'h-8 w-8 rounded-full transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-flat)]',
             isBlack
@@ -135,8 +135,8 @@ function TagColorPickerBody({ currentColor, onColorChange, tagName, onClearClose
             e.stopPropagation();
             onColorChange('white');
           }}
-          title="White"
-          aria-label="White"
+          title="Weiß"
+          aria-label="Weiß"
           className={cn(
             'h-8 w-8 rounded-full border border-[var(--border-subtle)] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-flat)]',
             isWhite
@@ -151,8 +151,8 @@ function TagColorPickerBody({ currentColor, onColorChange, tagName, onClearClose
             e.stopPropagation();
             onColorChange(buildColorKey('neutral', currentShade));
           }}
-          title="Gray"
-          aria-label="Gray"
+          title="Grau"
+          aria-label="Grau"
           className={cn(
             'h-8 w-8 rounded-full transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-flat)]',
             isNeutral
@@ -169,7 +169,7 @@ function TagColorPickerBody({ currentColor, onColorChange, tagName, onClearClose
           ref={barRef}
           role="slider"
           tabIndex={0}
-          aria-label="Hue"
+          aria-label="Farbton"
           aria-valuemin={0}
           aria-valuemax={360}
           aria-valuenow={currentHue ?? 0}
@@ -216,7 +216,7 @@ function TagColorPickerBody({ currentColor, onColorChange, tagName, onClearClose
                   e.stopPropagation();
                   onColorChange(buildColorKey(activeHue, i));
                 }}
-                aria-label={`Shade ${i + 1} of ${SHADE_COUNT}`}
+                aria-label={`Abstufung ${i + 1} von ${SHADE_COUNT}`}
                 className={cn(
                   'flex-1 h-10 transition-all cursor-pointer',
                   i === 0 && 'rounded-l-lg',
@@ -303,7 +303,7 @@ function TagColorPickerPopover({ currentColor, onColorChange, tagName }: TagColo
 
   return (
     <div className="relative">
-      <Tooltip content="Pick tag color">
+      <Tooltip content="Tag-Farbe wählen">
         <button
           ref={triggerRef}
           type="button"
@@ -312,7 +312,7 @@ function TagColorPickerPopover({ currentColor, onColorChange, tagName }: TagColo
             toggle();
           }}
           className="h-9 w-9 rounded-[var(--radius-lg)] flex items-center justify-center hover:bg-[var(--bg-active)] transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
-          aria-label="Pick tag color"
+          aria-label="Tag-Farbe wählen"
         >
           {currentPreset ? (
             <span className="h-[18px] w-[18px] rounded-full" style={{ backgroundColor: currentPreset.bgCss }} />

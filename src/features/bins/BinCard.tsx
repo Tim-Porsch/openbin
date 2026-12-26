@@ -225,7 +225,7 @@ export const BinCard = React.memo(function BinCard({ bin, index = 0, onTagClick,
           tabIndex={0}
           className="relative mt-0.5 h-5 w-5 shrink-0 appearance-none bg-transparent border-none p-0"
           onClick={handleCheckboxClick}
-          aria-label="Select"
+          aria-label="Auswählen"
         >
           {/* Default icon — fades out on hover (hover:hover targets pointer devices only) */}
           {isVisible?.('icon') !== false && (

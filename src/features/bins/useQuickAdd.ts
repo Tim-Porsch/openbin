@@ -77,12 +77,12 @@ export function useQuickAdd(options: UseQuickAddOptions) {
         const items = parsed.map((p) => toItemPayload(p));
         if (items.length > 0 && binId) {
           await addItemsToBin(binId, items);
-          showToast({ message: `Added ${items.length} item${items.length !== 1 ? 's' : ''}` });
+          showToast({ message: `${items.length} ${items.length === 1 ? 'Gegenstand' : 'Gegenstände'} hinzugefügt` });
         }
       }
       setValue('');
     } catch {
-      showToast({ message: 'Failed to add item' });
+      showToast({ message: 'Gegenstand konnte nicht hinzugefügt werden' });
     } finally {
       setSaving(false);
     }
@@ -96,7 +96,7 @@ export function useQuickAdd(options: UseQuickAddOptions) {
     if (lines.length === 0) return;
     const capped = lines.slice(0, 500);
     if (lines.length > 500) {
-      showToast({ message: `Pasted ${lines.length} lines — only the first 500 will be added`, variant: 'warning' });
+      showToast({ message: `${lines.length} Zeilen eingefügt – nur die ersten 500 werden hinzugefügt`, variant: 'warning' });
     }
     const parsed = capped.map((s) => parseItemQuantity(s));
     setSaving(true);
@@ -108,12 +108,12 @@ export function useQuickAdd(options: UseQuickAddOptions) {
         const items = parsed.map((p) => toItemPayload(p));
         if (binId) {
           await addItemsToBin(binId, items);
-          showToast({ message: `Added ${items.length} items` });
+          showToast({ message: `${items.length} ${items.length === 1 ? 'Gegenstand' : 'Gegenstände'} hinzugefügt` });
         }
       }
       setValue('');
     } catch {
-      showToast({ message: 'Failed to add items' });
+      showToast({ message: 'Gegenstände konnten nicht hinzugefügt werden' });
     } finally {
       setSaving(false);
     }
@@ -176,11 +176,11 @@ export function useQuickAdd(options: UseQuickAddOptions) {
         const items = selected.map((item) => item.quantity ? { name: item.name, quantity: item.quantity } : item.name);
         if (binId) {
           await addItemsToBin(binId, items);
-          showToast({ message: `Added ${selected.length} item${selected.length !== 1 ? 's' : ''}` });
+          showToast({ message: `${selected.length} ${selected.length === 1 ? 'Gegenstand' : 'Gegenstände'} hinzugefügt` });
         }
       }
     } catch {
-      showToast({ message: 'Failed to add items' });
+      showToast({ message: 'Gegenstände konnten nicht hinzugefügt werden' });
     }
     reset();
   }

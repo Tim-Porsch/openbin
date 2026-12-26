@@ -37,7 +37,7 @@ export function SortHeader<C extends string>({
     <button
       type="button"
       onClick={handleClick}
-      aria-label={active ? `${label}, sorted ${currentDirection === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${label}`}
+      aria-label={active ? `${label}, sortiert ${currentDirection === 'asc' ? 'aufsteigend' : 'absteigend'}` : `Nach ${label} sortieren`}
       className={cn(
         'ui-col-header flex items-center gap-0.5 transition-colors min-h-[44px] -my-2',
         active ? 'text-[var(--text-primary)]' : 'hover:text-[var(--text-secondary)]',

@@ -68,7 +68,7 @@ export function useSharedBin(token: string | undefined) {
     setError(null);
     apiFetch<SharedBin>(`/api/shared/${token}`)
       .then((data) => { if (!cancelled) setBin(data); })
-      .catch((err) => { if (!cancelled) setError(err.message || 'Not found'); })
+      .catch((err) => { if (!cancelled) setError(err.message || 'Nicht gefunden'); })
       .finally(() => { if (!cancelled) setIsLoading(false); });
     return () => { cancelled = true; };
   }, [token]);

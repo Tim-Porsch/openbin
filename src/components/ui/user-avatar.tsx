@@ -22,7 +22,7 @@ export function UserAvatar({ avatarUrl, displayName, size = 'sm', className }: U
     return (
       <img
         src={avatarUrl}
-        alt={displayName ? `${displayName}'s avatar` : 'User avatar'}
+        alt={displayName ? `Profilbild von ${displayName}` : 'Profilbild'}
         className={cn('rounded-full object-cover shrink-0', sizeClasses[size], className)}
       />
     );
@@ -31,7 +31,7 @@ export function UserAvatar({ avatarUrl, displayName, size = 'sm', className }: U
   return (
     <div
       role="img"
-      aria-label={displayName ?? 'User avatar'}
+      aria-label={displayName ?? 'Profilbild'}
       className={cn(
         'rounded-full bg-[var(--bg-active)] flex items-center justify-center font-semibold text-[var(--text-secondary)] shrink-0',
         sizeClasses[size],

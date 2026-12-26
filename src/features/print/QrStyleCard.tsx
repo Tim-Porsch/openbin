@@ -13,25 +13,25 @@ import type { QrStyleOptions } from './usePrintSettings';
 import { DEFAULT_QR_STYLE, isDefaultQrStyle } from './usePrintSettings';
 
 const DOT_TYPES: { key: QrStyleOptions['dotType']; label: string }[] = [
-  { key: 'square', label: 'Square' },
-  { key: 'rounded', label: 'Rounded' },
-  { key: 'dots', label: 'Dots' },
-  { key: 'classy', label: 'Classy' },
-  { key: 'classy-rounded', label: 'Classy R.' },
-  { key: 'extra-rounded', label: 'Extra R.' },
+  { key: 'square', label: 'Quadratisch' },
+  { key: 'rounded', label: 'Abgerundet' },
+  { key: 'dots', label: 'Punkte' },
+  { key: 'classy', label: 'Elegant' },
+  { key: 'classy-rounded', label: 'Elegant abg.' },
+  { key: 'extra-rounded', label: 'Stark abg.' },
 ];
 
 const CORNER_SQUARE_TYPES: { key: string; label: string }[] = [
-  { key: '', label: 'Auto' },
-  { key: 'square', label: 'Square' },
-  { key: 'dot', label: 'Rounded' },
-  { key: 'extra-rounded', label: 'Extra R.' },
+  { key: '', label: 'Automatisch' },
+  { key: 'square', label: 'Quadratisch' },
+  { key: 'dot', label: 'Abgerundet' },
+  { key: 'extra-rounded', label: 'Stark abg.' },
 ];
 
 const CORNER_DOT_TYPES: { key: string; label: string }[] = [
-  { key: '', label: 'Auto' },
-  { key: 'square', label: 'Square' },
-  { key: 'dot', label: 'Rounded' },
+  { key: '', label: 'Automatisch' },
+  { key: 'square', label: 'Quadratisch' },
+  { key: 'dot', label: 'Abgerundet' },
 ];
 
 const ERROR_LEVELS: { key: QrStyleOptions['errorCorrection']; label: string }[] = [
@@ -113,7 +113,7 @@ function MiniPreview({ style }: { style: QrStyleOptions }) {
         {dataUrl ? (
           <img
             src={dataUrl}
-            alt="QR preview"
+            alt="QR-Vorschau"
             className="transition-opacity duration-250"
             style={{
               width: QR_PREVIEW_SIZE,
@@ -212,7 +212,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
         >
           <div className="row">
             <QrCode className="h-4 w-4 text-[var(--text-tertiary)]" />
-            <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">QR Style</Label>
+            <Label className="text-[15px] font-semibold text-[var(--text-primary)] pointer-events-none">QR-Stil</Label>
           </div>
           <ChevronDown className={cn(
             'h-5 w-5 text-[var(--text-tertiary)] transition-transform duration-200',
@@ -226,7 +226,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
 
             {/* Dot Style */}
             <div className="px-1">
-              <SectionLabel>Dot Style</SectionLabel>
+              <SectionLabel>Punktstil</SectionLabel>
               <OptionGroup
                 options={DOT_TYPES}
                 value={qrStyle.dotType}
@@ -237,16 +237,16 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
 
             {/* Dot Color */}
             <div className="px-1">
-              <QrColorPicker value={qrStyle.dotColor} onChange={(v) => update('dotColor', v)} label="Dot Color" />
+              <QrColorPicker value={qrStyle.dotColor} onChange={(v) => update('dotColor', v)} label="Punktfarbe" />
             </div>
 
             {/* Advanced */}
             <div className="px-1">
-              <Disclosure label="Advanced" indicator={advancedModified}>
+              <Disclosure label="Erweitert" indicator={advancedModified}>
                 <div className="space-y-3">
                   {/* Corner Square Style */}
                   <div>
-                    <SectionLabel>Corner Square Style</SectionLabel>
+                    <SectionLabel>Eckquadrat-Stil</SectionLabel>
                     <OptionGroup
                       options={CORNER_SQUARE_TYPES}
                       value={qrStyle.cornerSquareType}
@@ -255,7 +255,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
                     />
                     {qrStyle.cornerSquareType && (
                       <div className="mt-3">
-                        <QrColorPicker value={qrStyle.cornerSquareColor} onChange={(v) => update('cornerSquareColor', v)} label="Corner Square Color" />
+                        <QrColorPicker value={qrStyle.cornerSquareColor} onChange={(v) => update('cornerSquareColor', v)} label="Eckquadrat-Farbe" />
                       </div>
                     )}
                   </div>
@@ -264,7 +264,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
 
                   {/* Corner Dot Style */}
                   <div>
-                    <SectionLabel>Corner Dot Style</SectionLabel>
+                    <SectionLabel>Eckpunkt-Stil</SectionLabel>
                     <OptionGroup
                       options={CORNER_DOT_TYPES}
                       value={qrStyle.cornerDotType}
@@ -273,7 +273,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
                     />
                     {qrStyle.cornerDotType && (
                       <div className="mt-3">
-                        <QrColorPicker value={qrStyle.cornerDotColor} onChange={(v) => update('cornerDotColor', v)} label="Corner Dot Color" />
+                        <QrColorPicker value={qrStyle.cornerDotColor} onChange={(v) => update('cornerDotColor', v)} label="Eckpunkt-Farbe" />
                       </div>
                     )}
                   </div>
@@ -283,7 +283,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
                   {/* Gradient */}
                   <div>
                     <div className="row-spread mb-2">
-                      <SectionLabel>Gradient</SectionLabel>
+                      <SectionLabel>Verlauf</SectionLabel>
                       <Switch checked={qrStyle.useGradient} onCheckedChange={(v) => update('useGradient', v)} />
                     </div>
                     {qrStyle.useGradient && (
@@ -297,11 +297,11 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
                           onChange={(v) => update('gradientType', v)}
                           size="sm"
                         />
-                        <QrColorPicker value={qrStyle.gradientColor1} onChange={(v) => update('gradientColor1', v)} label="Start Color" />
-                        <QrColorPicker value={qrStyle.gradientColor2} onChange={(v) => update('gradientColor2', v)} label="End Color" />
+                        <QrColorPicker value={qrStyle.gradientColor1} onChange={(v) => update('gradientColor1', v)} label="Startfarbe" />
+                        <QrColorPicker value={qrStyle.gradientColor2} onChange={(v) => update('gradientColor2', v)} label="Endfarbe" />
                         <div>
                           <div className="row-spread mb-1.5">
-                            <span className="text-[12px] text-[var(--text-secondary)] font-medium">Rotation</span>
+                            <span className="text-[12px] text-[var(--text-secondary)] font-medium">Drehung</span>
                             <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums font-medium">{qrStyle.gradientRotation}°</span>
                           </div>
                           <input
@@ -311,7 +311,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
                             step={15}
                             value={qrStyle.gradientRotation}
                             onChange={(e) => update('gradientRotation', parseInt(e.target.value, 10))}
-                            aria-label="Gradient rotation angle"
+                            aria-label="Winkel der Verlaufsdrehung"
                             className="qr-range-slider w-full"
                             list="rotation-ticks"
                           />
@@ -334,7 +334,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
 
                   {/* Error Correction */}
                   <div>
-                    <SectionLabel>Error Correction</SectionLabel>
+                    <SectionLabel>Fehlerkorrektur</SectionLabel>
                     <OptionGroup
                       options={ERROR_LEVELS}
                       value={qrStyle.errorCorrection}
@@ -356,7 +356,7 @@ export function QrStyleCard({ qrStyle, onUpdateStyle, expanded, onExpandedChange
                   className="w-full"
                 >
                   <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                  Reset QR Style
+                  QR-Stil zurücksetzen
                 </Button>
               </div>
             )}

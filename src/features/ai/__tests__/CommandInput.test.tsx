@@ -61,9 +61,9 @@ vi.mock('@/features/areas/useAreas', () => ({
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
-    location: 'location', locations: 'locations', Location: 'Location', Locations: 'Locations',
-    area: 'area', areas: 'areas', Area: 'Area', Areas: 'Areas',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
   }),
 }));
 
@@ -144,19 +144,19 @@ describe('CommandInput (chat shell)', () => {
   };
 
   function getComposer() {
-    // The composer textarea carries aria-label="Ask AI". The dialog title also has the
-    // text "Ask AI", so we filter by role to disambiguate.
-    return screen.getByRole('textbox', { name: 'Ask AI' }) as HTMLTextAreaElement;
+    // The composer textarea carries aria-label="KI fragen". The dialog title also has the
+    // text "KI fragen", so we filter by role to disambiguate.
+    return screen.getByRole('textbox', { name: 'KI fragen' }) as HTMLTextAreaElement;
   }
 
   it('renders the composer and empty-state examples when there are no turns', () => {
     render(<CommandInput {...defaultProps} />);
 
     expect(getComposer()).toBeDefined();
-    expect(screen.getByLabelText('Send')).toBeDefined();
+    expect(screen.getByLabelText('Senden')).toBeDefined();
     // Empty-state example list — at least one known example from the default (non-scoped) list
-    expect(screen.getByText(/Where is the cordless drill/)).toBeDefined();
-    expect(screen.getByText(/Duplicate the Power Tools/)).toBeDefined();
+    expect(screen.getByText(/Wo ist der Akkuschrauber/)).toBeDefined();
+    expect(screen.getByText(/Elektrowerkzeuge/)).toBeDefined();
   });
 
   it('submits typed text via Cmd+Enter and calls the mocked streaming ask', async () => {
@@ -192,7 +192,7 @@ describe('CommandInput (chat shell)', () => {
     render(<CommandInput {...defaultProps} />);
 
     fireEvent.change(getComposer(), { target: { value: 'where is glass cleaner?' } });
-    fireEvent.click(screen.getByLabelText('Send'));
+    fireEvent.click(screen.getByLabelText('Senden'));
 
     await waitFor(() => {
       expect(screen.getByText('Glass cleaner is in the Kitchen bin.')).toBeDefined();
@@ -211,13 +211,13 @@ describe('CommandInput (chat shell)', () => {
     render(<CommandInput {...defaultProps} />);
 
     fireEvent.change(getComposer(), { target: { value: 'add hammer to tools' } });
-    fireEvent.click(screen.getByLabelText('Send'));
+    fireEvent.click(screen.getByLabelText('Senden'));
 
     await waitFor(() => {
       expect(screen.getByText('Add hammer to Tools')).toBeDefined();
     });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^Apply/ })).toBeDefined();
+      expect(screen.getByRole('button', { name: /anwenden/ })).toBeDefined();
     });
   });
 
@@ -237,9 +237,9 @@ describe('CommandInput (chat shell)', () => {
     render(<CommandInput {...defaultProps} />);
 
     fireEvent.change(getComposer(), { target: { value: 'add hammer to tools' } });
-    fireEvent.click(screen.getByLabelText('Send'));
+    fireEvent.click(screen.getByLabelText('Senden'));
 
-    const applyButton = await screen.findByRole('button', { name: /^Apply/ });
+    const applyButton = await screen.findByRole('button', { name: /anwenden/ });
 
     await act(async () => {
       fireEvent.click(applyButton);
@@ -262,7 +262,7 @@ describe('CommandInput (chat shell)', () => {
     const { rerender } = render(<CommandInput open={true} onOpenChange={onOpenChange} />);
 
     fireEvent.change(getComposer(), { target: { value: 'where is the tape?' } });
-    fireEvent.click(screen.getByLabelText('Send'));
+    fireEvent.click(screen.getByLabelText('Senden'));
 
     await waitFor(() => {
       expect(screen.getByText('Found it.')).toBeDefined();
@@ -274,7 +274,7 @@ describe('CommandInput (chat shell)', () => {
     rerender(<CommandInput open={true} onOpenChange={onOpenChange} />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Where is the cordless drill/)).toBeDefined();
+      expect(screen.getByText(/Wo ist der Akkuschrauber/)).toBeDefined();
     });
     expect(screen.queryByText('Found it.')).toBeNull();
   });
@@ -298,7 +298,7 @@ describe('CommandInput (chat shell)', () => {
     render(<CommandInput open={true} onOpenChange={onOpenChange} />);
 
     fireEvent.change(getComposer(), { target: { value: 'where is glass cleaner?' } });
-    fireEvent.click(screen.getByLabelText('Send'));
+    fireEvent.click(screen.getByLabelText('Senden'));
 
     await waitFor(() => {
       expect(screen.getByText('Kitchen Supplies')).toBeDefined();
@@ -307,7 +307,7 @@ describe('CommandInput (chat shell)', () => {
     fireEvent.click(screen.getByText('Kitchen Supplies'));
 
     expect(mockNavigate).toHaveBeenCalledWith('/bin/b-kitchen', {
-      state: { backLabel: 'Bins', backPath: '/bins' },
+      state: { backLabel: 'Kisten', backPath: '/bins' },
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -317,17 +317,17 @@ describe('CommandInput (chat shell)', () => {
     render(<CommandInput {...defaultProps} />);
 
     // Empty state: no button yet — nothing to reset.
-    expect(screen.queryByLabelText('New chat')).toBeNull();
+    expect(screen.queryByLabelText('Neuer Chat')).toBeNull();
 
     fireEvent.change(getComposer(), { target: { value: 'where is the tape?' } });
-    fireEvent.click(screen.getByLabelText('Send'));
+    fireEvent.click(screen.getByLabelText('Senden'));
 
     await waitFor(() => {
       expect(screen.getByText('Found it.')).toBeDefined();
     });
 
     // With turns present, the button is visible.
-    expect(screen.getByLabelText('New chat')).toBeDefined();
+    expect(screen.getByLabelText('Neuer Chat')).toBeDefined();
   });
 
   it('clicking "New chat" abandons the current chat and restores the empty state', async () => {
@@ -335,19 +335,19 @@ describe('CommandInput (chat shell)', () => {
     render(<CommandInput {...defaultProps} />);
 
     fireEvent.change(getComposer(), { target: { value: 'where is the tape?' } });
-    fireEvent.click(screen.getByLabelText('Send'));
+    fireEvent.click(screen.getByLabelText('Senden'));
 
     await waitFor(() => {
       expect(screen.getByText('Found it.')).toBeDefined();
     });
 
-    fireEvent.click(screen.getByLabelText('New chat'));
+    fireEvent.click(screen.getByLabelText('Neuer Chat'));
 
     // Previous answer is gone and the empty-state examples return.
     expect(screen.queryByText('Found it.')).toBeNull();
-    expect(screen.getByText(/Where is the cordless drill/)).toBeDefined();
+    expect(screen.getByText(/Wo ist der Akkuschrauber/)).toBeDefined();
     // And the button hides itself since there are no turns to reset.
-    expect(screen.queryByLabelText('New chat')).toBeNull();
+    expect(screen.queryByLabelText('Neuer Chat')).toBeNull();
   });
 
   it('clicking "New chat" while a request is in flight aborts the stream and clears the thread', async () => {
@@ -359,19 +359,19 @@ describe('CommandInput (chat shell)', () => {
     render(<CommandInput {...defaultProps} />);
 
     fireEvent.change(getComposer(), { target: { value: 'slow query' } });
-    fireEvent.click(screen.getByLabelText('Send'));
+    fireEvent.click(screen.getByLabelText('Senden'));
 
     // The thinking turn flushes and the "New chat" button becomes available.
     await waitFor(() => {
-      expect(screen.getByLabelText('New chat')).toBeDefined();
+      expect(screen.getByLabelText('Neuer Chat')).toBeDefined();
     });
 
-    fireEvent.click(screen.getByLabelText('New chat'));
+    fireEvent.click(screen.getByLabelText('Neuer Chat'));
 
     expect(mockCancelAsk).toHaveBeenCalled();
     // Empty state is back — the in-flight request is abandoned.
-    expect(screen.getByText(/Where is the cordless drill/)).toBeDefined();
-    expect(screen.queryByLabelText('New chat')).toBeNull();
+    expect(screen.getByText(/Wo ist der Akkuschrauber/)).toBeDefined();
+    expect(screen.queryByLabelText('Neuer Chat')).toBeNull();
 
     // Release the hanging promise so no dangling handlers.
     if (resolveAsk) (resolveAsk as (v: unknown) => void)({ answer: 'late', matches: [] });
@@ -389,8 +389,8 @@ describe('CommandInput (chat shell)', () => {
     fireEvent.change(textarea, { target: { value: 'where is the tape?' } });
     fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
 
-    const retryButton = await screen.findByRole('button', { name: /retry/i });
-    expect(screen.getByText(/Request failed/i)).toBeDefined();
+    const retryButton = await screen.findByRole('button', { name: /erneut versuchen/i });
+    expect(screen.getByText(/Anfrage fehlgeschlagen/i)).toBeDefined();
 
     await act(async () => {
       fireEvent.click(retryButton);

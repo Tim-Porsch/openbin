@@ -16,10 +16,10 @@ export function DemoBrowseStep({ onNext }: { onNext: () => void }) {
   return (
     <div className="flex flex-col items-center text-center">
       <h2 className="text-[22px] font-bold text-[var(--text-primary)] mb-2">
-        Your bin, organized
+        Deine Kiste, perfekt organisiert
       </h2>
       <p className="text-[14px] text-[var(--text-tertiary)] mb-5 leading-relaxed">
-        Each bin gets a card with its contents, tags, and a QR code you can print and stick on the container.
+        Jede Kiste bekommt eine Karte mit ihrem Inhalt, Tags und einem QR-Code, den du drucken und auf den Behälter kleben kannst.
       </p>
       <BinPreviewCard
         name={DEMO_BIN.name}
@@ -45,7 +45,7 @@ export function DemoBrowseStep({ onNext }: { onNext: () => void }) {
         onClick={onNext}
         className="w-full rounded-[var(--radius-md)] h-11 text-[15px]"
       >
-        Finish Tour
+        Tour beenden
       </Button>
     </div>
   );

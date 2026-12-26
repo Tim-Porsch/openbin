@@ -9,12 +9,12 @@ interface SearchInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEleme
   children?: ReactNode;
   /** Show a clear button and call this when clicked */
   onClear?: () => void;
-  /** aria-label for the clear button (default: "Clear search") */
+  /** aria-label for the clear button (default: "Suche löschen") */
   clearLabel?: string;
 }
 
 const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
-  ({ containerClassName, className, children, onClear, clearLabel = 'Clear search', ...props }, ref) => {
+  ({ containerClassName, className, children, onClear, clearLabel = 'Suche löschen', ...props }, ref) => {
     return (
       <div
         className={cn(

@@ -18,7 +18,7 @@ export function useBinCardInteraction({ binId, index, selectable, onSelect, sear
   const loc = useLocation();
   const t = useTerminology();
   const backPath = loc.pathname + loc.search;
-  const backLabel = loc.pathname === '/' ? 'Home' : t.Bins;
+  const backLabel = loc.pathname === '/' ? 'Startseite' : t.Bins;
   const navState = { backLabel, backPath, searchQuery, sort, filters };
 
   return useEntitySelectionInteraction({

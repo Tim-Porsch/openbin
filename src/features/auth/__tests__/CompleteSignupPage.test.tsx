@@ -33,16 +33,16 @@ describe('CompleteSignupPage', () => {
 
   it('disables continue until ToS box is checked', () => {
     render(<MemoryRouter><CompleteSignupPage /></MemoryRouter>);
-    const button = screen.getByRole('button', { name: /continue/i });
+    const button = screen.getByRole('button', { name: /weiter/i });
     expect(button).toBeDisabled();
   });
 
   it('calls /api/auth/complete-consent on submit', async () => {
     mockedApiFetch.mockResolvedValue({ currentTosVersion: '2026-03-31' });
     render(<MemoryRouter><CompleteSignupPage /></MemoryRouter>);
-    const checkbox = screen.getByRole('checkbox', { name: /Terms of Service/i });
+    const checkbox = screen.getByRole('checkbox', { name: /Nutzungsbedingungen/i });
     fireEvent.click(checkbox);
-    const button = screen.getByRole('button', { name: /continue/i });
+    const button = screen.getByRole('button', { name: /weiter/i });
     expect(button).not.toBeDisabled();
     fireEvent.click(button);
     await waitFor(() => {
@@ -55,6 +55,6 @@ describe('CompleteSignupPage', () => {
 
   it('hides marketing checkbox when marketingOptInVisible is false', () => {
     render(<MemoryRouter><CompleteSignupPage /></MemoryRouter>);
-    expect(screen.queryByRole('checkbox', { name: /product updates/i })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Produkt-Updates/i })).toBeNull();
   });
 });

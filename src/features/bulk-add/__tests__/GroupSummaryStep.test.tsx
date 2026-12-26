@@ -5,7 +5,7 @@ import { type BulkAddState, createGroupFromPhoto, createPhoto, initialState } fr
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin', bins: 'bins', Bin: 'Bin', Bins: 'Bins',
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
   }),
 }));
 
@@ -42,7 +42,7 @@ function renderStep(state: BulkAddState, props: Partial<React.ComponentProps<typ
 describe('GroupSummaryStep', () => {
   it('shows "Create N bins" header with the confirmed count', () => {
     renderStep(makeState());
-    expect(screen.getByText(/Create 2 Bins/)).toBeDefined();
+    expect(screen.getByText(/2 Kisten erstellen/)).toBeDefined();
   });
 
   it('renders each confirmed group with name', () => {
@@ -54,14 +54,14 @@ describe('GroupSummaryStep', () => {
   it('Create button calls onCreateAll', () => {
     const onCreateAll = vi.fn();
     renderStep(makeState(), { onCreateAll });
-    fireEvent.click(screen.getByRole('button', { name: /create 2 bins/i }));
+    fireEvent.click(screen.getByRole('button', { name: /2 Kisten erstellen/i }));
     expect(onCreateAll).toHaveBeenCalled();
   });
 
   it('clicking edit on a row dispatches SET_EDITING_FROM_SUMMARY + SET_CURRENT_INDEX + GO_TO_REVIEW', () => {
     const dispatch = vi.fn();
     renderStep(makeState(), { dispatch });
-    fireEvent.click(screen.getAllByRole('button', { name: /edit/i })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Bearbeite/i })[1]);
     expect(dispatch).toHaveBeenCalledWith({ type: 'SET_EDITING_FROM_SUMMARY', value: true });
     expect(dispatch).toHaveBeenCalledWith({ type: 'SET_CURRENT_INDEX', index: 1 });
     expect(dispatch).toHaveBeenCalledWith({ type: 'GO_TO_REVIEW' });
@@ -79,7 +79,7 @@ describe('GroupSummaryStep', () => {
       ],
     };
     renderStep(state);
-    expect(screen.getByText(/3 photos/)).toBeDefined();
+    expect(screen.getByText(/3 Fotos/)).toBeDefined();
   });
 
   it('shows unnamed groups in the list with an "Untitled bin" placeholder', () => {
@@ -90,8 +90,8 @@ describe('GroupSummaryStep', () => {
     const state: BulkAddState = { ...initialState, step: 'summary', groups: [g1, g2] };
     renderStep(state);
     expect(screen.getByText('Named bin')).toBeDefined();
-    expect(screen.getByText('Untitled bin')).toBeDefined();
-    expect(screen.getByText(/needs a name/)).toBeDefined();
+    expect(screen.getByText('Unbenannte Kiste')).toBeDefined();
+    expect(screen.getByText(/Name fehlt/)).toBeDefined();
   });
 
   it('Edit dispatches SET_CURRENT_INDEX with the global groups index even when unnamed groups precede the target', () => {
@@ -106,7 +106,7 @@ describe('GroupSummaryStep', () => {
     const state: BulkAddState = { ...initialState, step: 'summary', groups: [g1, g2, g3] };
     renderStep(state, { dispatch });
     // All three rows are visible now; click edit on the third row (G3)
-    fireEvent.click(screen.getAllByRole('button', { name: /edit/i })[2]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Bearbeite/i })[2]);
     expect(dispatch).toHaveBeenCalledWith({ type: 'SET_CURRENT_INDEX', index: 2 });
   });
 
@@ -117,7 +117,7 @@ describe('GroupSummaryStep', () => {
     const g2 = { ...createGroupFromPhoto(p2, null), name: '', status: 'pending' as const };
     const state: BulkAddState = { ...initialState, step: 'summary', groups: [g1, g2] };
     renderStep(state);
-    expect(screen.getByText(/Create 1 Bin/)).toBeDefined();
-    expect(screen.getByText(/1 unnamed bin won't be created/)).toBeDefined();
+    expect(screen.getByText(/1 Kiste erstellen/)).toBeDefined();
+    expect(screen.getByText(/1 unbenannte Kiste wird nicht erstellt/)).toBeDefined();
   });
 });

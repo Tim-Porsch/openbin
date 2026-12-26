@@ -6,7 +6,7 @@ export function PrivacyPage() {
   const appName = settings.appName;
 
   return (
-    <LegalPageLayout title="Privacy Policy" crossLink={{ to: '/terms', label: 'Terms of Service' }}>
+    <LegalPageLayout title="Datenschutzerklärung" crossLink={{ to: '/terms', label: 'Nutzungsbedingungen' }}>
       <Section title="1. Introduction">
         <P>
           This Privacy Policy explains how {appName} ("we", "us", "our") collects, uses, stores, and protects

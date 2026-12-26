@@ -27,7 +27,7 @@ export function MissingItemsReview({ items, query, canWrite }: {
         return (
           <section key={id} className={flatCard}>
             <h2 className="break-words px-4 py-3 font-semibold">
-              <Link to={`/bin/${id}`} state={{ backPath, backLabel: 'Items' }} className="hover:underline">
+              <Link to={`/bin/${id}`} state={{ backPath, backLabel: 'Gegenstände' }} className="hover:underline">
                 <Highlight text={bin.bin_name} query={query} />
               </Link>
               {locator && <span className="block text-sm font-normal text-[var(--text-secondary)]">{locator}</span>}
@@ -36,7 +36,7 @@ export function MissingItemsReview({ items, query, canWrite }: {
               <div key={item.id} className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-4 py-3">
                 <Link
                   to={`/bin/${id}`}
-                  state={{ backPath, backLabel: 'Items', searchQuery: item.name }}
+                  state={{ backPath, backLabel: 'Gegenstände', searchQuery: item.name }}
                   className="min-w-0 break-words text-sm"
                 >
                   <Highlight text={item.name} query={query} />

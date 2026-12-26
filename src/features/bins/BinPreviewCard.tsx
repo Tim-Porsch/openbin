@@ -5,6 +5,7 @@ import { useTagStyle } from '@/features/tags/useTagStyle';
 import { getCardRenderProps, parseCardStyle } from '@/lib/cardStyle';
 import { resolveIcon } from '@/lib/iconMap';
 import { getPremadeUrl } from '@/lib/premadeBackgrounds';
+import { useTerminology } from '@/lib/terminology';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +21,7 @@ export function BinPreviewCard({ name, color, items, tags, icon, cardStyle, area
   fixedSize?: boolean;
 }) {
   const { theme } = useTheme();
+  const t = useTerminology();
   const getTagStyle = useTagStyle();
   const renderProps = getCardRenderProps(color, cardStyle ?? '', theme);
   const parsed = parseCardStyle(cardStyle ?? '');
@@ -47,22 +49,22 @@ export function BinPreviewCard({ name, color, items, tags, icon, cardStyle, area
   const showArea = fixedSize || !!areaName;
   const showItems = fixedSize || items.length > 0;
   const showTags = fixedSize || tags.length > 0;
-  const tagsToRender = tags.length > 0 ? tags : fixedSize ? ['tag', 'label'] : [];
+  const tagsToRender = tags.length > 0 ? tags : fixedSize ? ['Tag', 'Label'] : [];
 
   const content = (
     <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
         <h3 className="font-semibold text-[15px] text-[var(--text-primary)] truncate leading-snug" style={nameStyle}>
-          {name || <span>My bin</span>}
+          {name || <span>Meine {t.bin}</span>}
         </h3>
         {showArea && (
           <p className="text-[12px] text-[var(--text-tertiary)] truncate leading-relaxed" style={secondaryStyle}>
-            {areaName || (fixedSize ? 'Area' : ' ')}
+            {areaName || (fixedSize ? t.Area : ' ')}
           </p>
         )}
         {showItems && (
           <p className="mt-1 text-[13px] text-[var(--text-tertiary)] line-clamp-1 leading-relaxed" style={secondaryStyle}>
-            {items.length > 0 ? items.join(', ') : fixedSize ? 'Item one, item two, item three' : ' '}
+            {items.length > 0 ? items.join(', ') : fixedSize ? 'Gegenstand eins, Gegenstand zwei, Gegenstand drei' : ' '}
           </p>
         )}
         {showTags && (

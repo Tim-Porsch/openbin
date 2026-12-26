@@ -65,7 +65,7 @@ export function StackedPhotoTile({
     <div
       role="button"
       tabIndex={isTop ? 0 : -1}
-      aria-label={`Photo ${indexLabel} — drag to group with another photo`}
+      aria-label={`Foto ${indexLabel} — zum Gruppieren auf ein anderes Foto ziehen`}
       aria-grabbed={isDragging || undefined}
       onPointerDown={isTop ? (e) => onPointerDown(e, payload) : undefined}
       onKeyDown={isTop ? (e) => onKeyDown(e, keyboardPayload) : undefined}
@@ -91,8 +91,8 @@ export function StackedPhotoTile({
       <img
         src={photo.previewUrl}
         draggable={false}
-        // biome-ignore lint/a11y/noRedundantAlt: accessible name must match /photo \d+/i for tests
-        alt={`Photo ${indexLabel}`}
+        // biome-ignore lint/a11y/noRedundantAlt: accessible name must match /foto \d+/i for tests
+        alt={`Foto ${indexLabel}`}
         className="pointer-events-none h-full w-full rounded-[var(--radius-sm)] object-cover"
         style={{ boxShadow: shadow }}
       />
@@ -104,7 +104,7 @@ export function StackedPhotoTile({
             onRemove();
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          aria-label={`Remove photo ${indexLabel}`}
+          aria-label={`Foto ${indexLabel} entfernen`}
           className="absolute top-1 right-1 size-8 flex items-center justify-center rounded-[var(--radius-xs)] bg-[var(--overlay-button)] text-white opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)]"
         >
           <X className="h-4 w-4" />

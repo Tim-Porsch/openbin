@@ -8,14 +8,18 @@ import type { ListResponse } from '@/types';
 /**
  * Consolidated list-fetching hooks.
  *
- * Three modes sharing the same fetch-with-generation primitive:
+ * Three modes sharing the same cancellation pattern:
  *  - `useListData`     — simple list, transform optional
  *  - `usePaginatedList`— offset-based, loadMore appends
  *  - `usePagedList`    — page-based, each page replaces items
  *
  * All three: watch `@/lib/eventBus` events, skip on null path,
- * abort stale responses via generation counter, expose `error`+`isLoading`.
+ * abort stale HTTP requests via AbortController,
+ * expose `error`+`isLoading`.
  */
+
+const LOAD_ERROR_FALLBACK = 'Laden fehlgeschlagen';
+const LOAD_MORE_ERROR_FALLBACK = 'Weitere Einträge konnten nicht geladen werden';
 
 /** Append `limit`/`offset` to a path, respecting existing query string. */
 function withRange(path: string, limit: number, offset: number): string {
@@ -34,9 +38,21 @@ export interface ListDataResult<T> {
   refresh: () => void;
 }
 
+interface ListDataState<T> {
+  path: string | null;
+  data: T[];
+  error: string | null;
+  hasData: boolean;
+  loading: boolean;
+}
+
 /**
  * Fetches a list from `path` and extracts `results`. Listens for refresh events.
- * Shows loading skeleton only on initial load, not background refreshes.
+ * Shows loading skeleton only on initial load or path changes, not background
+ * refreshes of the same path.
+ *
+ * The result is bound to `path`: switching paths never exposes data from the
+ * previous path, even on the first render before the effect runs.
  *
  * @param path  API path to fetch, or null to skip.
  * @param events  Event names that trigger a refetch.
@@ -47,43 +63,54 @@ export function useListData<T, R = T>(
   events: EventName[],
   transform?: (results: R[]) => T[],
 ): ListDataResult<T> {
-  const [data, setData] = useState<T[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const hasData = useRef(false);
+  const [state, setState] = useState<ListDataState<T>>({
+    path: null,
+    data: [],
+    error: null,
+    hasData: false,
+    loading: false,
+  });
   const refreshCounter = useRefreshOn(...events);
 
   useEffect(() => {
     if (!path) {
-      setData([]);
-      setIsLoading(false);
-      setError(null);
-      hasData.current = false;
+      setState({ path: null, data: [], error: null, hasData: false, loading: false });
       return;
     }
 
-    let cancelled = false;
-    if (!hasData.current) setIsLoading(true);
-    setError(null);
+    setState((prev) => {
+      if (prev.path === path && prev.hasData) {
+        return prev;
+      }
+      return { path, data: [], error: null, hasData: false, loading: true };
+    });
 
-    apiFetch<ListResponse<R>>(path)
+    const controller = new AbortController();
+
+    apiFetch<ListResponse<R>>(path, { signal: controller.signal })
       .then((resp) => {
-        if (cancelled) return;
-        setData(transform ? transform(resp.results) : (resp.results as unknown as T[]));
-        hasData.current = true;
+        if (controller.signal.aborted) return;
+        setState({
+          path,
+          data: transform ? transform(resp.results) : (resp.results as unknown as T[]),
+          error: null,
+          hasData: true,
+          loading: false,
+        });
       })
       .catch((err) => {
-        if (cancelled) return;
-        setData([]);
-        setError(getErrorMessage(err, 'Failed to load'));
-        hasData.current = false;
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (controller.signal.aborted) return;
+        setState({
+          path,
+          data: [],
+          error: getErrorMessage(err, LOAD_ERROR_FALLBACK),
+          hasData: false,
+          loading: false,
+        });
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [path, refreshCounter]);
 
@@ -91,7 +118,14 @@ export function useListData<T, R = T>(
     for (const e of events) notify(e);
   }, [events.join(',')]);
 
-  return { data, isLoading, error, refresh };
+  const isActive = path !== null && state.path === path;
+
+  return {
+    data: isActive ? state.data : [],
+    isLoading: path !== null && (!isActive || state.loading),
+    error: isActive ? state.error : null,
+    refresh,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -123,15 +157,14 @@ export function usePaginatedList<T>(
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const offsetRef = useRef(0);
-  const generationRef = useRef(0);
   const isRefreshingRef = useRef(false);
-  const isLoadingMoreRef = useRef(false);
+  const loadMoreControllerRef = useRef<AbortController | null>(null);
   const refreshCounter = useRefreshOn(...events);
 
   useEffect(() => {
-    const generation = ++generationRef.current;
     offsetRef.current = 0;
     isRefreshingRef.current = true;
+    setIsLoadingMore(false);
 
     if (!basePath) {
       setItems([]);
@@ -145,50 +178,61 @@ export function usePaginatedList<T>(
     setIsLoading(true);
     setError(null);
 
-    apiFetch<ListResponse<T>>(withRange(basePath, pageSize, 0))
+    const controller = new AbortController();
+
+    apiFetch<ListResponse<T>>(withRange(basePath, pageSize, 0), { signal: controller.signal })
       .then((resp) => {
-        if (generation !== generationRef.current) return;
+        if (controller.signal.aborted) return;
         setItems(resp.results);
         setTotalCount(resp.count);
         offsetRef.current = resp.results.length;
       })
       .catch((err) => {
-        if (generation !== generationRef.current) return;
+        if (controller.signal.aborted) return;
         setItems([]);
         setTotalCount(0);
-        setError(getErrorMessage(err, 'Failed to load'));
+        setError(getErrorMessage(err, LOAD_ERROR_FALLBACK));
       })
       .finally(() => {
-        if (generation !== generationRef.current) return;
+        if (controller.signal.aborted) return;
         isRefreshingRef.current = false;
         setIsLoading(false);
       });
+
+    return () => {
+      controller.abort();
+      loadMoreControllerRef.current?.abort();
+      loadMoreControllerRef.current = null;
+    };
   }, [basePath, pageSize, refreshCounter]);
 
   const hasMore = offsetRef.current < totalCount;
 
   const loadMore = useCallback(() => {
-    if (!basePath || isLoadingMoreRef.current || !hasMore || isRefreshingRef.current) return;
+    if (!basePath || loadMoreControllerRef.current || !hasMore || isRefreshingRef.current) return;
 
-    isLoadingMoreRef.current = true;
-    const generation = generationRef.current;
     const currentOffset = offsetRef.current;
+    const controller = new AbortController();
+    loadMoreControllerRef.current = controller;
+    setError(null);
     setIsLoadingMore(true);
 
-    apiFetch<ListResponse<T>>(withRange(basePath, pageSize, currentOffset))
+    apiFetch<ListResponse<T>>(withRange(basePath, pageSize, currentOffset), {
+      signal: controller.signal,
+    })
       .then((resp) => {
-        if (generation !== generationRef.current) return;
+        if (controller.signal.aborted) return;
         setItems((prev) => [...prev, ...resp.results]);
         setTotalCount(resp.count);
         offsetRef.current = currentOffset + resp.results.length;
       })
       .catch((err) => {
-        if (generation !== generationRef.current) return;
-        setError(getErrorMessage(err, 'Failed to load more'));
+        if (controller.signal.aborted) return;
+        setError(getErrorMessage(err, LOAD_MORE_ERROR_FALLBACK));
       })
       .finally(() => {
-        isLoadingMoreRef.current = false;
-        if (generation !== generationRef.current) return;
+        if (controller.signal.aborted) return;
+        loadMoreControllerRef.current = null;
         setIsLoadingMore(false);
       });
   }, [basePath, pageSize, hasMore]);
@@ -226,15 +270,12 @@ export function usePagedList<T>(
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const generationRef = useRef(0);
   const refreshCounter = useRefreshOn(...events);
 
   const safePageSize = Math.max(1, pageSize);
   const totalPages = Math.max(1, Math.ceil(totalCount / safePageSize));
 
   useEffect(() => {
-    const generation = ++generationRef.current;
-
     if (!basePath) {
       setItems([]);
       setTotalCount(0);
@@ -247,23 +288,30 @@ export function usePagedList<T>(
     setError(null);
 
     const offset = (page - 1) * safePageSize;
+    const controller = new AbortController();
 
-    apiFetch<ListResponse<T>>(withRange(basePath, safePageSize, offset))
+    apiFetch<ListResponse<T>>(withRange(basePath, safePageSize, offset), {
+      signal: controller.signal,
+    })
       .then((resp) => {
-        if (generation !== generationRef.current) return;
+        if (controller.signal.aborted) return;
         setItems(resp.results);
         setTotalCount(resp.count);
       })
       .catch((err) => {
-        if (generation !== generationRef.current) return;
+        if (controller.signal.aborted) return;
         setItems([]);
         setTotalCount(0);
-        setError(getErrorMessage(err, 'Failed to load'));
+        setError(getErrorMessage(err, LOAD_ERROR_FALLBACK));
       })
       .finally(() => {
-        if (generation !== generationRef.current) return;
+        if (controller.signal.aborted) return;
         setIsLoading(false);
       });
+
+    return () => {
+      controller.abort();
+    };
   }, [basePath, page, safePageSize, refreshCounter]);
 
   const goToPage = useCallback(

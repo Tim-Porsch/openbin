@@ -7,11 +7,11 @@ import { cn, focusRing, getErrorMessage } from '@/lib/utils';
 import { notifyBinsChanged } from './useBins';
 
 const states = {
-  running: { icon: Loader2, label: 'Analyzing photos…' },
-  queued: { icon: Clock, label: 'Waiting for AI…' },
-  done: { icon: CheckCircle2, label: 'Analysis complete' },
-  changed: { icon: Info, label: 'Your edits were kept.' },
-  failed: { icon: AlertCircle, label: 'Analysis failed' },
+  running: { icon: Loader2, label: 'Fotos werden analysiert…' },
+  queued: { icon: Clock, label: 'Warte auf KI…' },
+  done: { icon: CheckCircle2, label: 'Analyse abgeschlossen' },
+  changed: { icon: Info, label: 'Deine Änderungen wurden behalten.' },
+  failed: { icon: AlertCircle, label: 'Analyse fehlgeschlagen' },
 };
 
 interface Job {
@@ -27,6 +27,18 @@ interface Props {
 }
 
 const active = (job: Job) => job.status === 'running' || job.status === 'queued';
+
+// Translate persisted job messages at the UI boundary, including older jobs.
+function jobMessage(job: Job, fallback: string) {
+  const added = /^Added (\d+) items?\.$/.exec(job.message);
+  if (added) return `${added[1]} ${added[1] === '1' ? 'Gegenstand' : 'Gegenstände'} hinzugefügt.`;
+  if (job.message === 'Retrying automatically…') return 'Automatischer neuer Versuch …';
+  if (job.message.startsWith('The bin or its photos changed.')) return fallback;
+  if (job.message.startsWith('Not enough AI credits.')) return 'Zu wenig KI-Guthaben. Versuche es mit neuem Guthaben erneut.';
+  if (job.message.startsWith('Analysis unavailable.')) return 'Analyse nicht verfügbar. Prüfe die KI-Einstellungen und versuche es erneut.';
+  if (job.message.startsWith('No usable items recognized.')) return 'Keine Gegenstände erkannt. Prüfe die Fotos oder ergänze den Inhalt von Hand.';
+  return job.message || fallback;
+}
 const unauthorized = (error: unknown) => [401, 403].includes((error as { status?: number })?.status ?? 0);
 const action = cn('inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--radius-sm)] px-2 text-sm hover:bg-[var(--bg-hover)] disabled:opacity-50', focusRing);
 
@@ -104,7 +116,7 @@ function JobList({ locationId, binId }: Props) {
         if (active(job)) notifyBinsChanged();
       }
     } catch (error) {
-      const fallback = 'Could not update background analysis.';
+      const fallback = 'Hintergrundanalyse konnte nicht aktualisiert werden.';
       setActionError(unauthorized(error) ? fallback : getErrorMessage(error, fallback));
     } finally {
       setPending(null);
@@ -113,11 +125,11 @@ function JobList({ locationId, binId }: Props) {
 
   if (!jobs.length && !loadError) return null;
   return (
-    <section aria-label="Background analysis" className="divide-y divide-[var(--border-subtle)] rounded-[var(--radius-md)] border border-[var(--border-flat)] px-3 text-[13px]">
+    <section aria-label="Hintergrundanalyse" className="divide-y divide-[var(--border-subtle)] rounded-[var(--radius-md)] border border-[var(--border-flat)] px-3 text-[13px]">
       {loadError && (
         <div role="alert" className="row-spread">
-          Couldn&apos;t load background analysis.
-          <button type="button" className={action} onClick={load}>Try again</button>
+          Hintergrundanalyse konnte nicht geladen werden.
+          <button type="button" className={action} onClick={load}>Erneut versuchen</button>
         </div>
       )}
       {actionError && <p role="alert" className="py-2 text-[var(--destructive)]">{actionError}</p>}
@@ -134,24 +146,24 @@ function JobList({ locationId, binId }: Props) {
                   {job.name}
                 </Link>
               )}
-              <span className="text-[var(--text-secondary)]">{job.message || label}</span>
+              <span className="text-[var(--text-secondary)]">{jobMessage(job, label)}</span>
             </div>
             {job.status === 'failed' && (
-              <button type="button" className={action} aria-label={`Retry background analysis for ${job.name}`}
+              <button type="button" className={action} aria-label={`Hintergrundanalyse für ${job.name} wiederholen`}
                 disabled={!!pending} onClick={() => update(job, true)}>
-                <RefreshCw className="size-3.5" /> Retry
+                <RefreshCw className="size-3.5" /> Wiederholen
               </button>
             )}
             <button type="button" className={action} disabled={!!pending} onClick={() => update(job)}
-              aria-label={`${cancel ? 'Cancel' : 'Dismiss'} background analysis for ${job.name}`}>
-              {cancel ? 'Cancel' : <X className="size-4" />}
+              aria-label={`Hintergrundanalyse für ${job.name} ${cancel ? 'abbrechen' : 'ausblenden'}`}>
+              {cancel ? 'Abbrechen' : <X className="size-4" />}
             </button>
           </div>
         );
       })}
       {jobs.length > 3 && (
         <button type="button" className={action} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Show less' : `Show ${jobs.length - 3} more`}
+          {expanded ? 'Weniger anzeigen' : `${jobs.length - 3} weitere anzeigen`}
         </button>
       )}
     </section>

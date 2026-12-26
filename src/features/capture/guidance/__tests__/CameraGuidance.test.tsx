@@ -21,7 +21,7 @@ describe('FirstRunCoachmark', () => {
 	it('shows the tip sheet when streaming begins and the seen flag is absent', () => {
 		render(<FirstRunCoachmark isStreaming />);
 		expect(screen.getByText(FIRST_TIP)).toBeTruthy();
-		expect(screen.getByRole('button', { name: /got it/i })).toBeTruthy();
+		expect(screen.getByRole('button', { name: /Verstanden/i })).toBeTruthy();
 	});
 
 	it('does not show the tip sheet when the seen flag is already set', () => {
@@ -32,7 +32,7 @@ describe('FirstRunCoachmark', () => {
 
 	it('sets the seen flag when the primary button is clicked', () => {
 		render(<FirstRunCoachmark isStreaming />);
-		fireEvent.click(screen.getByRole('button', { name: /got it/i }));
+		fireEvent.click(screen.getByRole('button', { name: /Verstanden/i }));
 		expect(localStorage.getItem(PHOTO_TIPS_SEEN_KEY)).toBe('true');
 	});
 });
@@ -40,14 +40,14 @@ describe('FirstRunCoachmark', () => {
 describe('HelpButton', () => {
 	it('renders a button that opens the help sheet', () => {
 		render(<HelpButton />);
-		expect(screen.queryByText('Photo tips')).toBeNull();
-		fireEvent.click(screen.getByRole('button', { name: /photo tips/i }));
-		expect(screen.getByText('Photo tips')).toBeTruthy();
+		expect(screen.queryByText('Fototipps')).toBeNull();
+		fireEvent.click(screen.getByRole('button', { name: /Fototipps/i }));
+		expect(screen.getByText('Fototipps')).toBeTruthy();
 	});
 
 	it('applies the className prop to the button', () => {
 		render(<HelpButton className="custom-class" />);
-		const btn = screen.getByRole('button', { name: /photo tips/i });
+		const btn = screen.getByRole('button', { name: /Fototipps/i });
 		expect(btn.className).toContain('custom-class');
 	});
 });

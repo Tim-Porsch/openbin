@@ -4,23 +4,24 @@ import { useSlidingIndicator } from '@/lib/useSlidingIndicator';
 import { cn } from '@/lib/utils';
 
 interface BottomNavProps {
+  binsLabel?: string;
   onNavigate: (path: string) => void;
   onScanClick: () => void;
   onMoreClick: () => void;
   onAskAi?: () => void;
 }
 
-export function BottomNav({ onNavigate, onScanClick, onMoreClick, onAskAi }: BottomNavProps) {
+export function BottomNav({ binsLabel = 'Kisten', onNavigate, onScanClick, onMoreClick, onAskAi }: BottomNavProps) {
   const { pathname } = useLocation();
 
   const items = [
-    { id: 'home', label: 'Home', icon: LayoutDashboard, action: () => onNavigate('/'), active: pathname === '/' },
-    { id: 'bins', label: 'Bins', icon: Package, action: () => onNavigate('/bins'), active: pathname === '/bins' || pathname.startsWith('/bin/') },
-    { id: 'scan', label: 'Scan', icon: ScanLine, action: () => onScanClick(), active: false },
+    { id: 'home', label: 'Start', icon: LayoutDashboard, action: () => onNavigate('/'), active: pathname === '/' },
+    { id: 'bins', label: binsLabel, icon: Package, action: () => onNavigate('/bins'), active: pathname === '/bins' || pathname.startsWith('/bin/') },
+    { id: 'scan', label: 'Scannen', icon: ScanLine, action: () => onScanClick(), active: false },
     ...(onAskAi
-      ? [{ id: 'ai', label: 'Ask AI', icon: Sparkles, action: onAskAi, active: false }]
+      ? [{ id: 'ai', label: 'KI fragen', icon: Sparkles, action: onAskAi, active: false }]
       : []),
-    { id: 'more', label: 'More', icon: Menu, action: () => onMoreClick(), active: false },
+    { id: 'more', label: 'Mehr', icon: Menu, action: () => onMoreClick(), active: false },
   ];
 
   const activeId = items.find((i) => i.active)?.id ?? null;
@@ -28,7 +29,7 @@ export function BottomNav({ onNavigate, onScanClick, onMoreClick, onAskAi }: Bot
 
   return (
     <nav
-      aria-label="Main navigation"
+      aria-label="Hauptnavigation"
       className="fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-base)] lg:hidden print-hide"
       style={{ paddingBottom: 'var(--safe-bottom)' }}
     >
@@ -62,7 +63,7 @@ export function BottomNav({ onNavigate, onScanClick, onMoreClick, onAskAi }: Bot
             aria-label={label}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'relative z-10 flex flex-col items-center justify-center gap-[1px] flex-1 h-full',
+              'relative z-10 flex min-w-0 flex-col items-center justify-center gap-[1px] flex-1 h-full',
               active ? 'text-[var(--accent)]' : id === 'ai' ? 'text-[var(--text-tertiary)] dark:text-[var(--ai-accent)]' : 'text-[var(--text-tertiary)]',
             )}
           >
@@ -71,7 +72,7 @@ export function BottomNav({ onNavigate, onScanClick, onMoreClick, onAskAi }: Bot
               strokeWidth={active ? 2.2 : 1.8}
               {...(id === 'ai' ? { stroke: 'url(#ai-icon-gradient)' } : {})}
             />
-            <span className="text-[10px] font-medium leading-tight transition-colors duration-200 motion-reduce:transition-none">
+            <span className="max-w-full truncate text-[10px] font-medium leading-tight transition-colors duration-200 motion-reduce:transition-none">
               {label}
             </span>
           </button>

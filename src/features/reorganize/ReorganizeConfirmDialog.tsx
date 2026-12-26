@@ -38,7 +38,7 @@ export function ReorganizeConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isApplying}>
-            Cancel
+            Abbrechen
           </Button>
           <Button variant={confirmVariant} onClick={onConfirm} disabled={isApplying}>
             {confirmLabel}

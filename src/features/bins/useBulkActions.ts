@@ -27,7 +27,7 @@ export function useBulkActions(
     [selected],
   );
 
-  const pinLabel = majorityUnpinned ? 'Pin' : 'Unpin';
+  const pinLabel = majorityUnpinned ? 'Anheften' : 'Lösen';
 
   const bulkDelete = useCallback(async () => {
     setIsBusy(true);
@@ -37,9 +37,9 @@ export function useBulkActions(
       haptic([50, 30, 50]);
       clearSelection();
       showToast({
-        message: `Deleted ${snapshots.length} ${snapshots.length !== 1 ? t.bins : t.bin}`,
+        message: `${snapshots.length} ${snapshots.length === 1 ? t.bin : t.bins} gelöscht`,
         action: {
-          label: 'Undo',
+          label: 'Rückgängig',
           onClick: async () => {
             for (const bin of snapshots) {
               await restoreBin(bin);
@@ -73,7 +73,7 @@ export function useBulkActions(
       const ids: string[] = [];
       for (const bin of selected) {
         const newBin = await addBin({
-          name: `${bin.name} (copy)`,
+          name: `${bin.name} (Kopie)`,
           locationId: activeLocationId,
           items: bin.items.map((i) => i.name),
           notes: bin.notes,
@@ -90,9 +90,9 @@ export function useBulkActions(
       clearSelection();
       if (ids.length === 1) {
         navigate(`/bin/${ids[0]}`);
-        showToast({ message: `Duplicated "${selected[0].name}"` });
+        showToast({ message: `„${selected[0].name}“ dupliziert` });
       } else {
-        showToast({ message: `Duplicated ${ids.length} ${t.bins}` });
+        showToast({ message: `${ids.length} ${t.bins} dupliziert` });
       }
     } finally {
       setIsBusy(false);

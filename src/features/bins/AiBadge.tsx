@@ -12,13 +12,13 @@ export function AiBadge({ onUndo }: AiBadgeProps) {
 				className="text-[10px] font-semibold text-[var(--ai-accent)] bg-[var(--ai-accent)]/10 px-1.5 py-px rounded-[var(--radius-xs)]"
 				aria-hidden="true"
 			>
-				AI
+				KI
 			</span>
 			<button
 				type="button"
 				onClick={onUndo}
 				className={cn('p-2 -m-2 text-[var(--text-quaternary)] hover:text-[var(--text-secondary)] transition-colors', focusRing)}
-				aria-label="Undo AI suggestion"
+				aria-label="KI-Vorschlag rückgängig machen"
 			>
 				<Undo2 className="h-3 w-3" />
 			</button>

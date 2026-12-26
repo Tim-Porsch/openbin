@@ -27,7 +27,7 @@ export function MoveListSheet({
 
   if (sourceCards.length === 0) {
     return (
-      <div className="item-sheet-empty">No source {t.bins} selected</div>
+      <div className="item-sheet-empty">Keine Quell-{t.bins} ausgewählt</div>
     );
   }
 
@@ -35,11 +35,11 @@ export function MoveListSheet({
     <div className="item-sheet">
       <div className="move-list-header">
         <div className="move-list-title-row">
-          <span className="move-list-title">Move List</span>
-          <span className="move-list-date">{new Date().toLocaleDateString()}</span>
+          <span className="move-list-title">Umzugsliste</span>
+          <span className="move-list-date">{new Date().toLocaleDateString('de-DE')}</span>
         </div>
         <div className="move-list-counts">
-          {sourceCards.length} → {totalDestinationBins} {totalDestinationBins === 1 ? t.bin : t.bins} · {totalItems} item{totalItems !== 1 ? 's' : ''} · {totalMoves} move{totalMoves !== 1 ? 's' : ''}
+          {sourceCards.length} → {totalDestinationBins} {totalDestinationBins === 1 ? t.bin : t.bins} · {totalItems} {totalItems === 1 ? 'Gegenstand' : 'Gegenstände'} · {totalMoves} {totalMoves === 1 ? 'Umzug' : 'Umzüge'}
         </div>
         {summary && <p className="move-list-summary">{summary}</p>}
       </div>
@@ -89,11 +89,11 @@ function MoveListSection({ card, areas }: MoveListSectionProps) {
             </>
           )}
           <span className="item-sheet-item-count">
-            {card.preserved ? 'will be kept' : 'will be emptied'}
+            {card.preserved ? 'wird beibehalten' : 'wird geleert'}
           </span>
           <span className="move-list-meta-sep" aria-hidden="true">·</span>
           <span className="move-list-meta-count">
-            {itemTotal} item{itemTotal !== 1 ? 's' : ''}
+            {itemTotal} {itemTotal === 1 ? 'Gegenstand' : 'Gegenstände'}
           </span>
         </div>
       </div>
@@ -128,10 +128,10 @@ function MoveListCluster({
         <span className="move-list-arrow" aria-hidden="true">→</span>
         <span className="move-list-dest-pill">{cluster.destinationName}</span>
         <span className={cluster.destinationKept ? 'move-list-status-tag move-list-status-kept' : 'move-list-status-tag move-list-status-new'}>
-          {cluster.destinationKept ? 'kept' : 'new'}
+          {cluster.destinationKept ? 'behalten' : 'neu'}
         </span>
         <span className="move-list-cluster-count">
-          {itemCount} item{itemCount !== 1 ? 's' : ''}
+          {itemCount} {itemCount === 1 ? 'Gegenstand' : 'Gegenstände'}
         </span>
         {cluster.destinationTags.length > 0 && (
           <span className="move-list-cluster-tags">

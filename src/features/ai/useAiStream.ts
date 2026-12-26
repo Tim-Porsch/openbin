@@ -43,7 +43,7 @@ export function useAiStream<T>(
           try {
             const text = event.text.trim();
             if (!text) {
-              setError(`${errorFallback} — empty response from AI`);
+              setError(`${errorFallback} – leere Antwort von der KI`);
               return null;
             }
             const parsed = JSON.parse(text) as T;
@@ -51,7 +51,7 @@ export function useAiStream<T>(
             notify(Events.PLAN);
             return parsed;
           } catch {
-            setError(`${errorFallback} — unexpected response format`);
+            setError(`${errorFallback} – unerwartetes Antwortformat`);
           }
         } else if (event.type === 'retry') {
           setPartialText('');

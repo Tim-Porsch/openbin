@@ -8,9 +8,9 @@ import { SettingsSection } from '../SettingsSection';
 import { SavedBadge, useSavedFlash } from '../useSavedFlash';
 
 const TERM_ROWS = [
-  { key: 'termBin', singular: 'Bin', plural: 'Bins', hint: 'A container of items' },
-  { key: 'termLocation', singular: 'Location', plural: 'Locations', hint: 'The top-level workspace' },
-  { key: 'termArea', singular: 'Area', plural: 'Areas', hint: 'A section within a location' },
+  { key: 'termBin', singular: 'Kiste', plural: 'Kisten', hint: 'Ein Behälter für Gegenstände' },
+  { key: 'termLocation', singular: 'Standort', plural: 'Standorte', hint: 'Der übergeordnete Arbeitsbereich' },
+  { key: 'termArea', singular: 'Bereich', plural: 'Bereiche', hint: 'Ein Abschnitt innerhalb eines Standorts' },
 ] as const;
 
 export function PersonalizationSection() {
@@ -20,13 +20,13 @@ export function PersonalizationSection() {
   return (
     <>
       <SettingsPageHeader
-        title="Personalization"
-        description="Customize naming and branding for your workspace."
+        title="Personalisierung"
+        description="Benennung und Branding für deinen Arbeitsbereich anpassen."
         action={<SavedBadge visible={saved} />}
       />
 
-      <SettingsSection label="App Name">
-        <FormField label="Workspace name" htmlFor="app-name" hint="Shown in the header and browser tab.">
+      <SettingsSection label="App-Name">
+        <FormField label="Name des Arbeitsbereichs" htmlFor="app-name" hint="Wird in der Kopfzeile und im Browser-Tab angezeigt.">
           <Input
             id="app-name"
             value={settings.appName}
@@ -38,9 +38,9 @@ export function PersonalizationSection() {
       </SettingsSection>
 
       <SettingsSection
-        label="Custom Terminology"
+        label="Eigene Begriffe"
         dividerAbove
-        description="Rename core concepts to match your workflow. Singular and plural are used throughout the UI."
+        description="Benenne Kernbegriffe passend zu deinem Workflow um. Einzahl und Mehrzahl werden in der gesamten Oberfläche verwendet."
       >
         <div className="flex flex-col gap-4">
           {TERM_ROWS.map(({ key, singular, plural, hint }) => {
@@ -61,7 +61,7 @@ export function PersonalizationSection() {
                   }}
                   onBlur={flash}
                   placeholder={singular}
-                  aria-label={`${singular} singular name`}
+                  aria-label={`${singular} – Einzahl`}
                 />
                 <Input
                   value={parts[1] || ''}
@@ -72,7 +72,7 @@ export function PersonalizationSection() {
                   }}
                   onBlur={flash}
                   placeholder={plural}
-                  aria-label={`${plural} plural name`}
+                  aria-label={`${plural} – Mehrzahl`}
                 />
               </div>
             );
@@ -83,7 +83,7 @@ export function PersonalizationSection() {
       <div className="pt-2">
         <Button variant="outline" onClick={resetSettings}>
           <RotateCcw className="h-4 w-4 mr-2" />
-          Reset to defaults
+          Auf Standard zurücksetzen
         </Button>
       </div>
     </>

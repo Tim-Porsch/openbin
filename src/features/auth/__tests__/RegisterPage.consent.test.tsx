@@ -46,32 +46,32 @@ beforeEach(() => {
 describe('RegisterPage — cloud consent block', () => {
   it('disables submit until the ToS checkbox is checked', () => {
     render(<MemoryRouter><RegisterPage /></MemoryRouter>);
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@test.local' } });
-    fireEvent.change(screen.getByLabelText(/display name/i), { target: { value: 'A' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'StrongPass1!' } });
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
-    expect(screen.getByRole('button', { name: /create account/i })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'a@test.local' } });
+    fireEvent.change(screen.getByLabelText(/anzeigename/i), { target: { value: 'A' } });
+    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'StrongPass1!' } });
+    fireEvent.change(screen.getByLabelText(/passwort bestätigen/i), { target: { value: 'StrongPass1!' } });
+    expect(screen.getByRole('button', { name: /konto erstellen/i })).toBeDisabled();
   });
 
   it('hides the consent block on self-hosted', () => {
     selfHosted = true;
     render(<MemoryRouter><RegisterPage /></MemoryRouter>);
-    expect(screen.queryByRole('checkbox', { name: /Terms of Service/i })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Nutzungsbedingungen/i })).toBeNull();
   });
 
   it('hides marketing checkbox unless marketingOptInVisible is true', () => {
     render(<MemoryRouter><RegisterPage /></MemoryRouter>);
-    expect(screen.queryByRole('checkbox', { name: /product updates/i })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Produkt-Updates/i })).toBeNull();
   });
 
   it('passes acceptedTos and acceptedPrivacy to register()', async () => {
     render(<MemoryRouter><RegisterPage /></MemoryRouter>);
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@test.local' } });
-    fireEvent.change(screen.getByLabelText(/display name/i), { target: { value: 'A' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'StrongPass1!' } });
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
-    fireEvent.click(screen.getByRole('checkbox', { name: /Terms of Service/i }));
-    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'a@test.local' } });
+    fireEvent.change(screen.getByLabelText(/anzeigename/i), { target: { value: 'A' } });
+    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'StrongPass1!' } });
+    fireEvent.change(screen.getByLabelText(/passwort bestätigen/i), { target: { value: 'StrongPass1!' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Nutzungsbedingungen/i }));
+    fireEvent.click(screen.getByRole('button', { name: /konto erstellen/i }));
     await waitFor(() => {
       expect(registerMock).toHaveBeenCalledWith(
         'a@test.local', 'StrongPass1!', 'A', undefined,

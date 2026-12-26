@@ -26,7 +26,7 @@ export function getDemoTourDoneAt(): number | null {
 
 /** Hardcoded Tech Accessories bin data shared by demo steps 1 (AI) and 2 (browse). */
 export const DEMO_BIN = {
-  name: 'Tech Accessories',
+  name: 'Technikzubehör',
   shortCode: 'TCHACC',
   icon: 'Laptop',
   color: '220:3',
@@ -34,11 +34,11 @@ export const DEMO_BIN = {
     'Sonoff Zigbee 3.0 USB Dongle Plus',
     'Raspberry Pi 4 Model B',
     'Logitech C920 Webcam',
-    'White outdoor security camera',
+    'Weiße Außen-Überwachungskamera',
     'Nooelec NESDR Nano 3',
-    '5-port Ethernet switch',
-    '...and more'
+    '5-Port-Ethernet-Switch',
+    '...und mehr'
   ],
-  tags: ['electronics', 'networking', 'iot'],
-  areaName: 'Office',
+  tags: ['elektronik', 'netzwerk', 'iot'],
+  areaName: 'Büro',
 } as const;

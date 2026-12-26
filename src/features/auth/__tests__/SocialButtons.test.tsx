@@ -10,23 +10,23 @@ describe('SocialButtons', () => {
 
   it('renders Google button when google is in providers', () => {
     render(<SocialButtons providers={['google']} />);
-    expect(screen.getByText('Continue with Google')).toBeTruthy();
+    expect(screen.getByText('Weiter mit Google')).toBeTruthy();
   });
 
   it('renders Apple button when apple is in providers', () => {
     render(<SocialButtons providers={['apple']} />);
-    expect(screen.getByText('Continue with Apple')).toBeTruthy();
+    expect(screen.getByText('Weiter mit Apple')).toBeTruthy();
   });
 
   it('renders both buttons when both providers present', () => {
     render(<SocialButtons providers={['google', 'apple']} />);
-    expect(screen.getByText('Continue with Google')).toBeTruthy();
-    expect(screen.getByText('Continue with Apple')).toBeTruthy();
+    expect(screen.getByText('Weiter mit Google')).toBeTruthy();
+    expect(screen.getByText('Weiter mit Apple')).toBeTruthy();
   });
 
   it('buttons are links to OAuth endpoints', () => {
     render(<SocialButtons providers={['google']} />);
-    const link = screen.getByText('Continue with Google').closest('a');
+    const link = screen.getByText('Weiter mit Google').closest('a');
     expect(link?.getAttribute('href')).toBe('/api/auth/oauth/google');
   });
 });

@@ -18,13 +18,13 @@ export function QrLink() {
       active = false;
     };
   }, [token]);
-  if (result?.token !== token) return <p className="page-content">Opening bin…</p>;
+  if (result?.token !== token) return <p className="page-content">Kiste wird geöffnet…</p>;
   if (result.id) return <Navigate replace to={`/bin/${result.id}`} />;
   return (
     <div className="page-content">
-      <p>Could not open this label. Check your connection and access to the bin.</p>
+      <p>Dieses Etikett konnte nicht geöffnet werden. Prüfe deine Verbindung und deinen Zugriff auf die Kiste.</p>
       <Link className="text-[var(--accent)]" to="/bins">
-        Back to bins
+        Zurück zu den Kisten
       </Link>
     </div>
   );

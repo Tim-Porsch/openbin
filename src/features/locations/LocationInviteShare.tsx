@@ -71,7 +71,7 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
     } catch {
-      showToast({ message: 'Failed to copy', variant: 'error' });
+      showToast({ message: 'Kopieren fehlgeschlagen', variant: 'error' });
     }
   }, [inviteLink, showToast]);
 
@@ -82,7 +82,7 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
       setCodeCopied(true);
       setTimeout(() => setCodeCopied(false), 2000);
     } catch {
-      showToast({ message: 'Failed to copy', variant: 'error' });
+      showToast({ message: 'Kopieren fehlgeschlagen', variant: 'error' });
     }
   }, [inviteCode, showToast]);
 
@@ -90,14 +90,14 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
     if (!inviteLink) return;
     if (navigator.share) {
       try {
-        await navigator.share({ title: `Join ${location.name}`, url: inviteLink });
+        await navigator.share({ title: `Beitritt zu ${location.name}`, url: inviteLink });
       } catch { /* cancelled by user */ }
     } else {
       try {
         await navigator.clipboard.writeText(inviteLink);
-        showToast({ message: 'Invite link copied', variant: 'success' });
+        showToast({ message: 'Einladungslink kopiert', variant: 'success' });
       } catch {
-        showToast({ message: 'Failed to copy', variant: 'error' });
+        showToast({ message: 'Kopieren fehlgeschlagen', variant: 'error' });
       }
     }
   }, [inviteLink, location.name, showToast]);
@@ -115,9 +115,9 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
     try {
       await regenerateInvite(location.id);
       setConfirmRegenerate(false);
-      showToast({ message: 'Invite link regenerated', variant: 'success' });
+      showToast({ message: 'Einladungslink neu generiert', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to regenerate'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Einladungslink konnte nicht neu generiert werden'), variant: 'error' });
     } finally {
       setRegenerating(false);
     }
@@ -133,7 +133,7 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
       {/* Role chip */}
       <div className="px-0.5">
         <span className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-full)] bg-[var(--accent)]/10 text-[var(--accent)] text-[11px] font-medium">
-          Joins as {role === 'viewer' ? 'Viewer' : 'Member'}
+          Beitritt als {role === 'viewer' ? 'Betrachter' : 'Mitglied'}
         </span>
       </div>
 
@@ -142,40 +142,40 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
         <span className="flex-1 min-w-0 px-1 text-[13px] text-[var(--text-secondary)] truncate" title={inviteLink}>
           {inviteLink}
         </span>
-        <Tooltip content={linkCopied ? 'Copied' : 'Copy link'} side="top">
+        <Tooltip content={linkCopied ? 'Kopiert' : 'Link kopieren'} side="top">
           <Button
             type="button"
             variant="default"
             size="sm"
             onClick={handleCopyLink}
             className="shrink-0"
-            aria-label="Copy invite link"
+            aria-label="Einladungslink kopieren"
           >
             {linkCopied ? <Check className="h-4 w-4 mr-1.5" /> : <Copy className="h-4 w-4 mr-1.5" />}
-            {linkCopied ? 'Copied' : 'Copy'}
+            {linkCopied ? 'Kopiert' : 'Kopieren'}
           </Button>
         </Tooltip>
-        <Tooltip content={qrOpen ? 'Hide QR code' : 'Show QR code'} side="top">
+        <Tooltip content={qrOpen ? 'QR-Code ausblenden' : 'QR-Code anzeigen'} side="top">
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
             onClick={() => setQrOpen((o) => !o)}
             className="shrink-0"
-            aria-label={qrOpen ? 'Hide QR code' : 'Show QR code'}
+            aria-label={qrOpen ? 'QR-Code ausblenden' : 'QR-Code anzeigen'}
             aria-pressed={qrOpen}
           >
             <QrCode className="h-4 w-4" />
           </Button>
         </Tooltip>
-        <Tooltip content="Share" side="top">
+        <Tooltip content="Teilen" side="top">
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
             onClick={handleShare}
             className="shrink-0"
-            aria-label="Share invite link"
+            aria-label="Einladungslink teilen"
           >
             <Share2 className="h-4 w-4" />
           </Button>
@@ -184,17 +184,17 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
 
       {/* Helper text */}
       <p className="text-[12px] text-[var(--text-tertiary)] px-0.5">
-        Anyone with this link can join <span className="font-medium text-[var(--text-secondary)]">{location.name}</span>.
+        Mit diesem Link kann jeder <span className="font-medium text-[var(--text-secondary)]">{location.name}</span> beitreten.
       </p>
 
       {/* QR code panel */}
       {qrOpen && (
         <div className="flex flex-col items-center gap-3 p-3 rounded-[var(--radius-sm)] bg-[var(--bg-input)]">
           <p className="text-[12px] text-[var(--text-secondary)]">
-            Scan to join <span className="font-semibold">{location.name}</span>
+            Scannen, um <span className="font-semibold">{location.name}</span> beizutreten
           </p>
           {qrUrl ? (
-            <img src={qrUrl} alt="Invite QR code" className="w-44 h-44 rounded-[var(--radius-md)]" />
+            <img src={qrUrl} alt="QR-Code zur Einladung" className="w-44 h-44 rounded-[var(--radius-md)]" />
           ) : (
             <Skeleton className="w-44 h-44" />
           )}
@@ -207,30 +207,30 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
             className="text-[12px]"
           >
             <Download className="h-3.5 w-3.5 mr-1" />
-            Download
+            Herunterladen
           </Button>
         </div>
       )}
 
       {/* Manual code disclosure (Regenerate now lives inside) */}
       <div className="pt-1">
-        <Disclosure label="Show code" labelClassName="text-[12px] text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] py-1">
+        <Disclosure label="Code anzeigen" labelClassName="text-[12px] text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] py-1">
           <div className="space-y-2 pt-1">
             <p className="text-[11px] text-[var(--text-tertiary)]">
-              For typing manually in the Join dialog.
+              Zum manuellen Eingeben im Beitrittsdialog.
             </p>
             <div className="flex items-center gap-1.5 p-2 rounded-[var(--radius-sm)] bg-[var(--bg-input)]">
               <code className="flex-1 min-w-0 text-[12px] font-mono text-[var(--text-primary)] tracking-wider break-all">
                 {inviteCode}
               </code>
-              <Tooltip content={codeCopied ? 'Copied' : 'Copy code'} side="top">
+              <Tooltip content={codeCopied ? 'Kopiert' : 'Code kopieren'} side="top">
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
                   onClick={handleCopyCode}
                   className="shrink-0"
-                  aria-label="Copy invite code"
+                  aria-label="Einladungscode kopieren"
                 >
                   {codeCopied
                     ? <Check className="h-4 w-4 text-[var(--color-success)]" />
@@ -243,10 +243,10 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
               onClick={() => setConfirmRegenerate(true)}
               disabled={regenerating}
               className="inline-flex items-center gap-1 text-[12px] text-[var(--text-tertiary)] hover:text-[var(--destructive)] disabled:opacity-50 transition-colors py-1"
-              aria-label="Regenerate invite link"
+              aria-label="Einladungslink neu generieren"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', regenerating && 'animate-spin')} />
-              <span>Regenerate link</span>
+              <span>Link neu generieren</span>
             </button>
           </div>
         </Disclosure>
@@ -256,9 +256,9 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
       <Dialog open={confirmRegenerate} onOpenChange={(v) => { if (!regenerating) setConfirmRegenerate(v); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Regenerate invite link?</DialogTitle>
+            <DialogTitle>Einladungslink neu generieren?</DialogTitle>
             <DialogDescription>
-              The current link and QR code will stop working immediately. Anyone you've already shared them with — including printed QR codes — will lose access until you share the new link.
+              Der aktuelle Link und QR-Code funktionieren sofort nicht mehr. Alle, mit denen du sie geteilt hast – auch gedruckte QR-Codes – verlieren den Zugriff, bis du den neuen Link teilst.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -268,7 +268,7 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
               onClick={() => setConfirmRegenerate(false)}
               disabled={regenerating}
             >
-              Cancel
+              Abbrechen
             </Button>
             <Button
               type="button"
@@ -276,7 +276,7 @@ export function LocationInviteShare({ location, variant = 'card' }: LocationInvi
               onClick={handleRegenerate}
               disabled={regenerating}
             >
-              {regenerating ? 'Regenerating…' : 'Regenerate'}
+              {regenerating ? 'Wird neu generiert…' : 'Neu generieren'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -43,11 +43,11 @@ export function BinSearchBar({
         data-shortcut-search
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder={`Search ${t.bins}...`}
-        aria-label={`Search ${t.bins}`}
+        placeholder={`${t.Bins} durchsuchen…`}
+        aria-label={`${t.Bins} durchsuchen`}
         containerClassName="flex-1"
         onClear={showClear ? clearAll : undefined}
-        clearLabel={hasBadges ? 'Clear search and filters' : 'Clear search'}
+        clearLabel={hasBadges ? 'Suche und Filter zurücksetzen' : 'Suche zurücksetzen'}
       >
         {hasBadges && (
           <div className="row-tight overflow-x-auto scrollbar-hide min-w-0 shrink">
@@ -55,7 +55,7 @@ export function BinSearchBar({
               <DismissibleBadge
                 key={`tag-${tag}`}
                 onDismiss={() => setFilters({ ...filters, tags: filters.tags.filter((t2) => t2 !== tag) })}
-                ariaLabel={`Remove tag filter ${tag}`}
+                ariaLabel={`Tag-Filter ${tag} entfernen`}
                 style={getTagStyle(tag)}
               >
                 {tag}
@@ -63,46 +63,46 @@ export function BinSearchBar({
             ))}
             {filters.tags.length >= 2 && (
               <Badge variant="outline" className="py-0.5 shrink-0 text-[11px] text-[var(--text-tertiary)]">
-                {filters.tagMode === 'all' ? 'All tags' : 'Any tag'}
+                {filters.tagMode === 'all' ? 'Alle Tags' : 'Ein Tag'}
               </Badge>
             )}
             {filters.areas.map((areaKey) => {
-              const areaName = areaKey === '__unassigned__' ? 'Unassigned' : areas.find((a) => a.id === areaKey)?.name ?? areaKey;
+              const areaName = areaKey === '__unassigned__' ? 'Nicht zugeordnet' : areas.find((a) => a.id === areaKey)?.name ?? areaKey;
               return (
                 <DismissibleBadge
                   key={`area-${areaKey}`}
                   onDismiss={() => setFilters({ ...filters, areas: filters.areas.filter((a) => a !== areaKey) })}
-                  ariaLabel={`Remove area filter ${areaName}`}
+                  ariaLabel={`${t.Area}-Filter ${areaName} entfernen`}
                 >
                   {areaName}
                 </DismissibleBadge>
               );
             })}
             {filters.hasItems && (
-              <DismissibleBadge onDismiss={() => setFilters({ ...filters, hasItems: false })} ariaLabel="Remove has items filter">
-                Has items
+              <DismissibleBadge onDismiss={() => setFilters({ ...filters, hasItems: false })} ariaLabel="Filter „Mit Gegenständen“ entfernen">
+                Mit Gegenständen
               </DismissibleBadge>
             )}
             {filters.hasNotes && (
-              <DismissibleBadge onDismiss={() => setFilters({ ...filters, hasNotes: false })} ariaLabel="Remove has notes filter">
-                Has notes
+              <DismissibleBadge onDismiss={() => setFilters({ ...filters, hasNotes: false })} ariaLabel="Filter „Mit Notizen“ entfernen">
+                Mit Notizen
               </DismissibleBadge>
             )}
             {filters.needsOrganizing && (
-              <DismissibleBadge onDismiss={() => setFilters({ ...filters, needsOrganizing: false })} ariaLabel="Remove needs organizing filter">
-                Needs organizing
+              <DismissibleBadge onDismiss={() => setFilters({ ...filters, needsOrganizing: false })} ariaLabel="Filter „Zu sortieren“ entfernen">
+                Zu sortieren
               </DismissibleBadge>
             )}
           </div>
         )}
       </SearchInput>
-      <Tooltip content="Filter" side="bottom">
+      <Tooltip content="Filtern" side="bottom">
         <Button
           variant="secondary"
           size="icon"
           onClick={onOpenFilter}
           className="shrink-0 relative rounded-[var(--radius-sm)]"
-          aria-label={`Filter ${t.bins}`}
+          aria-label={`${t.Bins} filtern`}
         >
           <SlidersHorizontal className="h-4 w-4" />
           {activeCount > 0 && (

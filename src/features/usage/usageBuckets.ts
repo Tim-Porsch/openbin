@@ -53,7 +53,7 @@ export function availableYears(data: { date: string }[]): number[] {
   return [...years].sort((a, b) => b - a);
 }
 
-const FALLBACK_MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FALLBACK_MONTH_LABELS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
 export function bucketByMonth(
   data: { date: string; count: number }[],

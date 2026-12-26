@@ -6,7 +6,7 @@ import { PhotoBulkAdd } from '../PhotoBulkAdd';
 import { addBin } from '../useBins';
 
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ activeLocationId: 'home' }) }));
-vi.mock('@/lib/terminology', () => ({ useTerminology: () => ({ bin: 'bin', bins: 'bins', Bins: 'Bins' }) }));
+vi.mock('@/lib/terminology', () => ({ useTerminology: () => ({ bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten' }) }));
 vi.mock('../useBins', () => ({
   addBin: vi.fn(async ({ name }) => ({ id: name })),
   notifyBinsChanged: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock('@/features/bulk-add/PhotoGroupingGrid', () => ({
         dispatch({ type: 'UPDATE_GROUP', id: g.id, changes: { name: `box${i}` } });
       });
       dispatch({ type: 'GO_TO_SUMMARY' });
-    }}>Review</button>
+    }}>Prüfen</button>
   ),
 }));
 
@@ -33,10 +33,10 @@ it('waits for uploads and retries only missing files while preserving all succes
   vi.mocked(addPhoto).mockRejectedValueOnce(new Error('Offline'));
   render(<PhotoBulkAdd initialPhotos={files} initialGroups={[0, 0, 1]} aiSettings={null}
     aiReady={false} canRecord={false} onComplete={vi.fn()} onExitToForm={vi.fn()} />);
-  fireEvent.click(screen.getByText('Review'));
-  fireEvent.click(screen.getByRole('button', { name: 'Create 2 Bins' }));
-  const retry = await screen.findByRole('button', { name: 'Retry 1 failed' });
-  expect(screen.getByText(/1 photo failed to upload/)).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Prüfen'));
+  fireEvent.click(screen.getByRole('button', { name: '2 Kisten erstellen' }));
+  const retry = await screen.findByRole('button', { name: 'Fehlgeschlagene wiederholen (1)' });
+  expect(screen.getByText(/1 Foto konnte nicht hochgeladen werden/)).toBeInTheDocument();
   expect(screen.queryByText('box0,box1')).toBeNull();
   fireEvent.click(retry);
   expect(await screen.findByText('box0,box1')).toBeInTheDocument();

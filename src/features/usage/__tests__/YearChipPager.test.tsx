@@ -19,20 +19,20 @@ describe('YearChipPager', () => {
     const onSelect = vi.fn();
     render(<YearChipPager years={[2024, 2025, 2026]} selected={2025} onSelect={onSelect} />);
 
-    fireEvent.click(screen.getByLabelText('Previous year'));
+    fireEvent.click(screen.getByLabelText('Vorheriges Jahr'));
     expect(onSelect).toHaveBeenCalledWith(2024);
 
-    fireEvent.click(screen.getByLabelText('Next year'));
+    fireEvent.click(screen.getByLabelText('Nächstes Jahr'));
     expect(onSelect).toHaveBeenCalledWith(2026);
   });
 
   it('disables prev button on oldest year, next on newest', () => {
     const onSelect = vi.fn();
     const { rerender } = render(<YearChipPager years={[2024, 2025, 2026]} selected={2024} onSelect={onSelect} />);
-    expect(screen.getByLabelText('Previous year').getAttribute('disabled')).not.toBeNull();
+    expect(screen.getByLabelText('Vorheriges Jahr').getAttribute('disabled')).not.toBeNull();
 
     rerender(<YearChipPager years={[2024, 2025, 2026]} selected={2026} onSelect={onSelect} />);
-    expect(screen.getByLabelText('Next year').getAttribute('disabled')).not.toBeNull();
+    expect(screen.getByLabelText('Nächstes Jahr').getAttribute('disabled')).not.toBeNull();
   });
 
   it('renders nothing when years list is empty', () => {

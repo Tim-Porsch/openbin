@@ -30,8 +30,8 @@ export function useBinDetailActions(bin: Bin | null | undefined, id: string | un
 
   const { photos } = usePhotos(id);
   const { settings: aiSettings } = useAiSettings();
-  const analyze = useAiStream<AiSuggestions>('/api/ai/analyze/stream', "Couldn't analyze the photo — try again");
-  const reanalyze = useAiStream<AiSuggestions>('/api/ai/reanalyze/stream', "Couldn't reanalyze the photo — try again");
+  const analyze = useAiStream<AiSuggestions>('/api/ai/analyze/stream', "Foto konnte nicht analysiert werden – versuche es erneut");
+  const reanalyze = useAiStream<AiSuggestions>('/api/ai/reanalyze/stream', "Foto konnte nicht neu analysiert werden – versuche es erneut");
   const suggestions = analyze.result ?? reanalyze.result;
   const isAnalyzing = analyze.isStreaming || reanalyze.isStreaming;
   const aiError = analyze.error ?? reanalyze.error;
@@ -70,15 +70,15 @@ export function useBinDetailActions(bin: Bin | null | undefined, id: string | un
       await deleteBin(id);
       navigate('/bins');
       showToast({
-        message: `Deleted "${snapshot.name}"`,
+        message: `„${snapshot.name}“ gelöscht`,
         duration: 8000,
         action: {
-          label: 'Undo',
+          label: 'Rückgängig',
           onClick: () => restoreBin(snapshot),
         },
       });
     } catch {
-      showToast({ message: 'Failed to delete' });
+      showToast({ message: 'Löschen fehlgeschlagen' });
     }
   }
 
@@ -91,16 +91,16 @@ export function useBinDetailActions(bin: Bin | null | undefined, id: string | un
       setMoveOpen(false);
       navigate('/bins');
       showToast({
-        message: `Moved to ${targetLoc?.name ?? t.location}`,
+        message: `Verschoben nach ${targetLoc?.name ?? t.location}`,
         action: {
-          label: 'Undo',
+          label: 'Rückgängig',
           onClick: async () => {
             await moveBin(id, originalLocationId);
           },
         },
       });
     } catch {
-      showToast({ message: 'Failed to move' });
+      showToast({ message: 'Verschieben fehlgeschlagen' });
     }
   }
 
@@ -130,9 +130,9 @@ export function useBinDetailActions(bin: Bin | null | undefined, id: string | un
       await updateBin(id, changes);
       if (suggestions) setLastSuggestions(suggestions);
       clearSuggestions();
-      showToast({ message: 'Applied AI suggestions' });
+      showToast({ message: 'KI-Vorschläge übernommen' });
     } catch {
-      showToast({ message: 'Failed to apply suggestions' });
+      showToast({ message: 'Vorschläge konnten nicht übernommen werden' });
     }
   }
 
@@ -140,7 +140,7 @@ export function useBinDetailActions(bin: Bin | null | undefined, id: string | un
     if (!bin || !activeLocationId) return;
     try {
       const newBin = await addBin({
-        name: `${bin.name} (copy)`,
+        name: `${bin.name} (Kopie)`,
         locationId: activeLocationId,
         items: bin.items.map((i) => i.name),
         notes: bin.notes,
@@ -153,9 +153,9 @@ export function useBinDetailActions(bin: Bin | null | undefined, id: string | un
         customFields: bin.custom_fields ? { ...bin.custom_fields } : undefined,
       });
       navigate(`/bin/${newBin.id}`);
-      showToast({ message: photos.length > 0 ? `Duplicated "${bin.name}" (photos not copied)` : `Duplicated "${bin.name}"` });
+      showToast({ message: photos.length > 0 ? `„${bin.name}“ dupliziert (Fotos nicht kopiert)` : `„${bin.name}“ dupliziert` });
     } catch {
-      showToast({ message: 'Failed to duplicate' });
+      showToast({ message: 'Duplizieren fehlgeschlagen' });
     }
   }
 
@@ -164,13 +164,13 @@ export function useBinDetailActions(bin: Bin | null | undefined, id: string | un
     try {
       if (bin.is_pinned) {
         await unpinBin(bin.id);
-        showToast({ message: 'Unpinned' });
+        showToast({ message: 'Anheftung gelöst' });
       } else {
         await pinBin(bin.id);
-        showToast({ message: 'Pinned' });
+        showToast({ message: 'Angeheftet' });
       }
     } catch {
-      showToast({ message: 'Failed to update pin' });
+      showToast({ message: 'Anheften fehlgeschlagen' });
     }
   }
 

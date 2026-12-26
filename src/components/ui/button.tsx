@@ -23,9 +23,9 @@ const variants = {
 };
 
 const sizes = {
-  default: 'h-11 px-5 py-2.5',
+  default: 'min-h-11 px-5 py-2.5',
   sm: 'h-9 px-3.5 text-[13px]',
-  lg: 'h-12 px-8',
+  lg: 'min-h-12 px-8 py-3',
   icon: 'h-11 w-11',
   'icon-sm': 'h-8 w-8',
 };
@@ -41,7 +41,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         className={cn(
-          'inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] text-[15px] font-semibold transition-[color,background-color,border-color,opacity] duration-150',
+          'inline-flex items-center justify-center text-center rounded-[var(--radius-md)] text-[15px] font-semibold leading-tight transition-[color,background-color,border-color,opacity] duration-150',
           focusRing,
           'disabled:pointer-events-none disabled:opacity-50',
           variants[variant],

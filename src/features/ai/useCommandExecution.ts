@@ -70,12 +70,12 @@ export function useCommandExecution({
           selectedIndices,
           locationId,
           onUndoToast: (message, undo) =>
-            showToast({ message, action: { label: 'Undo', onClick: undo } }),
+            showToast({ message, action: { label: 'Rückgängig', onClick: undo } }),
         });
         setExecuting({ turnId, current: selectedIndices.length, total: selectedIndices.length });
         if (result.failedCount > 0) {
           showToast({
-            message: `${result.completedActions.length} of ${selectedIndices.length} actions completed`,
+            message: `${result.completedActions.length} von ${selectedIndices.length} Aktionen abgeschlossen`,
           });
         }
         setTurns((curr) =>
@@ -86,7 +86,7 @@ export function useCommandExecution({
           ),
         );
       } catch (err) {
-        const message = mapAiError(err, 'Execution failed');
+        const message = mapAiError(err, 'Ausführung fehlgeschlagen');
         showToast({ message });
         setTurns((curr) =>
           curr.map((t) =>

@@ -23,7 +23,7 @@ export function ItemListPagination({
   rangeStart,
   rangeEnd,
   onPageChange,
-  itemLabel = 'items',
+  itemLabel = 'Gegenstände',
 }: ItemListPaginationProps) {
   if (totalPages <= 1) return null;
 
@@ -34,11 +34,11 @@ export function ItemListPagination({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label="Seitennavigation"
       className="flex items-center justify-between gap-3 px-3.5 py-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-hover)]"
     >
       <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums">
-        {rangeStart}&ndash;{rangeEnd} of {totalCount} {itemLabel}
+        {rangeStart}&ndash;{rangeEnd} von {totalCount} {itemLabel}
       </span>
 
       <div className="flex items-center gap-0.5">
@@ -46,7 +46,7 @@ export function ItemListPagination({
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          aria-label="Previous page"
+          aria-label="Vorherige Seite"
           className={cn(
             navBtn,
             page <= 1
@@ -69,7 +69,7 @@ export function ItemListPagination({
                 key={p}
                 type="button"
                 onClick={() => onPageChange(p)}
-                aria-label={`Page ${p}`}
+                aria-label={`Seite ${p}`}
                 aria-current={p === page ? 'page' : undefined}
                 className={cn(
                   'flex items-center justify-center h-7 min-w-7 px-1.5 rounded-[var(--radius-xs)] text-[12px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
@@ -85,7 +85,7 @@ export function ItemListPagination({
         </div>
 
         <span className="sm:hidden px-2 text-[12px] text-[var(--text-tertiary)] tabular-nums">
-          <span className="sr-only">Page {page} of {totalPages}</span>
+          <span className="sr-only">Seite {page} von {totalPages}</span>
           <span aria-hidden="true">{page} / {totalPages}</span>
         </span>
 
@@ -93,7 +93,7 @@ export function ItemListPagination({
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          aria-label="Next page"
+          aria-label="Nächste Seite"
           className={cn(
             navBtn,
             page >= totalPages

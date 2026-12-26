@@ -116,7 +116,7 @@ function DialogContent({
           >
             <button
               type="button"
-              aria-label="Close"
+              aria-label="Schließen"
               className={closeButton}
               onClick={() => onOpenChange(false)}
             >

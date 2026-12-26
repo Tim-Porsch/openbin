@@ -55,7 +55,7 @@ export function PhotoGallery({ binId, variant = 'card' }: PhotoGalleryProps) {
     }
     if (rejected.length > 0) {
       showToast({
-        message: `${rejected.length === 1 ? `"${rejected[0]}" is not a supported image type` : `${rejected.length} files have unsupported types`}. Allowed: ${ACCEPTED_PHOTO_HINT}.`,
+        message: `${rejected.length === 1 ? `„${rejected[0]}“ ist kein unterstütztes Bildformat` : `${rejected.length} Dateien haben nicht unterstützte Formate`}. Erlaubt: ${ACCEPTED_PHOTO_HINT}.`,
         variant: 'error',
       });
     }
@@ -94,7 +94,7 @@ export function PhotoGallery({ binId, variant = 'card' }: PhotoGalleryProps) {
     notifyPhotosChanged();
     if (errorCount > 0) {
       showToast({
-        message: `Failed to upload ${errorCount} photo${errorCount > 1 ? 's' : ''}`,
+        message: `${errorCount} ${errorCount === 1 ? 'Foto konnte' : 'Fotos konnten'} nicht hochgeladen werden`,
         variant: 'error',
       });
     }
@@ -104,22 +104,22 @@ export function PhotoGallery({ binId, variant = 'card' }: PhotoGalleryProps) {
   const handleDelete = useCallback(async (photo: Photo) => {
     try {
       await deletePhoto(photo.id);
-      showToast({ message: 'Deleted photo', variant: 'success' });
+      showToast({ message: 'Foto gelöscht', variant: 'success' });
     } catch (err) {
-      showToast({ message: getErrorMessage(err, 'Failed to delete photo'), variant: 'error' });
+      showToast({ message: getErrorMessage(err, 'Foto konnte nicht gelöscht werden'), variant: 'error' });
     }
   }, [showToast]);
 
   const content = (
     <>
-      {variant !== 'inline' && <Label>Photos</Label>}
+      {variant !== 'inline' && <Label>Fotos</Label>}
       <div className={cn('flex gap-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory', variant !== 'inline' && 'mt-2.5')}>
         {photos.map((photo, index) => (
           <div key={photo.id} className="relative group flex-shrink-0">
             <button
               type="button"
               onClick={() => setLightboxIndex(index)}
-              aria-label={`View ${photo.filename}`}
+              aria-label={`${photo.filename} ansehen`}
               className={cn(
                 'block w-20 h-20 rounded-[var(--radius-sm)] overflow-hidden bg-[var(--bg-input)] snap-start',
                 focusRing,
@@ -133,13 +133,13 @@ export function PhotoGallery({ binId, variant = 'card' }: PhotoGalleryProps) {
                 className="w-full h-full object-cover"
               />
             </button>
-            <Tooltip content="Delete photo">
+            <Tooltip content="Foto löschen">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setPhotoToDelete(photo)}
                 className="absolute top-1 right-1 h-8 w-8 rounded-[var(--radius-xs)] bg-[var(--overlay-button)] text-white opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity hover:bg-[var(--overlay-button-hover)] hover:text-[var(--destructive)]"
-                aria-label="Delete photo"
+                aria-label="Foto löschen"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -161,14 +161,14 @@ export function PhotoGallery({ binId, variant = 'card' }: PhotoGalleryProps) {
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            aria-label={`Add photo. Allowed types: ${ACCEPTED_PHOTO_HINT}.`}
+            aria-label={`Foto hinzufügen. Erlaubte Typen: ${ACCEPTED_PHOTO_HINT}.`}
             className={cn(
               'flex flex-col items-center justify-center w-20 h-20 flex-shrink-0 rounded-[var(--radius-sm)] border-2 border-dashed border-[var(--border-subtle)] text-[var(--text-tertiary)] transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)] snap-start',
               focusRing,
             )}
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
-            <span className="mt-0.5 text-[11px] font-medium">Add Photo</span>
+            <span className="mt-0.5 text-[11px] font-medium">Foto hinzufügen</span>
           </button>
         </Tooltip>
       </div>

@@ -5,6 +5,13 @@ import { useAutoSaveBin } from '../useAutoSaveBin';
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ useAuth: vi.fn(() => ({ activeLocationId: 'loc-1', token: 'test' })) }));
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
+}));
 vi.mock('@/components/ui/toast', () => ({ useToast: vi.fn(() => ({ showToast: vi.fn() })) }));
 vi.mock('../useBins', () => ({ updateBin: vi.fn() }));
 
@@ -84,7 +91,7 @@ describe('useAutoSaveBin', () => {
     const { result } = renderHook(() => useAutoSaveBin(mockBin));
     await act(async () => { result.current.saveTags(['fail']); });
     expect(showToast).toHaveBeenCalledWith(expect.objectContaining({
-      message: expect.stringContaining('Failed'),
+      message: expect.stringContaining('Speichern fehlgeschlagen'),
     }));
   });
 

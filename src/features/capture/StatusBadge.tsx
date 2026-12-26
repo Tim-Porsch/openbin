@@ -32,7 +32,7 @@ export function StatusBadge({
             onRetry();
           }}
           className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-[var(--radius-sm)]"
-          aria-label="Retry upload"
+          aria-label="Hochladen wiederholen"
         >
           <RotateCcw className="h-4 w-4 text-red-400" />
         </button>

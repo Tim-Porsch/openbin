@@ -42,7 +42,7 @@ export function classifyResult(result: AskResult): AskClassified {
   if (Array.isArray(asCmd.actions) && asCmd.actions.length === 0) {
     return {
       kind: 'query',
-      answer: asCmd.interpretation ?? 'I couldn\'t find relevant information for that.',
+      answer: asCmd.interpretation ?? 'Dazu konnte ich keine passenden Informationen finden.',
       matches: [],
     };
   }
@@ -54,7 +54,7 @@ export function classifyResult(result: AskResult): AskClassified {
 export function useStreamingAsk() {
   const { result, isStreaming, error, stream, cancel, clear: clearStream } = useAiStream<AskResult>(
     '/api/ai/ask/stream',
-    "Couldn't process that request"
+    'Anfrage konnte nicht verarbeitet werden'
   );
 
   const ask = useCallback(

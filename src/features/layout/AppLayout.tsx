@@ -117,9 +117,9 @@ export function AppLayout() {
 
   const { showToast } = useToast();
   const onTourUnavailable = useCallback((tourId: TourId) => {
-    const title = getTour(tourId)?.title ?? 'This tour';
+    const title = getTour(tourId)?.title ?? 'Diese Tour';
     showToast({
-      message: `${title} needs some content on this page first.`,
+      message: `${title} braucht zuerst etwas Inhalt auf dieser Seite.`,
     });
   }, [showToast]);
   const tour = useTour({ context: tourContext, navigate, updatePreferences, onUnavailable: onTourUnavailable });
@@ -230,7 +230,7 @@ export function AppLayout() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:focus:bg-[var(--accent)] focus:text-[var(--text-on-accent)] focus:text-[14px] focus:font-medium "
       >
-        Skip to main content
+        Zum Hauptinhalt springen
       </a>
       <Sidebar locations={locations} activeLocationId={activeLocationId} onLocationChange={setActiveLocationId} onScanClick={openScanDialog} />
 
@@ -246,6 +246,7 @@ export function AppLayout() {
 
       {!onboarding.isOnboarding && (
         <BottomNav
+          binsLabel={terminology.Bins}
           onNavigate={navigate}
           onScanClick={openScanDialog}
           onMoreClick={() => setDrawerOpen(true)}
@@ -271,7 +272,7 @@ export function AppLayout() {
               <p className="text-sm font-medium text-white">
                 {showLockedBanner
                   ? getLockedMessage(planInfo.previousSubStatus)
-                  : 'You\'re over your plan limits. Reduce usage or upgrade to resume editing.'}
+                  : 'Du überschreitest die Grenzen deines Tarifs. Reduziere die Nutzung oder führe ein Upgrade durch, um weiter zu bearbeiten.'}
               </p>
               {(() => {
                 // Locked banner uses the plan-picker (still GET because /plans
@@ -327,19 +328,19 @@ export function AppLayout() {
         <div className="fixed z-40 bottom-[calc(12px+var(--bottom-bar-height)+var(--safe-bottom))] lg:bottom-6 left-4 right-20 lg:left-auto lg:right-6 lg:w-[360px] flat-heavy rounded-[var(--radius-lg)] px-3 py-3 flex items-center gap-2 fade-in-fast">
           <Download className="h-5 w-5 text-[var(--accent)] shrink-0" />
           <p className="flex-1 text-[14px] text-[var(--text-primary)]">
-            Install {settings.appName}
+            {settings.appName} installieren
           </p>
           <Button
             size="sm"
             onClick={handleInstall}
             className="h-8 px-3.5 text-[13px]"
           >
-            Install
+            Installieren
           </Button>
           <button
             type="button"
             onClick={() => { setDismissed(true); localStorage.setItem('openbin-install-dismissed', '1'); }}
-            aria-label="Dismiss install prompt"
+            aria-label="Installationshinweis schließen"
             className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)] p-1"
           >
             <X className="h-4 w-4" />

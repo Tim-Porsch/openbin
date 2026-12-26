@@ -56,7 +56,7 @@ export function RegisterPage() {
   useEffect(() => {
     if (!statusLoaded) return;
     if (!authStatus.registrationEnabled || authStatus.registrationMode === 'closed') {
-      showToast({ message: 'Registration is currently disabled', variant: 'warning' });
+      showToast({ message: 'Die Registrierung ist derzeit deaktiviert', variant: 'warning' });
       navigate('/login');
     }
   }, [statusLoaded, authStatus.registrationEnabled, authStatus.registrationMode, navigate, showToast]);
@@ -103,18 +103,18 @@ export function RegisterPage() {
   const fieldErrors = useMemo(() => {
     const errors: Record<string, string | undefined> = {};
     if (touched.email && !email.trim()) {
-      errors.email = 'Email is required';
+      errors.email = 'E-Mail ist erforderlich';
     } else if (email && !EMAIL_REGEX.test(email)) {
-      errors.email = 'Enter a valid email address';
+      errors.email = 'Gib eine gültige E-Mail-Adresse ein';
     }
     if (!displayName.trim() && touched.displayName) {
-      errors.displayName = 'Display name is required';
+      errors.displayName = 'Anzeigename ist erforderlich';
     }
     if (confirmPassword && password !== confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
+      errors.confirmPassword = 'Passwörter stimmen nicht überein';
     }
     if (registrationMode === 'invite' && touched.inviteCode && !inviteCode.trim()) {
-      errors.inviteCode = 'An invite code is required to register';
+      errors.inviteCode = 'Für die Registrierung ist ein Einladungscode erforderlich';
     }
     return errors;
   }, [email, displayName, password, confirmPassword, inviteCode, registrationMode, touched.email, touched.displayName, touched.inviteCode]);
@@ -122,26 +122,26 @@ export function RegisterPage() {
   function validate(): string | null {
     if (!email.trim()) {
       emailRef.current?.focus();
-      return 'Email is required';
+      return 'E-Mail ist erforderlich';
     }
     if (!EMAIL_REGEX.test(email)) {
       emailRef.current?.focus();
-      return 'Please enter a valid email address';
+      return 'Bitte gib eine gültige E-Mail-Adresse ein';
     }
     if (!displayName.trim()) {
-      return 'Display name is required';
+      return 'Anzeigename ist erforderlich';
     }
     if (!allChecksPassing(passwordChecks)) {
       passwordRef.current?.focus();
-      return 'Password must meet all requirements';
+      return 'Das Passwort muss alle Anforderungen erfüllen';
     }
     if (password !== confirmPassword) {
       confirmRef.current?.focus();
-      return 'Passwords do not match';
+      return 'Passwörter stimmen nicht überein';
     }
     if (registrationMode === 'invite' && !inviteCode.trim()) {
       inviteRef.current?.focus();
-      return 'An invite code is required to register';
+      return 'Für die Registrierung ist ein Einladungscode erforderlich';
     }
     return null;
   }
@@ -166,7 +166,7 @@ export function RegisterPage() {
       navigate('/');
     } catch (err) {
       showToast({
-        message: getErrorMessage(err, 'Registration failed'),
+        message: getErrorMessage(err, 'Registrierung fehlgeschlagen'),
         variant: 'error',
       });
     } finally {
@@ -179,7 +179,7 @@ export function RegisterPage() {
       <button
         type="button"
         onClick={() => setThemePreference(cycleThemePreference(preference))}
-        aria-label={`Switch theme, currently ${preference}`}
+        aria-label={`Design wechseln, aktuell ${preference === 'light' ? 'hell' : preference === 'dark' ? 'dunkel' : 'System'}`}
         className={cn(
           'absolute top-4 right-4 z-10 p-3 rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] transition-colors',
           focusRing
@@ -193,14 +193,14 @@ export function RegisterPage() {
           <h1 className="font-heading text-[28px] font-bold text-[var(--text-primary)] tracking-tight">
             {settings.appName}
           </h1>
-          <p className="text-[14px] text-[var(--text-tertiary)]">Create your account</p>
+          <p className="text-[14px] text-[var(--text-tertiary)]">Konto erstellen</p>
         </div>
 
         {invitePreview && (
           <div className="flat-card rounded-[var(--radius-lg)] flex items-center gap-3 px-4 py-3 text-[14px]">
             <Users className="h-5 w-5 text-[var(--accent)] shrink-0" />
             <span>
-              You've been invited to join <strong>{invitePreview.name}</strong>
+              Du wurdest eingeladen, <strong>{invitePreview.name}</strong> beizutreten
               <span className="text-[var(--text-tertiary)]">
                 {' · '}
                 {(() => {
@@ -209,11 +209,11 @@ export function RegisterPage() {
                   const nonViewerMembers = totalMembers - viewers;
                   return (
                     <>
-                      {nonViewerMembers} {nonViewerMembers === 1 ? 'member' : 'members'}
+                      {nonViewerMembers} {nonViewerMembers === 1 ? 'Mitglied' : 'Mitglieder'}
                       {viewers > 0 && (
                         <>
                           {', '}
-                          {viewers} {viewers === 1 ? 'viewer' : 'viewers'}
+                          {viewers} {viewers === 1 ? 'Betrachter' : 'Betrachter'}
                         </>
                       )}
                     </>
@@ -227,8 +227,8 @@ export function RegisterPage() {
           <div className="flat-card rounded-[var(--radius-lg)] flex items-center gap-3 px-4 py-3 text-[14px] bg-[var(--color-warning-soft)]">
             <AlertTriangle className="h-5 w-5 text-[var(--color-warning)] shrink-0" />
             <span>
-              This invite code is invalid or expired.{' '}
-              <span className="text-[var(--text-tertiary)]">Ask your team for a new one.</span>
+              Dieser Einladungscode ist ungültig oder abgelaufen.{' '}
+              <span className="text-[var(--text-tertiary)]">Bitte dein Team um einen neuen.</span>
             </span>
           </div>
         )}
@@ -256,9 +256,9 @@ export function RegisterPage() {
                 <form onSubmit={handleSubmit} noValidate>
                   {/* Account details */}
                   <fieldset className="space-y-4">
-                    <legend className="sr-only">Account details</legend>
+                    <legend className="sr-only">Kontodaten</legend>
                     <div className="space-y-2">
-                      <Label htmlFor="reg-email">Email</Label>
+                      <Label htmlFor="reg-email">E-Mail</Label>
                       <Input
                         ref={emailRef}
                         id="reg-email"
@@ -266,7 +266,7 @@ export function RegisterPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         onBlur={() => markTouched('email')}
-                        placeholder="Enter your email"
+                        placeholder="Deine E-Mail-Adresse"
                         autoComplete="email"
                         autoFocus
                         required
@@ -279,13 +279,13 @@ export function RegisterPage() {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="reg-display-name">Display Name</Label>
+                      <Label htmlFor="reg-display-name">Anzeigename</Label>
                       <Input
                         id="reg-display-name"
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
                         onBlur={() => markTouched('displayName')}
-                        placeholder="How you appear to others"
+                        placeholder="So sehen dich andere"
                         autoComplete="name"
                         enterKeyHint="next"
                         aria-invalid={touched.displayName && !!fieldErrors.displayName}
@@ -301,15 +301,15 @@ export function RegisterPage() {
 
                   {/* Password */}
                   <fieldset className="space-y-4">
-                    <legend className="sr-only">Password</legend>
+                    <legend className="sr-only">Passwort</legend>
                     <div className="space-y-2">
-                      <Label htmlFor="reg-password">Password</Label>
+                      <Label htmlFor="reg-password">Passwort</Label>
                       <PasswordInput
                         ref={passwordRef}
                         id="reg-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Min 8 chars, mixed case & number"
+                        placeholder="Mind. 8 Zeichen, Groß-/Kleinbuchstaben und Ziffer"
                         autoComplete="new-password"
                         required
                         enterKeyHint="next"
@@ -322,9 +322,9 @@ export function RegisterPage() {
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <Label htmlFor="reg-confirm">Confirm Password</Label>
+                        <Label htmlFor="reg-confirm">Passwort bestätigen</Label>
                         {passwordsMatch && (
-                          <Check className="h-3.5 w-3.5 text-[var(--color-success)] animate-check-pop" aria-label="Passwords match" />
+                          <Check className="h-3.5 w-3.5 text-[var(--color-success)] animate-check-pop" aria-label="Passwörter stimmen überein" />
                         )}
                       </div>
                       <PasswordInput
@@ -333,7 +333,7 @@ export function RegisterPage() {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         onBlur={() => markTouched('confirmPassword')}
-                        placeholder="Repeat password"
+                        placeholder="Passwort wiederholen"
                         autoComplete="new-password"
                         required
                         enterKeyHint="next"
@@ -350,10 +350,10 @@ export function RegisterPage() {
 
                   {/* Invite code */}
                   <fieldset className="space-y-4">
-                    <legend className="sr-only">Invitation</legend>
+                    <legend className="sr-only">Einladung</legend>
                     <div className="space-y-2">
                       <Label htmlFor="reg-invite">
-                        Invite Code{registrationMode !== 'invite' && <> <span className="font-normal text-[var(--text-tertiary)]">(optional)</span></>}
+                        Einladungscode{registrationMode !== 'invite' && <> <span className="font-normal text-[var(--text-tertiary)]">(optional)</span></>}
                       </Label>
                       <Input
                         ref={inviteRef}
@@ -361,7 +361,7 @@ export function RegisterPage() {
                         value={inviteCode}
                         onChange={(e) => setInviteCode(e.target.value)}
                         onBlur={() => markTouched('inviteCode')}
-                        placeholder="Paste invite code to auto-join"
+                        placeholder="Einladungscode einfügen, um automatisch beizutreten"
                         enterKeyHint="done"
                         required={registrationMode === 'invite'}
                         aria-invalid={touched.inviteCode && !!fieldErrors.inviteCode}
@@ -392,7 +392,7 @@ export function RegisterPage() {
                       fullWidth
                     >
                       <UserPlus className="h-4 w-4 mr-2" />
-                      {loading ? 'Creating account...' : 'Create Account'}
+                      {loading ? 'Konto wird erstellt...' : 'Konto erstellen'}
                     </Button>
                   </div>
                 </form>
@@ -400,9 +400,9 @@ export function RegisterPage() {
             </Card>
 
             <p className="text-center text-[14px] text-[var(--text-secondary)]">
-              Already have an account?{' '}
+              Schon ein Konto?{' '}
               <Link to="/login" className="text-[var(--accent)] font-medium hover:underline focus-visible:underline focus-visible:outline-none">
-                Sign in
+                Anmelden
               </Link>
             </p>
           </>

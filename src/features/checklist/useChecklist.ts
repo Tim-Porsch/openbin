@@ -1,10 +1,13 @@
 import { useCallback, useMemo } from 'react';
 import { useAiEnabled } from '@/lib/aiToggle';
+import { useTerminology } from '@/lib/terminology';
 import { usePermissions } from '@/lib/usePermissions';
 import { useUserPreferences } from '@/lib/userPreferences';
 import { CHECKLIST_STEPS, type ChecklistStep } from './checklistSteps';
 
-export interface ChecklistRow extends ChecklistStep {
+export interface ChecklistRow extends Omit<ChecklistStep, 'title' | 'description'> {
+  title: string;
+  description: string;
   complete: boolean;
   gated?: boolean;
 }
@@ -21,6 +24,7 @@ interface UseChecklistArgs {
 }
 
 export function useChecklist({ totalBins }: UseChecklistArgs): UseChecklistResult {
+  const t = useTerminology();
   const { preferences, updatePreferences } = useUserPreferences();
   const { aiGated } = useAiEnabled();
   const { canCreateBin } = usePermissions();
@@ -39,6 +43,8 @@ export function useChecklist({ totalBins }: UseChecklistArgs): UseChecklistResul
       })
       .map<ChecklistRow>((step) => ({
         ...step,
+        title: step.title(t),
+        description: step.description(t),
         complete: step.isComplete(ctx),
         gated: step.id === 'ask-ai' ? aiGated : undefined,
       }));
@@ -48,7 +54,7 @@ export function useChecklist({ totalBins }: UseChecklistArgs): UseChecklistResul
       completedCount,
       allComplete: filtered.length > 0 && completedCount === filtered.length,
     };
-  }, [totalBins, preferences.ai_asked_at, preferences.print_visited_at, preferences.ai_enabled, aiGated]);
+  }, [totalBins, preferences.ai_asked_at, preferences.print_visited_at, preferences.ai_enabled, aiGated, t]);
 
   const isHidden =
     !preferences.checklist_eligible

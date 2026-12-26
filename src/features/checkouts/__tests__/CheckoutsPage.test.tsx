@@ -7,6 +7,13 @@ vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }));
 vi.mock('@/lib/auth', () => ({
   useAuth: vi.fn(() => ({ activeLocationId: 'loc-1', token: 'test' })),
 }));
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
+}));
 vi.mock('@/components/ui/toast', () => ({
   useToast: vi.fn(() => ({ showToast: vi.fn() })),
 }));
@@ -76,8 +83,8 @@ beforeEach(() => {
 describe('CheckoutsPage', () => {
   it('renders empty state when no checkouts', () => {
     renderPage();
-    expect(screen.getByText('No items checked out')).toBeInTheDocument();
-    expect(screen.getByText('Items you check out from bins will appear here')).toBeInTheDocument();
+    expect(screen.getByText('Keine ausgeliehenen Gegenstände')).toBeInTheDocument();
+    expect(screen.getByText('Ausgeliehene Gegenstände erscheinen hier')).toBeInTheDocument();
   });
 
   it('renders checkout list with item, bin, and user names', () => {
@@ -97,7 +104,7 @@ describe('CheckoutsPage', () => {
     mockUseLocationCheckouts.mockReturnValue({ checkouts: sampleCheckouts, isLoading: false });
     renderPage();
 
-    const searchInput = screen.getByPlaceholderText('Search items, bins, people...');
+    const searchInput = screen.getByPlaceholderText('Gegenstände, Kisten, Personen suchen...');
     fireEvent.change(searchInput, { target: { value: 'Hammer' } });
 
     expect(screen.getByText('Hammer')).toBeInTheDocument();
@@ -108,7 +115,7 @@ describe('CheckoutsPage', () => {
     mockUseLocationCheckouts.mockReturnValue({ checkouts: sampleCheckouts, isLoading: false });
     renderPage();
 
-    const searchInput = screen.getByPlaceholderText('Search items, bins, people...');
+    const searchInput = screen.getByPlaceholderText('Gegenstände, Kisten, Personen suchen...');
     fireEvent.change(searchInput, { target: { value: 'Garage' } });
 
     expect(screen.getByText('Wrench')).toBeInTheDocument();
@@ -119,7 +126,7 @@ describe('CheckoutsPage', () => {
     mockUseLocationCheckouts.mockReturnValue({ checkouts: sampleCheckouts, isLoading: false });
     renderPage();
 
-    const searchInput = screen.getByPlaceholderText('Search items, bins, people...');
+    const searchInput = screen.getByPlaceholderText('Gegenstände, Kisten, Personen suchen...');
     fireEvent.change(searchInput, { target: { value: 'Bob' } });
 
     expect(screen.getByText('Wrench')).toBeInTheDocument();
@@ -130,19 +137,19 @@ describe('CheckoutsPage', () => {
     mockUseLocationCheckouts.mockReturnValue({ checkouts: sampleCheckouts, isLoading: false });
     renderPage();
 
-    const searchInput = screen.getByPlaceholderText('Search items, bins, people...');
+    const searchInput = screen.getByPlaceholderText('Gegenstände, Kisten, Personen suchen...');
     fireEvent.change(searchInput, { target: { value: 'nonexistent' } });
 
-    expect(screen.getByText('No matches')).toBeInTheDocument();
-    expect(screen.getByText('Try a different search')).toBeInTheDocument();
+    expect(screen.getByText('Keine Treffer')).toBeInTheDocument();
+    expect(screen.getByText('Versuche eine andere Suche')).toBeInTheDocument();
   });
 
   it('renders return buttons when user canWrite', () => {
     mockUseLocationCheckouts.mockReturnValue({ checkouts: sampleCheckouts, isLoading: false });
     renderPage();
 
-    expect(screen.getByLabelText('Return Hammer')).toBeInTheDocument();
-    expect(screen.getByLabelText('Return Wrench')).toBeInTheDocument();
+    expect(screen.getByLabelText('Hammer zurückgeben')).toBeInTheDocument();
+    expect(screen.getByLabelText('Wrench zurückgeben')).toBeInTheDocument();
   });
 
   it('hides return buttons when user cannot write', async () => {
@@ -151,8 +158,8 @@ describe('CheckoutsPage', () => {
     mockUseLocationCheckouts.mockReturnValue({ checkouts: sampleCheckouts, isLoading: false });
     renderPage();
 
-    expect(screen.queryByLabelText('Return Hammer')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Return Wrench')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Hammer zurückgeben')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Wrench zurückgeben')).not.toBeInTheDocument();
 
     // Restore default
     vi.mocked(usePermissions).mockReturnValue({ canWrite: true } as ReturnType<typeof usePermissions>);

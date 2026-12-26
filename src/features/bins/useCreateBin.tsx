@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useTerminology } from '@/lib/terminology';
 import { useWarnOnUnload } from '@/lib/useWarnOnUnload';
-import { pluralize } from '@/lib/utils';
 import type { BinCreateFormData } from './BinCreateForm';
 import type { CreatedBinInfo } from './BinCreateSuccess';
 import { type BackgroundRequest, createBinWithPhotos, queueAnalysis, uploadBinPhotos } from './createBinWithPhotos';
@@ -38,7 +37,7 @@ export function useCreateBin(locationId: string | null, onComplete: (bin: Create
         await queueAnalysis(bin.id, bin.name, background);
         notifyBinsChanged();
       } catch (error) {
-        setPending({ bin, files, background, error: error instanceof Error ? error.message : 'Please try again.' });
+        setPending({ bin, files, background, error: error instanceof Error ? error.message : 'Bitte versuche es erneut.' });
         return;
       }
     }
@@ -56,7 +55,7 @@ export function useCreateBin(locationId: string | null, onComplete: (bin: Create
       const { id, failed } = await createBinWithPhotos(locationId, data);
       await finish(token, { id, name: data.name, icon: data.icon, color: data.color, itemCount: data.items.length }, failed, data.background);
     } catch {
-      showToast({ message: `Failed to create ${t.bin}`, variant: 'error' });
+      showToast({ message: `${t.Bin} konnte nicht erstellt werden`, variant: 'error' });
     } finally {
       saving.current = false;
       setLoading(false);
@@ -80,14 +79,14 @@ export function useCreateBin(locationId: string | null, onComplete: (bin: Create
   const recovery = pending && (
     <div className="space-y-4 py-4">
       <p role="alert" className="break-words">
-        Saved “{pending.bin.name}”, but {pending.files.length
-          ? `${pluralize(pending.files.length, 'photo')} failed to upload. Retry before leaving.`
-          : `could not confirm AI analysis. ${pending.error}`}
+        „{pending.bin.name}“ gespeichert, aber {pending.files.length
+          ? `${pending.files.length} ${pending.files.length === 1 ? 'Foto konnte' : 'Fotos konnten'} nicht hochgeladen werden. Wiederhole den Vorgang, bevor du gehst.`
+          : `die KI-Analyse konnte nicht bestätigt werden. ${pending.error}`}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={loading} onClick={retry}>{loading ? 'Retrying…' : pending.files.length ? 'Retry upload' : 'Retry analysis'}</Button>
+        <Button disabled={loading} onClick={retry}>{loading ? 'Wird wiederholt…' : pending.files.length ? 'Upload wiederholen' : 'Analyse wiederholen'}</Button>
         <Button disabled={loading} variant="outline" onClick={() => finish(request.current, pending.bin, [])}>
-          {pending.background ? 'Skip retry' : `Skip failed ${pending.files.length === 1 ? 'photo' : 'photos'}`}
+          {pending.background ? 'Wiederholung überspringen' : `Fehlgeschlagene ${pending.files.length === 1 ? 'Foto' : 'Fotos'} überspringen`}
         </Button>
       </div>
     </div>

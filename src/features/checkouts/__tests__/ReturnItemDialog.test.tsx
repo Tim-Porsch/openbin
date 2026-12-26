@@ -18,7 +18,11 @@ vi.mock('@/lib/auth', () => ({
 }));
 
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bin: 'bin', Bin: 'Bin' }),
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
 }));
 
 vi.mock('@/components/ui/toast', () => ({
@@ -96,9 +100,9 @@ function renderDialog() {
 }
 
 async function openDestinationScanner() {
-  await screen.findByText('Original bin');
-  fireEvent.click(screen.getByText('Different bin'));
-  fireEvent.click(screen.getByText('Scan destination bin QR'));
+  await screen.findByText('Ursprüngliche Kiste');
+  fireEvent.click(screen.getByText('Andere Kiste'));
+  fireEvent.click(screen.getByText('QR-Code der Ziel-Kiste scannen'));
   await screen.findByTestId('qr-scanner');
 }
 
@@ -116,7 +120,7 @@ describe('ReturnItemDialog QR destination scan', () => {
     fireEvent.click(screen.getByText('Scan original'));
     fireEvent.click(screen.getByText('Alt Shelf'));
     await act(async () => finish({ id: 'bin-origin', location_id: 'loc-1', name: 'Tool Box' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Return' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zurückgeben' }));
     expect(mockReturnItem).toHaveBeenCalledWith('bin-origin', 'item-1', 'bin-alt');
   });
 
@@ -133,11 +137,11 @@ describe('ReturnItemDialog QR destination scan', () => {
     fireEvent.click(screen.getByText('Scan alternate'));
 
     await waitFor(() => {
-      expect(screen.getByText(/Scanned destination:/)).toHaveTextContent('Alt Shelf');
+      expect(screen.getByText(/Gescanntes Ziel:/)).toHaveTextContent('Alt Shelf');
     });
     expect(mockReturnItem).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Return' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zurückgeben' }));
     await waitFor(() => {
       expect(mockReturnItem).toHaveBeenCalledWith('bin-origin', 'item-1', 'bin-alt');
     });
@@ -155,11 +159,11 @@ describe('ReturnItemDialog QR destination scan', () => {
     fireEvent.click(screen.getByText('Scan original'));
 
     await waitFor(() => {
-      expect(screen.queryByText('Scan destination bin QR')).toBeNull();
+      expect(screen.queryByText('QR-Code der Ziel-Kiste scannen')).toBeNull();
     });
     expect(mockReturnItem).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Return' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zurückgeben' }));
     await waitFor(() => {
       expect(mockReturnItem).toHaveBeenCalledWith('bin-origin', 'item-1', undefined);
     });
@@ -177,9 +181,9 @@ describe('ReturnItemDialog QR destination scan', () => {
     fireEvent.click(screen.getByText('Scan wrong location'));
 
     await waitFor(() => {
-      expect(screen.getByText('This bin is in another location')).toBeTruthy();
+      expect(screen.getByText('Diese Kiste ist an einem anderen Standort')).toBeTruthy();
     });
-    expect(screen.queryByText(/Scanned destination:/)).toBeNull();
+    expect(screen.queryByText(/Gescanntes Ziel:/)).toBeNull();
     expect(mockReturnItem).not.toHaveBeenCalled();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });
@@ -191,11 +195,11 @@ describe('ReturnItemDialog QR destination scan', () => {
     fireEvent.click(screen.getByText('Scan invalid'));
 
     await waitFor(() => {
-      expect(screen.getByText('Not a Bin QR Code')).toBeTruthy();
+      expect(screen.getByText('Kein gültiger Kiste-QR-Code')).toBeTruthy();
     });
     expect(mockReturnItem).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText('Scan Again'));
+    fireEvent.click(screen.getByText('Erneut scannen'));
     await waitFor(() => {
       expect(screen.getByTestId('qr-scanner')).toBeTruthy();
     });
@@ -208,25 +212,25 @@ describe('ReturnItemDialog QR destination scan', () => {
       location_id: 'loc-2',
     } as never);
     renderDialog();
-    await screen.findByText('Original bin');
+    await screen.findByText('Ursprüngliche Kiste');
 
-    fireEvent.click(screen.getByText('Different bin'));
+    fireEvent.click(screen.getByText('Andere Kiste'));
     await screen.findByText('Alt Shelf');
     fireEvent.click(screen.getByText('Alt Shelf'));
-    fireEvent.click(screen.getByText('Scan destination bin QR'));
+    fireEvent.click(screen.getByText('QR-Code der Ziel-Kiste scannen'));
     await screen.findByTestId('qr-scanner');
 
     fireEvent.click(screen.getByText('Scan wrong location'));
     await waitFor(() => {
-      expect(screen.getByText('This bin is in another location')).toBeTruthy();
+      expect(screen.getByText('Diese Kiste ist an einem anderen Standort')).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByText('Stop scanning'));
+    fireEvent.click(screen.getByText('Scannen stoppen'));
     await waitFor(() => {
       expect(screen.queryByTestId('qr-scanner')).toBeNull();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Return' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zurückgeben' }));
     await waitFor(() => {
       expect(mockReturnItem).toHaveBeenCalledWith('bin-origin', 'item-1', 'bin-alt');
     });

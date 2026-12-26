@@ -50,10 +50,10 @@ export function ActivityFilterBar({
       <select
         value={userId}
         onChange={(e) => onUserIdChange(e.target.value)}
-        aria-label="Filter by user"
+        aria-label="Nach Benutzer filtern"
         className={filterControl}
       >
-        <option value="">All users</option>
+        <option value="">Alle Benutzer</option>
         {members.map((m) => (
           <option key={m.user_id} value={m.user_id}>
             {m.display_name || m.email}
@@ -64,14 +64,14 @@ export function ActivityFilterBar({
         type="date"
         value={dateFrom}
         onChange={(e) => onDateFromChange(e.target.value)}
-        aria-label="From date"
+        aria-label="Von Datum"
         className={filterControl}
       />
       <input
         type="date"
         value={dateTo}
         onChange={(e) => onDateToChange(e.target.value)}
-        aria-label="To date"
+        aria-label="Bis Datum"
         className={filterControl}
       />
     </div>
@@ -80,7 +80,7 @@ export function ActivityFilterBar({
   return (
     <div className="flex flex-col gap-2 mb-4">
       <SearchInput
-        placeholder="Search activity..."
+        placeholder="Aktivität durchsuchen…"
         value={searchQuery}
         onChange={(e) => onSearchChange(e.target.value)}
         onClear={searchQuery ? () => onSearchChange('') : undefined}
@@ -99,7 +99,7 @@ export function ActivityFilterBar({
 
       <div className="lg:hidden">
         <Disclosure
-          label={<span>{hasActiveFilters ? 'Filters (active)' : 'Filters'}</span>}
+          label={<span>{hasActiveFilters ? 'Filter (aktiv)' : 'Filter'}</span>}
           indicator={!!hasActiveFilters}
           defaultOpen={!!hasActiveFilters}
         >

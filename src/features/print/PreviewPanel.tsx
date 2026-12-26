@@ -28,8 +28,9 @@ interface PreviewPanelProps {
 export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdfLoading, onDownloadPDF, labelSheetProps, printMode, itemSheetProps, nameSheetProps }: PreviewPanelProps) {
   const t = useTerminology();
   const hasSelection = selectedBins.length > 0;
-  const noun = printMode === 'items' ? 'List' : printMode === 'names' ? 'Name' : 'Label';
-  const printLabel = expandedBinCount !== 1 ? `${noun}s` : noun;
+  const noun = printMode === 'items' ? 'Liste' : printMode === 'names' ? 'Name' : 'Etikett';
+  const nounPlural = printMode === 'items' ? 'Listen' : printMode === 'names' ? 'Namen' : 'Etiketten';
+  const printLabel = expandedBinCount !== 1 ? nounPlural : noun;
 
   const effectiveFormat = printMode === 'names'
     ? nameSheetProps.format
@@ -75,7 +76,7 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
     return () => observer.disconnect();
   }, [pageWidthPx, hasSelection]);
 
-  const pageCountLabel = pageCount > 0 ? ` (${pageCount} ${pageCount !== 1 ? 'pages' : 'page'})` : '';
+  const pageCountLabel = pageCount > 0 ? ` (${pageCount} ${pageCount !== 1 ? 'Seiten' : 'Seite'})` : '';
 
   return (
     <>
@@ -87,8 +88,8 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
         >
           <Printer className="h-5 w-5 mr-2.5" />
           {hasSelection
-            ? `Print ${expandedBinCount} ${printLabel}${pageCountLabel}`
-            : 'Print'}
+            ? `${expandedBinCount} ${printLabel} drucken${pageCountLabel}`
+            : 'Drucken'}
         </Button>
         {(printMode === 'labels' || printMode === 'names') && (
           <Button
@@ -107,14 +108,14 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
         <Card>
           <CardContent>
             <div className="row-spread mb-3">
-              <Label className="text-[15px] font-semibold text-[var(--text-primary)]">Preview</Label>
+              <Label className="text-[15px] font-semibold text-[var(--text-primary)]">Vorschau</Label>
               {pageCount > 1 && (
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setCurrentPage(safePage - 1)}
                     disabled={!canPrev}
-                    aria-label="Previous page"
+                    aria-label="Vorherige Seite"
                     className={cn(
                       'p-1 rounded-[var(--radius-xs)] transition-colors',
                       canPrev ? 'hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)] opacity-40',
@@ -123,13 +124,13 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
                     <ChevronLeft className="h-4 w-4" />
                   </button>
                   <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums min-w-[4.5rem] text-center">
-                    Page {safePage + 1} of {pageCount}
+                    Seite {safePage + 1} von {pageCount}
                   </span>
                   <button
                     type="button"
                     onClick={() => setCurrentPage(safePage + 1)}
                     disabled={!canNext}
-                    aria-label="Next page"
+                    aria-label="Nächste Seite"
                     className={cn(
                       'p-1 rounded-[var(--radius-xs)] transition-colors',
                       canNext ? 'hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)] opacity-40',
@@ -140,7 +141,7 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
                 </div>
               )}
               {pageCount === 1 && (
-                <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums">1 page</span>
+                <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums">1 Seite</span>
               )}
             </div>
             <div ref={previewRef} className="bg-[var(--bg-print-surface)] rounded-[var(--radius-md)] px-4 py-6 overflow-hidden shadow-[inset_0_0_0_1px_var(--border-preview)]">
@@ -168,8 +169,8 @@ export function PreviewPanel({ selectedBins, expandedBins, expandedBinCount, pdf
           <div className="rounded-[var(--radius-xl)] bg-[var(--bg-input)] p-3.5 mb-4">
             <FileText className="h-6 w-6 text-[var(--text-tertiary)]" />
           </div>
-          <p className="text-[15px] font-medium text-[var(--text-secondary)] mb-1">No {t.bins} selected</p>
-          <p className="text-[13px] text-[var(--text-tertiary)]">Choose {t.bins} to preview and print labels</p>
+          <p className="text-[15px] font-medium text-[var(--text-secondary)] mb-1">Keine {t.bins} ausgewählt</p>
+          <p className="text-[13px] text-[var(--text-tertiary)]">Wähle {t.bins} aus, um Etiketten in der Vorschau zu sehen und zu drucken</p>
         </div>
       )}
     </>

@@ -131,7 +131,7 @@ export function TourOverlay({ tour, context }: TourOverlayProps) {
       style={{ pointerEvents: 'none' }}
       role="dialog"
       aria-modal="true"
-      aria-label="Guided tour"
+      aria-label="Geführte Tour"
     >
       {/* SVG mask always mounted; only the hole moves — prevents flashing between steps.
           `pointer-events: none` on the wrapper lets clicks pass through the dim so users
@@ -231,7 +231,7 @@ export function TourOverlay({ tour, context }: TourOverlayProps) {
             {currentStep > 0 ? (
               <Button variant="ghost" size="sm" onClick={prev} className="gap-0.5">
                 <ChevronLeft className="h-3.5 w-3.5" />
-                Back
+                Zurück
               </Button>
             ) : (
               <button
@@ -239,7 +239,7 @@ export function TourOverlay({ tour, context }: TourOverlayProps) {
                 onClick={skip}
                 className="text-[13px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
               >
-                Skip tour
+                Tour überspringen
               </button>
             )}
             <div className="flex-1" />
@@ -249,7 +249,7 @@ export function TourOverlay({ tour, context }: TourOverlayProps) {
               onClick={isLast ? skip : next}
               className="gap-1"
             >
-              {customButton ?? (isLast ? 'Done' : 'Next')}
+              {customButton ?? (isLast ? 'Fertig' : 'Weiter')}
               {!isLast && !customButton && <ChevronRight className="h-3.5 w-3.5" />}
             </Button>
           </div>

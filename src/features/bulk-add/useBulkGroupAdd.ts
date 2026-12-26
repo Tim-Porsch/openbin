@@ -94,10 +94,10 @@ export interface FlowProgressModel {
 const FLOW_ORDER: FlowPhase[] = ['photos', 'analyze', 'review', 'create'];
 
 const PHASE_LABELS: Record<FlowPhase, string> = {
-  photos: 'PHOTOS',
-  analyze: 'ANALYZE',
-  review: 'REVIEW',
-  create: 'CREATE',
+  photos: 'FOTOS',
+  analyze: 'ANALYSE',
+  review: 'PRÜFEN',
+  create: 'ERSTELLEN',
 };
 
 /**

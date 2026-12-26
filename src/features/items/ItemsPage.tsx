@@ -80,15 +80,15 @@ function ItemsContent({ missingOnly, toggleReview }: { missingOnly: boolean; tog
   const ids = [...selectedIds];
 
   const actions: BulkAction[] = [
-    { id: 'delete', icon: Trash2, label: 'Delete', onClick: () => setOpenDialog('delete'), group: 'primary', danger: true },
-    { id: 'checkout', icon: Sparkles, label: 'Checkout', onClick: () => setOpenDialog('checkout'), group: 'primary' },
-    { id: 'move', icon: ArrowRightLeft, label: 'Move', onClick: () => setOpenDialog('move'), group: 'more' },
-    { id: 'quantity', icon: Hash, label: 'Set quantity', onClick: () => setOpenDialog('quantity'), group: 'more' },
+    { id: 'delete', icon: Trash2, label: 'Löschen', onClick: () => setOpenDialog('delete'), group: 'primary', danger: true },
+    { id: 'checkout', icon: Sparkles, label: 'Ausleihen', onClick: () => setOpenDialog('checkout'), group: 'primary' },
+    { id: 'move', icon: ArrowRightLeft, label: 'Verschieben', onClick: () => setOpenDialog('move'), group: 'more' },
+    { id: 'quantity', icon: Hash, label: 'Menge festlegen', onClick: () => setOpenDialog('quantity'), group: 'more' },
   ];
 
   return (
     <div className={cn('page-content-wide', missingOnly && 'pb-20 lg:pb-0')}>
-      <PageHeader title="Items" />
+      <PageHeader title="Gegenstände" />
 
       {(totalCount > 0 || search || missingOnly) && (
         <div className="space-y-2">
@@ -96,19 +96,19 @@ function ItemsContent({ missingOnly, toggleReview }: { missingOnly: boolean; tog
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onClear={search ? () => setSearch('') : undefined}
-            placeholder="Search items..."
+            placeholder="Gegenstände suchen…"
           />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" size="sm" className="min-h-11" variant={missingOnly ? 'default' : 'outline'}
               aria-pressed={missingOnly} onClick={toggleReview}>
-              Possibly missing{missingOnly && !isLoading && !error ? ` (${totalCount})` : ''}
+              Möglicherweise fehlend{missingOnly && !isLoading && !error ? ` (${totalCount})` : ''}
             </Button>
-            {missingOnly && <Button type="button" variant="ghost" onClick={toggleReview}>All items</Button>}
+            {missingOnly && <Button type="button" variant="ghost" onClick={toggleReview}>Alle Gegenstände</Button>}
           </div>
           {missingOnly && totalCount > 0 && (
             <p className="text-sm text-[var(--text-secondary)]">
-              Not seen in repeated photo reviews. Checked-out items are excluded.
-              {canWrite && ` Tap “Found it” only when you see the item in its listed ${t.bin}.`}
+              Bei wiederholten Foto-Prüfungen nicht gesehen. Ausgeliehene Gegenstände werden nicht berücksichtigt.
+              {canWrite && ` Tippe erst auf „Gefunden“, wenn du den Gegenstand in der angegebenen ${t.bin} siehst.`}
             </p>
           )}
         </div>
@@ -144,17 +144,17 @@ function ItemsContent({ missingOnly, toggleReview }: { missingOnly: boolean; tog
         {error && !items.length ? (
           <p role="alert" className="text-sm text-[var(--destructive)]">{error}</p>
         ) : missingOnly && !items.length && !search ? (
-          <EmptyState icon={ClipboardList} title="No items need review" subtitle="No items are currently flagged as possibly missing." />
+          <EmptyState icon={ClipboardList} title="Keine Gegenstände zu prüfen" subtitle="Derzeit sind keine Gegenstände als möglicherweise fehlend markiert." />
         ) : items.length === 0 ? (
           <EmptyState
             icon={search ? ClipboardList : PackageOpen}
-            title={search ? 'No items match your search' : 'No items yet'}
-            subtitle={search ? 'Try a different search term' : `Items added to ${t.bins} will appear here`}
+            title={search ? 'Keine Gegenstände passen zu deiner Suche' : 'Noch keine Gegenstände'}
+            subtitle={search ? 'Versuche einen anderen Suchbegriff' : `Gegenstände, die du zu ${t.bins} hinzufügst, erscheinen hier.`}
             variant={search ? 'search' : undefined}
           >
             {!search && (
               <Link to="/bins">
-                <Button variant="secondary" size="sm">Browse {t.bins}</Button>
+                <Button variant="secondary" size="sm">{t.Bins} durchsuchen</Button>
               </Link>
             )}
           </EmptyState>
@@ -188,7 +188,7 @@ function ItemsContent({ missingOnly, toggleReview }: { missingOnly: boolean; tog
           onClear={clearSelection}
           isBusy={isBusy}
           actions={actions}
-          selectionLabel={`${selectedIds.size} item${selectedIds.size === 1 ? '' : 's'} selected`}
+          selectionLabel={`${selectedIds.size} ${selectedIds.size === 1 ? 'Gegenstand' : 'Gegenstände'} ausgewählt`}
         />
       )}
 

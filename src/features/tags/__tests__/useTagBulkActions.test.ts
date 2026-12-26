@@ -8,6 +8,13 @@ vi.mock('@/lib/eventBus', () => ({
   Events: { BINS: 'BINS', TAG_COLORS: 'TAG_COLORS' },
   notify: (...a: unknown[]) => mockNotify(...a),
 }));
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
+}));
 
 import { useTagBulkActions } from '../useTagBulkActions';
 
@@ -26,7 +33,7 @@ describe('useTagBulkActions', () => {
     const { result } = renderHook(() => useTagBulkActions('loc-1', clearSelection, showToast));
     await act(() => result.current.bulkDelete(['a', 'b']));
     expect(mockApiFetch).toHaveBeenCalledWith('/api/tags/bulk-delete', { method: 'POST', body: { locationId: 'loc-1', tags: ['a', 'b'] } });
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Deleted 2 tags from 5 bins' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '2 Tags aus 5 Kisten gelöscht' }));
     expect(mockNotify).toHaveBeenCalledWith('BINS');
     expect(mockNotify).toHaveBeenCalledWith('TAG_COLORS');
   });
@@ -36,20 +43,20 @@ describe('useTagBulkActions', () => {
     const { result } = renderHook(() => useTagBulkActions('loc-1', clearSelection, showToast));
     await act(() => result.current.bulkSetParent(['a', 'b', 'c'], 'group'));
     expect(mockApiFetch).toHaveBeenCalledWith('/api/tags/bulk-set-parent', { method: 'POST', body: { locationId: 'loc-1', tags: ['a', 'b', 'c'], parentTag: 'group' } });
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Set parent for 3 tags' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Übergeordnetes Tag für 3 Tags gesetzt' }));
   });
 
   it('bulkSetColor toasts', async () => {
     mockApiFetch.mockResolvedValue({ tagsUpdated: 4 });
     const { result } = renderHook(() => useTagBulkActions('loc-1', clearSelection, showToast));
     await act(() => result.current.bulkSetColor(['a', 'b', 'c', 'd'], '#ff0000'));
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Set color for 4 tags' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Farbe für 4 Tags gesetzt' }));
   });
 
   it('bulkMerge toasts', async () => {
     mockApiFetch.mockResolvedValue({ tagsMerged: 1, binsUpdated: 3, childrenReassigned: 2 });
     const { result } = renderHook(() => useTagBulkActions('loc-1', clearSelection, showToast));
     await act(() => result.current.bulkMerge(['a', 'b'], 'unified'));
-    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'Merged 2 tags into "unified" across 3 bins' }));
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ message: '2 Tags in 3 Kisten zu "unified" zusammengeführt' }));
   });
 });

@@ -13,13 +13,14 @@ import { Label } from '@/components/ui/label';
 import { RadioOption } from '@/components/ui/radio-option';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth';
+import { useTerminology } from '@/lib/terminology';
 import { usePlan } from '@/lib/usePlan';
 import { cn, getErrorMessage } from '@/lib/utils';
 import type { CheckoutAction } from '@/types';
 import { exportZip } from '../exportImport';
 
 const DELETION_GRACE_PERIOD_DAYS = 30;
-const CONFIRM_PHRASE = 'delete my account';
+const CONFIRM_PHRASE = 'mein konto löschen';
 
 type Step = 'summary' | 'subscription' | 'confirm';
 type RefundPolicy = 'none' | 'prorated';
@@ -35,6 +36,7 @@ interface DeleteAccountDialogProps {
 
 export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogProps) {
   const { user, deleteAccount, activeLocationId } = useAuth();
+  const t = useTerminology();
   const { planInfo, isSelfHosted } = usePlan();
   const { showToast } = useToast();
 
@@ -59,10 +61,10 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
     setExporting(true);
     try {
       await exportZip(activeLocationId);
-      showToast({ message: 'Backup downloaded', variant: 'success' });
+      showToast({ message: 'Backup heruntergeladen', variant: 'success' });
     } catch (err) {
       showToast({
-        message: getErrorMessage(err, 'Failed to download backup'),
+        message: getErrorMessage(err, 'Backup konnte nicht heruntergeladen werden'),
         variant: 'error',
       });
     } finally {
@@ -125,19 +127,19 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
       );
       showToast({
         message: result.scheduledAt
-          ? `Account scheduled for deletion on ${new Date(result.scheduledAt).toLocaleDateString()}`
-          : 'Account deleted',
+          ? `Konto zur Löschung vorgemerkt am ${new Date(result.scheduledAt).toLocaleDateString('de-DE')}`
+          : 'Konto gelöscht',
         variant: 'success',
       });
       // auth state already cleared by deleteAccount
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to delete account'));
+      setError(getErrorMessage(err, 'Konto konnte nicht gelöscht werden'));
       setSubmitting(false);
     }
   }
 
   const planLabel = user.plan ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1) : '';
-  const periodLabel = planInfo?.billingPeriod ?? 'quarterly';
+  const periodLabel = planInfo?.billingPeriod === 'annual' ? 'jährlich' : 'vierteljährlich';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -145,27 +147,27 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
         <DialogHeader>
           <div className="flex items-center justify-between gap-2 mb-1">
             <DialogTitle>
-              {step === 'summary' && 'Delete Account'}
-              {step === 'subscription' && 'Cancel Subscription'}
-              {step === 'confirm' && 'Confirm Account Deletion'}
+              {step === 'summary' && 'Konto löschen'}
+              {step === 'subscription' && 'Abo kündigen'}
+              {step === 'confirm' && 'Kontolöschung bestätigen'}
             </DialogTitle>
             <span className="text-[12px] text-[var(--text-tertiary)] shrink-0">
-              Step {stepNumber} of {totalSteps}
+              Schritt {stepNumber} von {totalSteps}
             </span>
           </div>
           {step === 'summary' && (
             <DialogDescription>
-              You're about to delete <span className="font-medium text-[var(--text-secondary)]">{user.email}</span>.
+              Du bist dabei, <span className="font-medium text-[var(--text-secondary)]">{user.email}</span> zu löschen.
             </DialogDescription>
           )}
           {step === 'subscription' && (
             <DialogDescription>
-              Choose how to handle your active subscription.
+              Wähle, wie mit deinem aktiven Abo umgegangen werden soll.
             </DialogDescription>
           )}
           {step === 'confirm' && (
             <DialogDescription>
-              This action will be irreversible after the {DELETION_GRACE_PERIOD_DAYS}-day recovery window.
+              Diese Aktion ist nach der {DELETION_GRACE_PERIOD_DAYS}-tägigen Wiederherstellungsfrist unwiderruflich.
             </DialogDescription>
           )}
         </DialogHeader>
@@ -183,18 +185,18 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
           <div className="space-y-4">
             <div className="space-y-2 text-[14px] text-[var(--text-secondary)]">
               <p>
-                This will permanently delete your account in{' '}
-                <span className="font-medium text-[var(--text-primary)]">{DELETION_GRACE_PERIOD_DAYS} days</span>.
+                Dies löscht dein Konto dauerhaft in{' '}
+                <span className="font-medium text-[var(--text-primary)]">{DELETION_GRACE_PERIOD_DAYS} Tagen</span>.
               </p>
-              <p>You can recover your account by signing in until then.</p>
+              <p>Bis dahin kannst du dein Konto durch Anmelden wiederherstellen.</p>
             </div>
             <div>
-              <p className="text-[13px] font-medium text-[var(--text-primary)] mb-2">What will be deleted:</p>
+              <p className="text-[13px] font-medium text-[var(--text-primary)] mb-2">Was gelöscht wird:</p>
               <ul className="text-[13px] text-[var(--text-secondary)] list-disc pl-5 space-y-1">
-                <li>All bins and items in locations where you are the only member</li>
-                <li>All photos and attachments you uploaded</li>
-                <li>Your API keys and personal settings</li>
-                <li>Locations shared with others will be preserved</li>
+                <li>Alle {t.Bins} und Gegenstände in {t.Locations}, in denen du das einzige Mitglied bist</li>
+                <li>Alle Fotos und Anhänge, die du hochgeladen hast</li>
+                <li>Deine API-Schlüssel und persönlichen Einstellungen</li>
+                <li>Mit anderen geteilte {t.Locations} bleiben erhalten</li>
               </ul>
               <div className="pt-2">
                 <Button
@@ -204,19 +206,19 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
                   disabled={exporting || !activeLocationId}
                   className="text-sm"
                 >
-                  {exporting ? 'Downloading…' : '↓ Download my data first'}
+                  {exporting ? 'Wird heruntergeladen…' : '↓ Meine Daten zuerst herunterladen'}
                 </Button>
                 <p className="text-xs text-[var(--text-tertiary)] mt-1">
-                  Get a copy of your bins, items, photos, and tags before deleting.
+                  {`Hol dir vor dem Löschen eine Kopie deiner ${t.Bins}, Gegenstände, Fotos und Tags.`}
                 </p>
               </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-                Cancel
+                Abbrechen
               </Button>
               <Button type="button" variant="destructive" onClick={goNext}>
-                Continue
+                Weiter
               </Button>
             </DialogFooter>
           </div>
@@ -225,45 +227,44 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
         {step === 'subscription' && (
           <div className="space-y-4">
             <p className="text-[14px] text-[var(--text-secondary)]">
-              You have an active{' '}
-              <span className="font-medium text-[var(--text-primary)]">{planLabel}</span> subscription billing{' '}
+              Du hast ein aktives{' '}
+              <span className="font-medium text-[var(--text-primary)]">{planLabel}</span>-Abo mit Abrechnung{' '}
               <span className="font-medium text-[var(--text-primary)]">{periodLabel}</span>.
             </p>
             <div className="space-y-2">
               <RadioOption
                 selected={refundPolicy === 'none'}
                 onClick={() => setRefundPolicy('none')}
-                label="Cancel and stop billing now"
-                description="No refund for the unused time."
+                label="Jetzt kündigen und Abrechnung stoppen"
+                description="Keine Rückerstattung für die nicht genutzte Zeit."
               />
               <RadioOption
                 selected={refundPolicy === 'prorated'}
                 onClick={() => setRefundPolicy('prorated')}
-                label="Cancel and refund the unused time"
-                description="A prorated refund will be issued for the remainder of the billing period."
+                label="Kündigen und nicht genutzte Zeit erstatten"
+                description="Für den Rest des Abrechnungszeitraums wird eine anteilige Rückerstattung ausgezahlt."
               />
             </div>
             {planInfo?.portalAction && __EE__ && (
               <p className="text-[12px] text-[var(--text-tertiary)]">
-                Or just{' '}
-                <Suspense fallback={<span>cancel your subscription</span>}>
+                Oder{' '}
+                <Suspense fallback={<span>kündige dein Abo</span>}>
                   <CheckoutLink
                     action={planInfo.portalAction}
                     target="_blank"
                     className="text-[var(--accent)] hover:underline"
                   >
-                    cancel your subscription
+                    kündige einfach dein Abo
                   </CheckoutLink>
-                </Suspense>{' '}
-                without deleting your account.
+                </Suspense>, ohne dein Konto zu löschen.
               </p>
             )}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={goBack}>
-                Back
+                Zurück
               </Button>
               <Button type="button" variant="destructive" onClick={goNext}>
-                Continue
+                Weiter
               </Button>
             </DialogFooter>
           </div>
@@ -273,7 +274,7 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="confirm-phrase">
-                Type <span className="font-mono text-[var(--text-primary)]">{CONFIRM_PHRASE}</span> to confirm
+                Tippe <span className="font-mono text-[var(--text-primary)]">{CONFIRM_PHRASE}</span> ein, um zu bestätigen
               </Label>
               <Input
                 id="confirm-phrase"
@@ -286,23 +287,23 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
             </div>
             {hasPassword && (
               <div className="space-y-2">
-                <Label htmlFor="confirm-password">Enter your password</Label>
+                <Label htmlFor="confirm-password">Gib dein Passwort ein</Label>
                 <Input
                   id="confirm-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
-                  placeholder="Password"
+                  placeholder="Passwort"
                 />
               </div>
             )}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={goBack} disabled={submitting}>
-                Back
+                Zurück
               </Button>
               <Button type="submit" variant="destructive" disabled={!canSubmit}>
-                {submitting ? 'Deleting...' : 'Delete Account'}
+                {submitting ? 'Wird gelöscht...' : 'Konto löschen'}
               </Button>
             </DialogFooter>
           </form>
@@ -317,7 +318,7 @@ interface DeletionPendingBannerProps {
 }
 
 export function DeletionPendingBanner({ scheduledAt }: DeletionPendingBannerProps) {
-  const date = new Date(scheduledAt).toLocaleDateString(undefined, {
+  const date = new Date(scheduledAt).toLocaleDateString('de-DE', {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
@@ -330,10 +331,10 @@ export function DeletionPendingBanner({ scheduledAt }: DeletionPendingBannerProp
         'text-[13px] text-[var(--text-secondary)]',
       )}
     >
-      <p className="font-medium text-[var(--destructive)] mb-1">Account scheduled for deletion</p>
+      <p className="font-medium text-[var(--destructive)] mb-1">Konto zur Löschung vorgemerkt</p>
       <p>
-        Your account is scheduled for deletion on{' '}
-        <span className="font-medium text-[var(--text-primary)]">{date}</span>. Sign back in before then to recover it.
+        Dein Konto ist zur Löschung am{' '}
+        <span className="font-medium text-[var(--text-primary)]">{date}</span> vorgemerkt. Melde dich vorher wieder an, um es wiederherzustellen.
       </p>
     </output>
   );

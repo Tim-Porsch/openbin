@@ -228,11 +228,11 @@ describe('OpenCode Go model helpers', () => {
   });
 
   it('builds capability badges', () => {
-    expect(getOpenCodeGoModelBadges(flash).map((b) => b.label)).toEqual(['Vision', 'Tools']);
+    expect(getOpenCodeGoModelBadges(flash).map((b) => b.label)).toEqual(['Bilderkennung', 'Werkzeuge']);
     expect(getOpenCodeGoModelBadges(coder).map((b) => b.label)).toEqual([
-      'No vision',
-      'Tools',
-      'Free',
+      'Keine Bilderkennung',
+      'Werkzeuge',
+      'Kostenlos',
     ]);
   });
 

@@ -44,7 +44,7 @@ export function HelpButton({ className }: { className?: string }) {
 		<>
 			<button
 				type="button"
-				aria-label="Photo tips"
+				aria-label="Fototipps"
 				onClick={() => setIsOpen(true)}
 				className={cn(
 					focusRing,

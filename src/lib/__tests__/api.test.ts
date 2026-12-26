@@ -115,7 +115,7 @@ describe('apiFetch', () => {
     } catch (e) {
       const err = e as ApiError;
       expect(err.status).toBe(404);
-      expect(err.message).toBe('Bin not found');
+      expect(err.message).toBe('Kiste nicht gefunden.');
     }
   });
 
@@ -130,7 +130,7 @@ describe('apiFetch', () => {
     } catch (e) {
       const err = e as ApiError;
       expect(err.status).toBe(500);
-      expect(err.message).toBe('Internal Server Error');
+      expect(err.message).toBe('Interner Serverfehler. Versuche es später erneut.');
     }
   });
 

@@ -10,14 +10,14 @@ interface ItemListActionMenuProps {
 export function ItemListActionMenu({ onCheckout, onReturn, onDelete }: ItemListActionMenuProps) {
   return (
     <ActionMenu
-      triggerAriaLabel="Item actions"
+      triggerAriaLabel="Gegenstandsaktionen"
       triggerClassName="shrink-0 flex items-center justify-center size-11 text-[var(--text-tertiary)] transition-opacity opacity-30 lg:opacity-0 lg:group-hover:opacity-100 aria-expanded:opacity-100"
       menuClassName="min-w-[160px]"
     >
-      {onCheckout && <MenuItem icon={PackageMinus} label="Check out" onClick={onCheckout} />}
-      {onReturn && <MenuItem icon={Undo2} label="Return" onClick={onReturn} />}
+      {onCheckout && <MenuItem icon={PackageMinus} label="Ausleihen" onClick={onCheckout} />}
+      {onReturn && <MenuItem icon={Undo2} label="Zurückgeben" onClick={onReturn} />}
       {(onCheckout || onReturn) && <MenuDivider />}
-      <MenuItem icon={Trash2} label="Delete" onClick={onDelete} destructive />
+      <MenuItem icon={Trash2} label="Löschen" onClick={onDelete} destructive />
     </ActionMenu>
   );
 }

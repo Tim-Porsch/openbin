@@ -20,7 +20,7 @@ import { useAuth } from '@/lib/auth';
 import { binItemsToPayload } from '@/lib/itemQuantities';
 import { useTerminology } from '@/lib/terminology';
 import { useWarnOnUnload } from '@/lib/useWarnOnUnload';
-import { cn, pluralize } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import type { AiSettings } from '@/types';
 import { type BackgroundRequest, backgroundRequest, queueAnalysis, uploadBinPhotos } from './createBinWithPhotos';
 
@@ -41,7 +41,7 @@ function FlowProgress({ state }: { state: BulkAddState }) {
       {/* biome-ignore lint/a11y/useSemanticElements: role=group is the right ARIA match for an inline labeled grouping of related visuals */}
       <span
         role="group"
-        aria-label={`Step ${currentIndex + 1} of ${total}: ${label}`}
+        aria-label={`Schritt ${currentIndex + 1} von ${total}: ${label}`}
         className="inline-flex items-center gap-1"
       >
         {dots.map((d) => (
@@ -206,7 +206,7 @@ export function PhotoBulkAdd({
           if (files.length) {
             dispatch({
               type: 'SET_UPLOAD_ERROR', id: group.id, binId, files,
-              error: `Saved ${t.bin}, but ${pluralize(files.length, 'photo')} failed to upload.`,
+              error: `${t.Bin} gespeichert, aber ${files.length} ${files.length === 1 ? 'Foto konnte' : 'Fotos konnten'} nicht hochgeladen werden.`,
             });
             continue;
           }
@@ -215,7 +215,7 @@ export function PhotoBulkAdd({
               await queueAnalysis(binId, group.name.trim(), task);
             } catch {
               dispatch({ type: 'SET_UPLOAD_ERROR', id: group.id, binId, files: [],
-                error: `Saved ${t.bin} and photos. Retry to confirm AI analysis.` });
+                error: `${t.Bin} und Fotos gespeichert. Wiederhole den Vorgang, um die KI-Analyse zu bestätigen.` });
               continue;
             }
           }
@@ -225,7 +225,7 @@ export function PhotoBulkAdd({
           dispatch({
             type: 'SET_CREATE_ERROR',
             id: group.id,
-            error: err instanceof Error ? err.message : `Failed to create ${t.bin}`,
+            error: err instanceof Error ? err.message : `${t.Bin} konnte nicht erstellt werden`,
           });
         }
       }
@@ -254,7 +254,7 @@ export function PhotoBulkAdd({
   );
 
   function saveInBackground() {
-    const time = new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const time = new Date().toLocaleString('de-DE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     const groups = state.groups.map((group, index) => {
       const notes = group.description?.trim() ?? '';
       const name = `${t.Bin} ${index + 1} · ${time}`;

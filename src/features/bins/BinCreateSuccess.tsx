@@ -25,21 +25,21 @@ interface BinCreateSuccessProps {
 
 function StatsLine({ createdBins, binsLabel }: { createdBins: CreatedBinInfo[]; binsLabel: string }) {
   const count = createdBins.length;
-  if (createdBins.some(bin => bin.analyzing)) return <>Saved. AI is processing your photos in the background. You can close the app.</>;
+  if (createdBins.some(bin => bin.analyzing)) return <>Gespeichert. Die KI verarbeitet deine Fotos im Hintergrund. Du kannst die App schließen.</>;
   const totalItems = createdBins.reduce((sum, b) => sum + (b.itemCount ?? 0), 0);
 
   if (count === 1) {
     const bin = createdBins[0];
     if (totalItems > 0) {
-      return <>Created {bin.name} with {totalItems} {plural(totalItems, 'item')}</>;
+      return <>„{bin.name}“ mit {totalItems} {plural(totalItems, 'Gegenstand', 'Gegenstände')} erstellt</>;
     }
-    return <>Created {bin.name}</>;
+    return <>„{bin.name}“ erstellt</>;
   }
 
   if (totalItems > 0) {
-    return <>Created {count} {binsLabel} &middot; {totalItems} {plural(totalItems, 'item')}</>;
+    return <>{count} {binsLabel} erstellt &middot; {totalItems} {plural(totalItems, 'Gegenstand', 'Gegenstände')}</>;
   }
-  return <>Created {count} {binsLabel}</>;
+  return <>{count} {binsLabel} erstellt</>;
 }
 
 export function BinCreateSuccess({ createdBins, onCreateAnother, onClose }: BinCreateSuccessProps) {
@@ -61,7 +61,7 @@ export function BinCreateSuccess({ createdBins, onCreateAnother, onClose }: BinC
 
       {/* Heading + stats */}
       <div className="text-center scan-text-fade">
-        <h2 className="text-xl font-bold text-[var(--text-primary)]">All set</h2>
+        <h2 className="text-xl font-bold text-[var(--text-primary)]">Alles erledigt</h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           <StatsLine createdBins={createdBins} binsLabel={t.bins} />
         </p>
@@ -79,11 +79,11 @@ export function BinCreateSuccess({ createdBins, onCreateAnother, onClose }: BinC
       {/* Action buttons */}
       <div className={cn('row-spread self-stretch', stickyDialogFooter, 'scan-text-fade-delay')}>
         <Button variant="ghost" onClick={onClose}>
-          Done
+          Fertig
         </Button>
         <Button onClick={onCreateAnother}>
           <CirclePlus className="mr-2 h-4 w-4" />
-          Create another
+          Weitere erstellen
         </Button>
       </div>
     </div>
@@ -104,7 +104,7 @@ export function BinRow({ bin, showColor, onViewBin }: { bin: CreatedBinInfo; sho
       <span className="flex-1 truncate text-[var(--text-primary)] font-medium">{bin.name}</span>
       {showColor && (bin.itemCount ?? 0) > 0 && (
         <span className="text-xs text-[var(--text-tertiary)]">
-          {bin.itemCount} {plural(bin.itemCount ?? 0, 'item')}
+          {bin.itemCount} {plural(bin.itemCount ?? 0, 'Gegenstand', 'Gegenstände')}
         </span>
       )}
       <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-tertiary)]" />

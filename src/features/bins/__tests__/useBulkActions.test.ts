@@ -54,18 +54,18 @@ function makeBin(overrides: Partial<Bin> & { id: string }): Bin {
 }
 
 const t: Terminology = {
-  bin: 'bin',
-  bins: 'bins',
-  Bin: 'Bin',
-  Bins: 'Bins',
-  location: 'location',
-  locations: 'locations',
-  Location: 'Location',
-  Locations: 'Locations',
-  area: 'area',
-  areas: 'areas',
-  Area: 'Area',
-  Areas: 'Areas',
+  bin: 'Kiste',
+  bins: 'Kisten',
+  Bin: 'Kiste',
+  Bins: 'Kisten',
+  location: 'Standort',
+  locations: 'Standorte',
+  Location: 'Standort',
+  Locations: 'Standorte',
+  area: 'Bereich',
+  areas: 'Bereiche',
+  Area: 'Bereich',
+  Areas: 'Bereiche',
 };
 
 describe('useBulkActions', () => {
@@ -110,7 +110,7 @@ describe('useBulkActions', () => {
 
     expect(clearSelection).toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'Deleted 1 bin' }),
+      expect.objectContaining({ message: '1 Kiste gelöscht' }),
     );
   });
 
@@ -137,7 +137,7 @@ describe('useBulkActions', () => {
     await act(() => result.current.bulkDuplicate());
 
     expect(mockNavigate).toHaveBeenCalledWith('/bin/new-1');
-    expect(showToast).toHaveBeenCalledWith({ message: 'Duplicated "Alpha"' });
+    expect(showToast).toHaveBeenCalledWith({ message: '„Alpha“ dupliziert' });
   });
 
   it('bulkDuplicate does nothing when no activeLocationId', async () => {
@@ -204,15 +204,15 @@ describe('useBulkActions', () => {
     await expect(act(() => result.current.bulkDuplicate())).rejects.toThrow('duplicate failed');
   });
 
-  it('pinLabel is Pin when majority unpinned, Unpin when majority pinned', () => {
+  it('pinLabel is Anheften when majority unpinned, Lösen when majority pinned', () => {
     const unpinnedBins = [makeBin({ id: 'a', is_pinned: false }), makeBin({ id: 'b', is_pinned: false })];
     const pinnedBins = [makeBin({ id: 'a', is_pinned: true }), makeBin({ id: 'b', is_pinned: true })];
     const ids = new Set(['a', 'b']);
 
     const { result: r1 } = renderHook(() => useBulkActions(unpinnedBins, ids, clearSelection, showToast, t));
-    expect(r1.current.pinLabel).toBe('Pin');
+    expect(r1.current.pinLabel).toBe('Anheften');
 
     const { result: r2 } = renderHook(() => useBulkActions(pinnedBins, ids, clearSelection, showToast, t));
-    expect(r2.current.pinLabel).toBe('Unpin');
+    expect(r2.current.pinLabel).toBe('Lösen');
   });
 });

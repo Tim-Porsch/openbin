@@ -128,16 +128,16 @@ export function ReorganizeBinsActionPanel({ selection, areas, form, reorganize }
     apply(selection.selectedBins, selectedAreaId ?? undefined).then((outcome) => {
       if (!outcome.success) return;
       const parts: string[] = [];
-      if (planCounts.kept > 0) parts.push(`${planCounts.kept} kept`);
-      if (planCounts.created > 0) parts.push(`${planCounts.created} created`);
+      if (planCounts.kept > 0) parts.push(`${planCounts.kept} beibehalten`);
+      if (planCounts.created > 0) parts.push(`${planCounts.created} erstellt`);
       const summary = parts.length > 0 ? ` — ${parts.join(', ')}` : '';
       showToast({
-        message: `Reorganization applied${summary}`,
+        message: `Neuorganisation angewendet${summary}`,
         variant: 'success',
         action:
           outcome.newBinIds.length > 0
             ? {
-                label: 'Print labels',
+                label: 'Etiketten drucken',
                 onClick: () => navigate(`/print?ids=${outcome.newBinIds.join(',')}`),
               }
             : undefined,
@@ -168,14 +168,14 @@ export function ReorganizeBinsActionPanel({ selection, areas, form, reorganize }
         fullWidth
       >
         <Sparkles className="h-5 w-5 mr-2.5" />
-        Reorganize {selection.selectedIds.size}{' '}
-        {selection.selectedIds.size === 1 ? t.bin : t.bins}
+        {selection.selectedIds.size}{' '}
+        {selection.selectedIds.size === 1 ? t.bin : t.bins} neu organisieren
       </Button>
 
       {selection.selectedIds.size >= 2 && !overCap && (
         <div className="text-[12px] text-[var(--text-tertiary)] text-center -mt-2 flex flex-col items-center gap-0.5">
           <span>
-            {itemCount} item{itemCount !== 1 ? 's' : ''} across {selection.selectedIds.size}{' '}
+            {itemCount} {itemCount === 1 ? 'Gegenstand' : 'Gegenstände'} in {selection.selectedIds.size}{' '}
             {t.bins}
           </span>
           {__EE__ ? (
@@ -213,9 +213,9 @@ export function ReorganizeBinsActionPanel({ selection, areas, form, reorganize }
           label={
             isStreaming
               ? retryCount > 0
-                ? `Retrying (attempt ${retryCount + 1} of 3)`
-                : `Reorganizing ${t.bins}`
-              : 'Complete'
+                ? `Neuer Versuch (Versuch ${retryCount + 1} von 3)`
+                : `${t.bins} werden neu organisiert`
+              : 'Fertig'
           }
           onCancel={isStreaming ? handleCancel : undefined}
         />
@@ -240,16 +240,16 @@ export function ReorganizeBinsActionPanel({ selection, areas, form, reorganize }
         </Card>
       ) : !showProgress && !error && !applyError ? (
         <ReorganizeEmptyState
-          message={`Select at least 2 ${t.bins} and click Reorganize to let AI suggest a better organization.`}
+          message={`Wähle mindestens 2 ${t.bins} aus und klicke auf „Neu organisieren“, damit die KI eine bessere Ordnung vorschlägt.`}
         />
       ) : null}
 
       <ReorganizeConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Apply reorganization?"
-        description={`${formatApplyDescription(planCounts, t.bin, t.bins)} This cannot be undone.`}
-        confirmLabel="Apply reorganization"
+        title="Neuorganisation anwenden?"
+        description={`${formatApplyDescription(planCounts, t.bin, t.bins)} Dies kann nicht rückgängig gemacht werden.`}
+        confirmLabel="Neuorganisation anwenden"
         confirmVariant="destructive"
         isApplying={isApplying}
         onConfirm={() => {

@@ -5,7 +5,7 @@ import { ItemTableView } from '../ItemTableView';
 import type { ItemEntry } from '../useItems';
 
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bins: 'bins', bin: 'bin', Bin: 'Bin', location: 'location', area: 'area' }),
+  useTerminology: () => ({ bins: 'Kisten', bin: 'Kiste', Bin: 'Kiste', location: 'Standort', area: 'Bereich' }),
 }));
 
 function makeItem(overrides: Partial<ItemEntry> = {}): ItemEntry {

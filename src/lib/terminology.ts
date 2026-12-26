@@ -18,18 +18,18 @@ export interface Terminology {
 }
 
 export const DEFAULT_TERMINOLOGY: Terminology = {
-  bin: 'bin',
-  bins: 'bins',
-  Bin: 'Bin',
-  Bins: 'Bins',
-  location: 'location',
-  locations: 'locations',
-  Location: 'Location',
-  Locations: 'Locations',
-  area: 'area',
-  areas: 'areas',
-  Area: 'Area',
-  Areas: 'Areas',
+  bin: 'Kiste',
+  bins: 'Kisten',
+  Bin: 'Kiste',
+  Bins: 'Kisten',
+  location: 'Standort',
+  locations: 'Standorte',
+  Location: 'Standort',
+  Locations: 'Standorte',
+  area: 'Bereich',
+  areas: 'Bereiche',
+  Area: 'Bereich',
+  Areas: 'Bereiche',
 };
 
 function capitalize(s: string): string {
@@ -53,9 +53,10 @@ export function useTerminology(): Terminology {
     const loc = locations.find((l) => l.id === activeLocationId);
     if (!loc) return DEFAULT_TERMINOLOGY;
 
-    const bin = parseTerm(loc.term_bin, 'bin', 'bins');
-    const location = parseTerm(loc.term_location, 'location', 'locations');
-    const area = parseTerm(loc.term_area, 'area', 'areas');
+    const defaults = DEFAULT_TERMINOLOGY;
+    const bin = parseTerm(loc.term_bin, defaults.bin, defaults.bins);
+    const location = parseTerm(loc.term_location, defaults.location, defaults.locations);
+    const area = parseTerm(loc.term_area, defaults.area, defaults.areas);
 
     return {
       bin: bin.singular,

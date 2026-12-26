@@ -32,8 +32,10 @@ vi.mock('@/features/usage/recordBinUsage', () => ({
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
-    bin: 'bin',
-    Bin: 'Bin',
+    bin: 'Kiste',
+    bins: 'Kisten',
+    Bin: 'Kiste',
+    Bins: 'Kisten',
   }),
 }));
 
@@ -102,13 +104,13 @@ describe('ScanDialog', () => {
 
   it('renders scanner when open', () => {
     renderDialog();
-    expect(screen.getByText('Scan QR Code')).toBeTruthy();
+    expect(screen.getByText('QR-Code scannen')).toBeTruthy();
     expect(screen.getByTestId('qr-scanner')).toBeTruthy();
   });
 
   it('does not render when closed', () => {
     renderDialog(false);
-    expect(screen.queryByText('Scan QR Code')).toBeNull();
+    expect(screen.queryByText('QR-Code scannen')).toBeNull();
   });
 
   it('shows error for non-bin QR code', async () => {
@@ -118,7 +120,7 @@ describe('ScanDialog', () => {
     fireEvent.click(screen.getByTestId('scan-invalid'));
 
     await waitFor(() => {
-      expect(screen.getByText('Not a Bin QR Code')).toBeTruthy();
+      expect(screen.getByText('Kein gültiger Kiste-QR-Code')).toBeTruthy();
     });
   });
 
@@ -129,7 +131,7 @@ describe('ScanDialog', () => {
     fireEvent.click(screen.getByTestId('scan-valid'));
 
     await waitFor(() => {
-      expect(screen.getByText(/was deleted/)).toBeTruthy();
+      expect(screen.getByText(/wurde gelöscht/)).toBeTruthy();
     });
   });
 
@@ -140,7 +142,7 @@ describe('ScanDialog', () => {
     fireEvent.click(screen.getByTestId('scan-valid'));
 
     await waitFor(() => {
-      expect(screen.getByText(/belongs to another location/)).toBeTruthy();
+      expect(screen.getByText(/gehört zu einem anderen Standort/)).toBeTruthy();
     });
   });
 
@@ -151,14 +153,14 @@ describe('ScanDialog', () => {
     fireEvent.click(screen.getByTestId('scan-valid'));
 
     await waitFor(() => {
-      expect(screen.getByText('Bin Not Found')).toBeTruthy();
+      expect(screen.getByText('Kiste nicht gefunden')).toBeTruthy();
     });
   });
 
   it('renders manual lookup input', () => {
     renderDialog();
-    expect(screen.getByText('Manual Lookup')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Enter bin code')).toBeTruthy();
+    expect(screen.getByText('Manuelle Suche')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Code der Kiste eingeben')).toBeTruthy();
   });
 
   it('manual lookup calls lookupBinByCodeSafe', async () => {
@@ -168,9 +170,9 @@ describe('ScanDialog', () => {
     });
     renderDialog();
 
-    const input = screen.getByPlaceholderText('Enter bin code');
+    const input = screen.getByPlaceholderText('Code der Kiste eingeben');
     fireEvent.change(input, { target: { value: 'abc123' } });
-    fireEvent.click(screen.getByText('Look Up'));
+    fireEvent.click(screen.getByText('Suchen'));
 
     await waitFor(() => {
       expect(mockLookup).toHaveBeenCalledWith('ABC123');
@@ -181,12 +183,12 @@ describe('ScanDialog', () => {
     mockLookup.mockResolvedValue({ bin: null, status: 'not_found' });
     renderDialog();
 
-    const input = screen.getByPlaceholderText('Enter bin code');
+    const input = screen.getByPlaceholderText('Code der Kiste eingeben');
     fireEvent.change(input, { target: { value: 'ZZZZZ' } });
-    fireEvent.click(screen.getByText('Look Up'));
+    fireEvent.click(screen.getByText('Suchen'));
 
     await waitFor(() => {
-      expect(screen.getByText('No bin found with that code')).toBeTruthy();
+      expect(screen.getByText('Keine Kiste mit diesem Code gefunden')).toBeTruthy();
     });
   });
 });
@@ -255,7 +257,7 @@ describe('ScanDialog destination mode', () => {
 
     fireEvent.click(screen.getByTestId('scan-valid'));
 
-    await waitFor(() => expect(screen.getByText('This bin is in another location')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Diese Kiste ist an einem anderen Standort')).toBeTruthy());
     expect(onSelect).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(mockRecordScan).not.toHaveBeenCalled();
@@ -268,10 +270,10 @@ describe('ScanDialog destination mode', () => {
     });
     const { onSelect, onOpenChange } = renderDestination('loc-1');
 
-    fireEvent.change(screen.getByPlaceholderText('Enter bin code'), { target: { value: 'OTHER1' } });
-    fireEvent.click(screen.getByText('Look Up'));
+    fireEvent.change(screen.getByPlaceholderText('Code der Kiste eingeben'), { target: { value: 'OTHER1' } });
+    fireEvent.click(screen.getByText('Suchen'));
 
-    await waitFor(() => expect(screen.getByText('This bin is in another location')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Diese Kiste ist an einem anderen Standort')).toBeTruthy());
     expect(onSelect).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
@@ -282,9 +284,9 @@ describe('ScanDialog destination mode', () => {
 
     fireEvent.click(screen.getByTestId('scan-valid'));
 
-    await waitFor(() => expect(screen.getByText(/was deleted/)).toBeTruthy());
-    expect(screen.queryByText('View Trash')).toBeNull();
-    expect(screen.queryByText('Create Bin')).toBeNull();
+    await waitFor(() => expect(screen.getByText(/wurde gelöscht/)).toBeTruthy());
+    expect(screen.queryByText('Papierkorb öffnen')).toBeNull();
+    expect(screen.queryByText('Kiste erstellen')).toBeNull();
   });
 
   it('can resolve a compact label then validate its location', async () => {
@@ -295,7 +297,7 @@ describe('ScanDialog destination mode', () => {
 
     fireEvent.click(screen.getByText('Old domain'));
 
-    await waitFor(() => expect(screen.getByText('This bin is in another location')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Diese Kiste ist an einem anderen Standort')).toBeTruthy());
     expect(mockApiFetch).toHaveBeenNthCalledWith(1, '/api/bins/qr/7KF9MX2BWP');
     expect(mockApiFetch).toHaveBeenNthCalledWith(2, '/api/bins/real-bin');
     expect(onSelect).not.toHaveBeenCalled();

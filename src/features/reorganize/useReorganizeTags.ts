@@ -55,7 +55,7 @@ export function useReorganizeTags() {
     clear: clearStream,
   } = useAiStream<TagProposalResult>(
     '/api/ai/reorganize-tags/stream',
-    'Failed to generate tag suggestions',
+    'Tag-Vorschläge konnten nicht erstellt werden',
   );
   const [isApplying, setIsApplying] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
@@ -105,7 +105,7 @@ export function useReorganizeTags() {
         notify(Events.TAG_COLORS);
         return true;
       } catch (err) {
-        setApplyError(getErrorMessage(err, 'Failed to apply tag suggestions'));
+        setApplyError(getErrorMessage(err, 'Tag-Vorschläge konnten nicht angewendet werden'));
         return false;
       } finally {
         setIsApplying(false);

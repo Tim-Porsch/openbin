@@ -90,16 +90,16 @@ describe('TaskRoutingSection OpenCode Go', () => {
 
     expect(mockUseOpenCodeGoModels).toHaveBeenCalledWith(true);
     expect(
-      screen.getByRole('button', { name: 'Vision model: Default (deepseek-v4.1-flash)' }),
-    ).toHaveTextContent('Default (deepseek-v4.1-flash)');
+      screen.getByRole('button', { name: 'Bilderkennung-Modell: Standard (deepseek-v4.1-flash)' }),
+    ).toHaveTextContent('Standard (deepseek-v4.1-flash)');
     expect(
-      screen.getByRole('button', { name: 'Quick Text model: Default (deepseek-v4.1-flash)' }),
+      screen.getByRole('button', { name: 'Schneller Text-Modell: Standard (deepseek-v4.1-flash)' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Deep Text model: Default (deepseek-v4.1-flash)' }),
+      screen.getByRole('button', { name: 'Komplexer Text-Modell: Standard (deepseek-v4.1-flash)' }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/does not accept image input/),
+      screen.queryByText(/keine Bildeingabe/),
     ).not.toBeInTheDocument();
   });
 
@@ -123,10 +123,10 @@ describe('TaskRoutingSection OpenCode Go', () => {
 
     expect(mockUseOpenCodeGoModels).toHaveBeenCalledWith(true);
     expect(
-      screen.getByRole('button', { name: 'Vision model: Qwen3 Coder Plus (qwen3-coder-plus)' }),
+      screen.getByRole('button', { name: 'Bilderkennung-Modell: Qwen3 Coder Plus (qwen3-coder-plus)' }),
     ).toHaveTextContent('Qwen3 Coder Plus (qwen3-coder-plus)');
     expect(
-      screen.getByText('This model does not accept image input — vision tasks need a vision-capable model.'),
+      screen.getByText('Dieses Modell akzeptiert keine Bildeingabe – für Bildaufgaben ist ein Modell mit Bilderkennung nötig.'),
     ).toBeInTheDocument();
   });
 
@@ -149,7 +149,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
     );
 
     expect(
-      screen.queryByText(/does not accept image input/),
+      screen.queryByText(/keine Bildeingabe/),
     ).not.toBeInTheDocument();
   });
 
@@ -171,7 +171,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
       />,
     );
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Provider' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Anbieter' })[0]);
     fireEvent.click(screen.getByRole('option', { name: 'OpenCode Go' }));
 
     expect(onChange).toHaveBeenCalledWith('vision', {
@@ -197,10 +197,10 @@ describe('TaskRoutingSection OpenCode Go', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Vision model: Default (qwen3-coder-plus)' }),
+      screen.getByRole('button', { name: 'Bilderkennung-Modell: Standard (qwen3-coder-plus)' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('This model does not accept image input — vision tasks need a vision-capable model.'),
+      screen.getByText('Dieses Modell akzeptiert keine Bildeingabe – für Bildaufgaben ist ein Modell mit Bilderkennung nötig.'),
     ).toBeInTheDocument();
   });
 
@@ -222,7 +222,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
 
     expect(mockUseOpenCodeGoModels).toHaveBeenCalledWith(true);
     expect(
-      screen.getByRole('button', { name: 'Vision model: Qwen3 Coder Plus (qwen3-coder-plus)' }),
+      screen.getByRole('button', { name: 'Bilderkennung-Modell: Qwen3 Coder Plus (qwen3-coder-plus)' }),
     ).toBeInTheDocument();
   });
 
@@ -247,7 +247,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
       />,
     );
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Provider' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Anbieter' })[0]);
     fireEvent.click(screen.getByRole('option', { name: 'OpenCode Go' }));
 
     expect(onChange).toHaveBeenCalledWith('vision', {
@@ -277,7 +277,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
       />,
     );
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Provider' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Anbieter' })[0]);
     fireEvent.click(screen.getByRole('option', { name: 'OpenCode Go' }));
 
     expect(onChange).toHaveBeenCalledWith('vision', {
@@ -305,7 +305,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
       />,
     );
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Provider' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Anbieter' })[0]);
     fireEvent.click(screen.getByRole('option', { name: 'OpenCode Go' }));
 
     expect(onChange).toHaveBeenCalledWith('vision', {
@@ -331,7 +331,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
       />,
     );
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Provider' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Anbieter' })[0]);
     fireEvent.click(screen.getByRole('option', { name: 'OpenCode Go' }));
 
     expect(onChange).toHaveBeenCalledWith('vision', {
@@ -364,8 +364,8 @@ describe('TaskRoutingSection OpenCode Go', () => {
       />,
     );
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Provider' })[0]);
-    fireEvent.click(screen.getByRole('option', { name: 'Self-Hosted' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Anbieter' })[0]);
+    fireEvent.click(screen.getByRole('option', { name: 'Selbst gehostet' }));
 
     expect(onChange).toHaveBeenCalledWith('vision', {
       provider: 'openai-compatible',
@@ -397,7 +397,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
       />,
     );
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Provider' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Anbieter' })[0]);
     fireEvent.click(screen.getByRole('option', { name: 'OpenAI' }));
 
     expect(onChange).toHaveBeenCalledWith('vision', {
@@ -406,8 +406,8 @@ describe('TaskRoutingSection OpenCode Go', () => {
       endpointUrl: null,
     });
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Provider' })[0]);
-    fireEvent.click(screen.getByRole('option', { name: 'Self-Hosted' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Anbieter' })[0]);
+    fireEvent.click(screen.getByRole('option', { name: 'Selbst gehostet' }));
 
     expect(onChange).toHaveBeenCalledWith('vision', {
       provider: 'openai-compatible',
@@ -433,10 +433,10 @@ describe('TaskRoutingSection OpenCode Go', () => {
     );
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Vision model: Default (deepseek-v4.1-flash)' }),
+      screen.getByRole('button', { name: 'Bilderkennung-Modell: Standard (deepseek-v4.1-flash)' }),
     );
     fireEvent.click(
-      screen.getByRole('option', { name: 'Default (deepseek-v4.1-flash)' }),
+      screen.getByRole('option', { name: 'Standard (deepseek-v4.1-flash)' }),
     );
 
     expect(onChange).toHaveBeenCalledWith('vision', null);
@@ -463,9 +463,9 @@ describe('TaskRoutingSection OpenCode Go', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Vision model: Qwen3 Coder Plus (qwen3-coder-plus)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bilderkennung-Modell: Qwen3 Coder Plus (qwen3-coder-plus)' })).toBeInTheDocument();
     expect(
-      screen.getByText('This model does not accept image input — vision tasks need a vision-capable model.'),
+      screen.getByText('Dieses Modell akzeptiert keine Bildeingabe – für Bildaufgaben ist ein Modell mit Bilderkennung nötig.'),
     ).toBeInTheDocument();
   });
 
@@ -486,7 +486,7 @@ describe('TaskRoutingSection OpenCode Go', () => {
     );
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Vision model: Default (deepseek-v4.1-flash)' }),
+      screen.getByRole('button', { name: 'Bilderkennung-Modell: Standard (deepseek-v4.1-flash)' }),
     );
     fireEvent.click(
       screen.getByRole('option', { name: /Qwen3 Coder Plus/ }),

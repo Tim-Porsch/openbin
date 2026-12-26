@@ -13,7 +13,7 @@ vi.mock('@/lib/usePlan', () => ({
 }));
 
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: vi.fn(() => ({ Bin: 'Bin', bin: 'bin' })),
+  useTerminology: vi.fn(() => ({ Bin: 'Kiste', bin: 'Kiste' })),
 }));
 
 interface HarnessProps {
@@ -111,54 +111,54 @@ describe('CreateFab closed state', () => {
     vi.mocked(usePermissions).mockReturnValue({ canCreateBin: true } as ReturnType<typeof usePermissions>);
     vi.mocked(usePlan).mockReturnValue({ isLocked: false, isSelfHosted: false } as ReturnType<typeof usePlan>);
     vi.mocked(useTerminology).mockReturnValue({
-      bin: 'bin',
-      bins: 'bins',
-      Bin: 'Bin',
-      Bins: 'Bins',
-      location: 'location',
-      locations: 'locations',
-      Location: 'Location',
-      Locations: 'Locations',
-      area: 'area',
-      areas: 'areas',
-      Area: 'Area',
-      Areas: 'Areas',
+      bin: 'Kiste',
+      bins: 'Kisten',
+      Bin: 'Kiste',
+      Bins: 'Kisten',
+      location: 'Standort',
+      locations: 'Standorte',
+      Location: 'Standort',
+      Locations: 'Standorte',
+      area: 'Bereich',
+      areas: 'Bereiche',
+      Area: 'Bereich',
+      Areas: 'Bereiche',
     });
   });
 
   it('renders a button on /bins', () => {
     render(<Harness pathname="/bins" />);
-    expect(screen.getByRole('button', { name: /create bin/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /kiste erstellen/i })).toBeInTheDocument();
   });
 
   it('renders on /settings/preferences (settings show the FAB)', () => {
     render(<Harness pathname="/settings/preferences" />);
-    expect(screen.getByRole('button', { name: /create bin/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /kiste erstellen/i })).toBeInTheDocument();
   });
 
   it('uses the active location terminology in the aria-label', async () => {
     const { useTerminology } = await import('@/lib/terminology');
     vi.mocked(useTerminology).mockReturnValue({
-      bin: 'box',
-      bins: 'boxes',
+      bin: 'Box',
+      bins: 'Boxen',
       Bin: 'Box',
-      Bins: 'Boxes',
-      location: 'location',
-      locations: 'locations',
-      Location: 'Location',
-      Locations: 'Locations',
-      area: 'area',
-      areas: 'areas',
-      Area: 'Area',
-      Areas: 'Areas',
+      Bins: 'Boxen',
+      location: 'Standort',
+      locations: 'Standorte',
+      Location: 'Standort',
+      Locations: 'Standorte',
+      area: 'Bereich',
+      areas: 'Bereiche',
+      Area: 'Bereich',
+      Areas: 'Bereiche',
     });
     render(<Harness pathname="/bins" />);
-    expect(screen.getByRole('button', { name: /create box/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /box erstellen/i })).toBeInTheDocument();
   });
 
   it('starts with aria-expanded="false"', () => {
     render(<Harness pathname="/bins" />);
-    expect(screen.getByRole('button', { name: /create/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /erstellen/i })).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
@@ -170,64 +170,64 @@ describe('CreateFab speed dial', () => {
     vi.mocked(usePermissions).mockReturnValue({ canCreateBin: true } as ReturnType<typeof usePermissions>);
     vi.mocked(usePlan).mockReturnValue({ isLocked: false, isSelfHosted: false } as ReturnType<typeof usePlan>);
     vi.mocked(useTerminology).mockReturnValue({
-      bin: 'bin',
-      bins: 'bins',
-      Bin: 'Bin',
-      Bins: 'Bins',
-      location: 'location',
-      locations: 'locations',
-      Location: 'Location',
-      Locations: 'Locations',
-      area: 'area',
-      areas: 'areas',
-      Area: 'Area',
-      Areas: 'Areas',
+      bin: 'Kiste',
+      bins: 'Kisten',
+      Bin: 'Kiste',
+      Bins: 'Kisten',
+      location: 'Standort',
+      locations: 'Standorte',
+      Location: 'Standort',
+      Locations: 'Standorte',
+      area: 'Bereich',
+      areas: 'Bereiche',
+      Area: 'Bereich',
+      Areas: 'Bereiche',
     });
   });
 
   it('does not show pill menu items by default', () => {
     render(<Harness pathname="/bins" />);
-    expect(screen.queryByRole('menuitem', { name: /new bin/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /add from photos/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /kiste erstellen/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /aus fotos hinzufügen/i })).not.toBeInTheDocument();
   });
 
   it('opens the speed dial when the FAB is tapped', () => {
     render(<Harness pathname="/bins" />);
-    fireEvent.click(screen.getByRole('button', { name: /create bin/i }));
-    expect(screen.getByRole('button', { name: /create bin/i })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('menuitem', { name: /new bin/i })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /add from photos/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /kiste erstellen/i }));
+    expect(screen.getByRole('button', { name: /kiste erstellen/i })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: /kiste erstellen/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /aus fotos hinzufügen/i })).toBeInTheDocument();
   });
 
   it('moves focus to the New bin pill when opened', async () => {
     render(<Harness pathname="/bins" />);
-    fireEvent.click(screen.getByRole('button', { name: /create bin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /kiste erstellen/i }));
     await waitFor(() => {
-      expect(screen.getByRole('menuitem', { name: /new bin/i })).toHaveFocus();
+      expect(screen.getByRole('menuitem', { name: /kiste erstellen/i })).toHaveFocus();
     });
   });
 
   it('closes the speed dial when the FAB is tapped again', () => {
     render(<Harness pathname="/bins" />);
-    const fab = screen.getByRole('button', { name: /create bin/i });
+    const fab = screen.getByRole('button', { name: /kiste erstellen/i });
     fireEvent.click(fab);
     fireEvent.click(fab);
     expect(fab).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('menuitem', { name: /new bin/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /kiste erstellen/i })).not.toBeInTheDocument();
   });
 
   it('closes when Escape is pressed', () => {
     render(<Harness pathname="/bins" />);
-    fireEvent.click(screen.getByRole('button', { name: /create bin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /kiste erstellen/i }));
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.getByRole('button', { name: /create bin/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /kiste erstellen/i })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('closes when the backdrop is clicked', () => {
     render(<Harness pathname="/bins" />);
-    fireEvent.click(screen.getByRole('button', { name: /create bin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /kiste erstellen/i }));
     fireEvent.click(screen.getByTestId('create-fab-backdrop'));
-    expect(screen.getByRole('button', { name: /create bin/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /kiste erstellen/i })).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
@@ -270,40 +270,40 @@ describe('CreateFab navigation', () => {
     vi.mocked(usePermissions).mockReturnValue({ canCreateBin: true } as ReturnType<typeof usePermissions>);
     vi.mocked(usePlan).mockReturnValue({ isLocked: false, isSelfHosted: false } as ReturnType<typeof usePlan>);
     vi.mocked(useTerminology).mockReturnValue({
-      bin: 'bin',
-      bins: 'bins',
-      Bin: 'Bin',
-      Bins: 'Bins',
-      location: 'location',
-      locations: 'locations',
-      Location: 'Location',
-      Locations: 'Locations',
-      area: 'area',
-      areas: 'areas',
-      Area: 'Area',
-      Areas: 'Areas',
+      bin: 'Kiste',
+      bins: 'Kisten',
+      Bin: 'Kiste',
+      Bins: 'Kisten',
+      location: 'Standort',
+      locations: 'Standorte',
+      Location: 'Standort',
+      Locations: 'Standorte',
+      area: 'Bereich',
+      areas: 'Bereiche',
+      Area: 'Bereich',
+      Areas: 'Bereiche',
     });
   });
 
   it('"New bin" navigates to /bins with { create: true } state', () => {
     render(<NavHarness start="/items" />);
-    fireEvent.click(screen.getByRole('button', { name: /create bin/i }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /new bin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /kiste erstellen/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /kiste erstellen/i }));
     expect(screen.getByTestId('pathname').textContent).toBe('/bins');
     expect(screen.getByTestId('state').textContent).toBe('{"create":true}');
   });
 
   it('"Add from photos" navigates to /capture', () => {
     render(<NavHarness start="/items" />);
-    fireEvent.click(screen.getByRole('button', { name: /create bin/i }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /add from photos/i }));
+    fireEvent.click(screen.getByRole('button', { name: /kiste erstellen/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /aus fotos hinzufügen/i }));
     expect(screen.getByTestId('pathname').textContent).toBe('/capture');
   });
 
   it('closes the speed dial when route changes (no longer renders pills)', () => {
     render(<NavHarness start="/items" />);
-    fireEvent.click(screen.getByRole('button', { name: /create bin/i }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /new bin/i }));
-    expect(screen.queryByRole('menuitem', { name: /new bin/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /kiste erstellen/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /kiste erstellen/i }));
+    expect(screen.queryByRole('menuitem', { name: /kiste erstellen/i })).not.toBeInTheDocument();
   });
 });

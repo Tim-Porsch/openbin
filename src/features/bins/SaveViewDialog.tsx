@@ -22,7 +22,7 @@ export function SaveViewDialog({ open, onOpenChange, searchQuery, sort, filters 
     if (!viewName.trim()) return;
     await saveView({ name: viewName.trim(), searchQuery, sort, filters });
     onOpenChange(false);
-    showToast({ message: 'View saved', variant: 'success' });
+    showToast({ message: 'Ansicht gespeichert', variant: 'success' });
   }
 
   return (
@@ -35,17 +35,17 @@ export function SaveViewDialog({ open, onOpenChange, searchQuery, sort, filters 
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Save Search</DialogTitle>
+          <DialogTitle>Suche speichern</DialogTitle>
         </DialogHeader>
         <Input
           value={viewName}
           onChange={(e) => setViewName(e.target.value)}
-          placeholder="View name..."
+          placeholder="Name der Ansicht…"
           onKeyDown={(e) => { if (e.key === 'Enter' && viewName.trim()) handleSave(); }}
         />
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSave} disabled={!viewName.trim()}>Save</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Abbrechen</Button>
+          <Button onClick={handleSave} disabled={!viewName.trim()}>Speichern</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

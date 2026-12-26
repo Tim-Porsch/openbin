@@ -77,7 +77,7 @@ export function CreateTagDialog({ open, onOpenChange, tagName, onConfirm, sugges
         notify(Events.TAG_COLORS);
       } catch (err) {
         setSaving(false);
-        setError(err instanceof Error ? err.message : 'Failed to create tag');
+        setError(err instanceof Error ? err.message : 'Tag konnte nicht erstellt werden');
         return;
       }
       setSaving(false);
@@ -89,11 +89,11 @@ export function CreateTagDialog({ open, onOpenChange, tagName, onConfirm, sugges
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create new tag</DialogTitle>
+          <DialogTitle>Neuen Tag erstellen</DialogTitle>
           <DialogDescription>
             {isNameEditable
-              ? 'Set up a tag with a color and optional parent grouping.'
-              : 'Choose a color and optional parent for this tag.'}
+              ? 'Richte ein Tag mit Farbe und optionalem übergeordnetem Tag ein.'
+              : 'Wähle eine Farbe und optional ein übergeordnetes Tag für dieses Tag.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -106,26 +106,26 @@ export function CreateTagDialog({ open, onOpenChange, tagName, onConfirm, sugges
               value={name}
               onChange={(e) => { setName(e.target.value); setError(''); }}
               onKeyDown={(e) => { if (e.key === 'Enter' && canSubmit) handleConfirm(); }}
-              placeholder="e.g. electronics"
+              placeholder="z. B. elektronik"
               maxLength={100}
               autoFocus
             />
             {effectiveName ? (
               <div className="flex items-center gap-2">
-                <span className={categoryHeader}>Preview</span>
+                <span className={categoryHeader}>Vorschau</span>
                 <Badge variant="secondary" className="text-[13px]" style={previewStyle}>
                   {effectiveName}
                 </Badge>
               </div>
             ) : (
               <p className="text-[12px] text-[var(--text-tertiary)]">
-                Tag names are stored in lowercase.
+                Tag-Namen werden in Kleinbuchstaben gespeichert.
               </p>
             )}
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <span className={categoryHeader}>Preview</span>
+            <span className={categoryHeader}>Vorschau</span>
             <Badge variant="secondary" className="text-[13px]" style={previewStyle}>
               {tagName}
             </Badge>
@@ -133,26 +133,26 @@ export function CreateTagDialog({ open, onOpenChange, tagName, onConfirm, sugges
         )}
 
         <div className="space-y-2">
-          <Label>Color</Label>
+          <Label>Farbe</Label>
           <HueGradientPicker value={color} onChange={setColor} />
         </div>
 
         {parentOptions.length > 0 && (
           <div className="space-y-2">
-            <Label>Parent</Label>
+            <Label>Übergeordnetes Tag</Label>
             <select
               value={parent}
               onChange={(e) => setParent(e.target.value)}
               className={cn(inputBase, 'h-10 focus-visible:ring-2 focus-visible:ring-[var(--accent)]')}
             >
-              <option value="">None</option>
+              <option value="">Keines</option>
               {parentOptions.map((t) => (
                 <option key={t} value={t}>{t}</option>
               ))}
             </select>
             {parent && (
               <p className="text-[12px] text-[var(--text-tertiary)]">
-                Will be grouped under: <span className="font-medium text-[var(--text-secondary)]">{parent}</span>
+                Wird eingeordnet unter: <span className="font-medium text-[var(--text-secondary)]">{parent}</span>
               </p>
             )}
           </div>
@@ -163,9 +163,9 @@ export function CreateTagDialog({ open, onOpenChange, tagName, onConfirm, sugges
         )}
 
         <DialogFooter>
-          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={saving}>Abbrechen</Button>
           <Button onClick={handleConfirm} disabled={!canSubmit}>
-            {saving ? 'Creating\u2026' : 'Create'}
+            {saving ? 'Wird erstellt…' : 'Erstellen'}
           </Button>
         </DialogFooter>
       </DialogContent>

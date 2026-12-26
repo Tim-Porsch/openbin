@@ -33,8 +33,8 @@ export function DashboardOpenCheckouts({ checkouts, showTimestamps = true }: Das
       <SectionHeader
         id="dash-checkouts"
         icon={PackageSearch}
-        title={`Checked out (${checkouts.length})`}
-        action={overflow > 0 ? { label: 'View all', onClick: () => navigate('/checkouts') } : undefined}
+        title={`Ausgeliehen (${checkouts.length})`}
+        action={overflow > 0 ? { label: 'Alle anzeigen', onClick: () => navigate('/checkouts') } : undefined}
       />
       <div className={cn(flatCard, 'p-2')}>
         <ul className="flex flex-col">
@@ -47,7 +47,7 @@ export function DashboardOpenCheckouts({ checkouts, showTimestamps = true }: Das
                 <div
                   role="button"
                   tabIndex={0}
-                  aria-label={`${co.item_name} checked out by ${co.checked_out_by_name} from ${co.origin_bin_name}`}
+                  aria-label={`${co.item_name}, ausgeliehen von ${co.checked_out_by_name} aus ${co.origin_bin_name}`}
                   onClick={() => navigate(`/bin/${co.origin_bin_id}`)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -74,11 +74,11 @@ export function DashboardOpenCheckouts({ checkouts, showTimestamps = true }: Das
                     </span>
                   )}
                   {canWrite && (
-                    <Tooltip content="Return item">
+                    <Tooltip content="Gegenstand zurückgeben">
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setReturning(co); }}
-                        aria-label={`Return ${co.item_name}`}
+                        aria-label={`${co.item_name} zurückgeben`}
                         className="shrink-0 h-9 w-9 -my-1 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                       >
                         <Undo2 className="h-4 w-4" />

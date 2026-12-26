@@ -23,7 +23,7 @@ interface PhotoDescriptionProps {
 
 export function PhotoDescription({
   value, onChange, onBusyChange, canRecord, disabled, placeholder, maxLength = 5000,
-  label = 'Describe contents (optional)', inputRef, id, initialFocus, describedBy, invalid,
+  label = 'Inhalt beschreiben (optional)', inputRef, id, initialFocus, describedBy, invalid,
 }: PhotoDescriptionProps) {
   const generatedId = useId();
   const textareaId = id ?? generatedId;
@@ -52,7 +52,7 @@ export function PhotoDescription({
 
   const recording = state === 'recording';
   const elapsed = formatElapsed(duration);
-  const operation = isRequesting ? 'microphone request' : recording ? 'recording' : 'transcription';
+  const operation = isRequesting ? 'Mikrofonanfrage' : recording ? 'Aufnahme' : 'Transkription';
   return (
     <div className="space-y-1.5">
       <label htmlFor={textareaId} className="block text-[13px] font-medium text-[var(--text-secondary)]">
@@ -78,29 +78,29 @@ export function PhotoDescription({
       <div className="flex flex-wrap items-center gap-1.5">
         {canRecord && !isBusy && (
           <Button
-            type="button" variant="outline" aria-label="Record voice description"
+            type="button" variant="outline" aria-label="Sprachbeschreibung aufnehmen"
             className="gap-2 px-3 text-sm" disabled={disabled || value.length >= maxLength}
             onClick={() => void start()}
           >
-            <Mic className="size-4" /> Record
+            <Mic className="size-4" /> Aufnehmen
           </Button>
         )}
         {isBusy && (
           <>
             {recording ? (
               <>
-                <Button type="button" variant="destructive" className="gap-2 px-3 text-sm" onClick={stop} aria-label="Stop recording">
-                  <Square className="size-3 fill-current" /> Stop
+                <Button type="button" variant="destructive" className="gap-2 px-3 text-sm" onClick={stop} aria-label="Aufnahme beenden">
+                  <Square className="size-3 fill-current" /> Beenden
                 </Button>
-                <output className="text-sm tabular-nums" aria-label={`Recording: ${elapsed}`}>{elapsed}</output>
+                <output className="text-sm tabular-nums" aria-label={`Aufnahme: ${elapsed}`}>{elapsed}</output>
               </>
             ) : (
-              <output className="inline-flex items-center gap-2 text-sm" aria-label={isRequesting ? undefined : 'Transcribing audio'}>
+              <output className="inline-flex items-center gap-2 text-sm" aria-label={isRequesting ? undefined : 'Audio wird transkribiert'}>
                 <Loader2 className="size-4 animate-spin" />
-                {isRequesting ? 'Requesting microphone…' : 'Transcribing…'}
+                {isRequesting ? 'Mikrofon wird angefordert…' : 'Wird transkribiert…'}
               </output>
             )}
-            <Button type="button" variant="ghost" size="icon" onClick={cancel} aria-label={`Cancel ${operation}`}>
+            <Button type="button" variant="ghost" size="icon" onClick={cancel} aria-label={`${operation} abbrechen`}>
               <X className="size-4" />
             </Button>
           </>
@@ -109,7 +109,7 @@ export function PhotoDescription({
       </div>
       {(shortened || error) && (
         <p role="alert" className="text-sm text-[var(--destructive)]">
-          {error || 'The transcript was shortened to fit. Check the last sentence before continuing.'}
+          {error || 'Das Transkript wurde gekürzt, damit es passt. Prüfe den letzten Satz, bevor du fortfährst.'}
         </p>
       )}
     </div>

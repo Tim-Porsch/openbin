@@ -4,6 +4,7 @@ import { useTextStructuring } from '@/features/ai/useTextStructuring';
 import { addItemsToBin } from '@/features/bins/useBins';
 import { clientItemId } from '@/lib/itemQuantities';
 import { useTranscription } from '@/lib/useTranscription';
+import { pluralize } from '@/lib/utils';
 import type { AiSuggestedItem, BinItem } from '@/types';
 
 export type DictationState =
@@ -62,7 +63,7 @@ export function useDictation(options: UseDictationOptions) {
         if (items && items.length > 0) {
           setItemState('preview');
         } else {
-          showToast({ message: 'No items found in transcription', variant: 'warning' });
+          showToast({ message: 'Keine Gegenstände in der Transkription gefunden', variant: 'warning' });
           setItemState('idle');
           setTranscript(null);
           clearStructured();
@@ -145,10 +146,10 @@ export function useDictation(options: UseDictationOptions) {
           await addItemsToBin(binId, items);
         }
         showToast({
-          message: `Added ${selected.length} item${selected.length !== 1 ? 's' : ''} from dictation`,
+          message: `Aus dem Diktat ${pluralize(selected.length, 'Gegenstand', 'Gegenstände')} hinzugefügt`,
         });
       } catch {
-        showToast({ message: 'Failed to add items', variant: 'error' });
+        showToast({ message: 'Gegenstände konnten nicht hinzugefügt werden', variant: 'error' });
       }
       setItemState('idle');
       setTranscript(null);

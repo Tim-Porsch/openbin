@@ -137,7 +137,7 @@ export function ConversationThread({
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
           <Button type="button" size="sm" variant="secondary" onClick={jumpToBottom}>
             <ArrowDown className="h-4 w-4 mr-1" />
-            New message
+            Neue Nachricht
           </Button>
         </div>
       )}

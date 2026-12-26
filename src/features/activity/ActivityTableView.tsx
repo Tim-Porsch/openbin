@@ -9,7 +9,7 @@ import { useTerminology } from '@/lib/terminology';
 import { cn, firstName, relativeTime } from '@/lib/utils';
 import type { ActivityLogEntry } from '@/types';
 import { ActivityRowDetail } from './ActivityRowDetail';
-import { getActionBadgeLabel, getActionColor, getActionIcon, getChangedFieldLabels, getEntityDescription } from './activityHelpers';
+import { getActionBadgeLabel, getActionColor, getActionIcon, getActionLabel, getChangedFieldLabels, getEntityDescription, getEntityTypeLabel } from './activityHelpers';
 
 interface ActivityTableViewProps {
   entries: ActivityLogEntry[];
@@ -43,11 +43,11 @@ export function ActivityTableView({ entries, hasMore, isLoadingMore, loadMore, s
       <Table>
         <TableHeader>
           <span className="w-8 shrink-0" />
-          <span className="hidden lg:block w-[72px] shrink-0 ui-col-header">Action</span>
-          <span className="flex-[2] ui-col-header">Description</span>
-          <span className="hidden lg:block flex-1 ui-col-header">User</span>
-          <span className="hidden lg:block w-[72px] shrink-0 ui-col-header">Type</span>
-          <span className="w-20 shrink-0 ui-col-header text-right">Time</span>
+          <span className="hidden lg:block w-32 shrink-0 ui-col-header">Aktion</span>
+          <span className="flex-[2] ui-col-header">Beschreibung</span>
+          <span className="hidden lg:block flex-1 ui-col-header">Benutzer</span>
+          <span className="hidden lg:block w-[72px] shrink-0 ui-col-header">Typ</span>
+          <span className="w-20 shrink-0 ui-col-header text-right">Zeit</span>
           <span className="w-5 shrink-0" />
         </TableHeader>
 
@@ -63,7 +63,7 @@ export function ActivityTableView({ entries, hasMore, isLoadingMore, loadMore, s
           const chipLabels = getChangedFieldLabels(entry, t);
           const overflow = Math.max(0, chipLabels.length - MAX_CHIPS);
           const chips = overflow > 0
-            ? [...chipLabels.slice(0, MAX_CHIPS), `+${overflow} more`]
+            ? [...chipLabels.slice(0, MAX_CHIPS), `+${overflow} weitere`]
             : chipLabels;
 
           return (
@@ -90,7 +90,7 @@ export function ActivityTableView({ entries, hasMore, isLoadingMore, loadMore, s
                   </div>
                 </div>
 
-                <div className="hidden lg:block w-[72px] shrink-0">
+                <div className="hidden lg:block w-32 shrink-0">
                   <Badge
                     className={cn(
                       'text-[11px] border-0',
@@ -104,11 +104,16 @@ export function ActivityTableView({ entries, hasMore, isLoadingMore, loadMore, s
 
                 <div className="flex-[2] min-w-0">
                   <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-                    <p className="text-[13px] text-[var(--text-primary)] min-w-0">
-                      <span className="lg:hidden font-medium truncate max-w-[10rem]" title={entry.display_name}>
-                        <Highlight text={firstName(entry.display_name)} query={searchQuery} />
-                      </span>{' '}
-                      <Highlight text={getEntityDescription(entry, t)} query={searchQuery} />
+                    <p className="text-[13px] text-[var(--text-primary)] min-w-0 [overflow-wrap:anywhere]">
+                      <span className="lg:hidden">
+                        <strong className="font-medium" title={entry.display_name}>
+                          <Highlight text={firstName(entry.display_name)} query={searchQuery} />
+                        </strong>{' '}
+                        <Highlight text={getActionLabel(entry, t)} query={searchQuery} />
+                      </span>
+                      <span className="hidden lg:inline">
+                        <Highlight text={getEntityDescription(entry, t)} query={searchQuery} />
+                      </span>
                     </p>
                     {chips.map((label, i) => (
                       <span
@@ -135,7 +140,7 @@ export function ActivityTableView({ entries, hasMore, isLoadingMore, loadMore, s
 
                 <div className="hidden lg:block w-[72px] shrink-0">
                   <Badge variant="outline" className="text-[11px] capitalize">
-                    {entry.entity_type}
+                    {getEntityTypeLabel(entry.entity_type, t)}
                   </Badge>
                 </div>
 
@@ -167,7 +172,7 @@ export function ActivityTableView({ entries, hasMore, isLoadingMore, loadMore, s
                       entry={entry}
                       onNavigate={
                         isClickable
-                          ? () => navigate(`/bin/${entry.entity_id}`, { state: { backLabel: 'Activity', backPath: '/activity' } })
+                          ? () => navigate(`/bin/${entry.entity_id}`, { state: { backLabel: 'Aktivität', backPath: '/activity' } })
                           : undefined
                       }
                     />

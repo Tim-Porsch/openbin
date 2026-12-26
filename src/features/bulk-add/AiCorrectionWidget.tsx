@@ -35,7 +35,7 @@ export function AiCorrectionWidget({
     <div className="animate-fade-in space-y-1.5">
       {correctionCount >= MAX_CORRECTIONS ? (
         <p className="text-[12px] text-[var(--text-tertiary)] italic">
-          You can still edit any field below.
+          Du kannst alle Felder unten weiterhin bearbeiten.
         </p>
       ) : (
         <div className="row">
@@ -48,7 +48,7 @@ export function AiCorrectionWidget({
                 onSubmit();
               }
             }}
-            placeholder="Optionally describe what to fix..."
+            placeholder="Beschreibe optional, was korrigiert werden soll..."
             className="flex-1 h-9 text-[13px]"
           />
           {trimmed ? (
@@ -65,7 +65,7 @@ export function AiCorrectionWidget({
               onClick={onReanalyze}
               className="shrink-0 h-9 px-3 rounded-[var(--radius-lg)] bg-[var(--ai-accent)] text-[var(--text-on-accent)] hover:bg-[var(--ai-accent-hover)] transition-colors text-[13px] font-medium"
             >
-              Reanalyze
+              Neu analysieren
             </button>
           )}
         </div>

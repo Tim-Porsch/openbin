@@ -14,10 +14,10 @@ import { DemoWelcomeStep } from './steps/DemoWelcomeStep';
 import { useOnboardingActions } from './useOnboardingActions';
 
 const DEMO_COMPLETION_ACTIONS: CompletionAction[] = [
-  { icon: PackagePlus, label: 'Browse all bins', description: 'Explore the 40+ pre-built demo bins', path: '/bins' },
-  { icon: Printer, label: 'Print labels', description: 'Generate QR labels for your bins', path: '/print' },
-  { icon: QrCode, label: 'Scan a QR code', description: 'Try scanning a label with your camera', path: '/scan' },
-  { icon: Settings, label: 'Explore settings', description: 'Customize terminology, AI, and more', path: '/settings' },
+  { icon: PackagePlus, label: 'Alle Kisten durchsuchen', description: 'Entdecke die über 40 vorgefertigten Demo-Kisten', path: '/bins' },
+  { icon: Printer, label: 'Etiketten drucken', description: 'Erstelle QR-Etiketten für deine Kisten', path: '/print' },
+  { icon: QrCode, label: 'QR-Code scannen', description: 'Scanne ein Etikett mit deiner Kamera', path: '/scan' },
+  { icon: Settings, label: 'Einstellungen entdecken', description: 'Passe Begriffe, KI und mehr an', path: '/settings' },
 ];
 
 export function OnboardingOverlay(props: OnboardingActions) {
@@ -65,7 +65,7 @@ export function OnboardingOverlay(props: OnboardingActions) {
         <button
           type="button"
           onClick={state.handleSkipSetup}
-          aria-label="Close setup"
+          aria-label="Einrichtung schließen"
           className={cn(closeButton, focusRing)}
         >
           <X className="h-4 w-4" />
@@ -109,8 +109,8 @@ export function OnboardingOverlay(props: OnboardingActions) {
           {displayedStep === 3 && demoMode && (
             <CompletionStep
               icon={<BrandIcon className="h-16 w-16 text-[var(--accent)] mb-5" />}
-              title="Tour complete"
-              subtitle="That's the essentials. Dive in and explore."
+              title="Tour abgeschlossen"
+              subtitle="Das waren die Grundlagen. Leg los und entdecke mehr."
               actions={DEMO_COMPLETION_ACTIONS}
               onAction={handleAction}
               onDashboard={handleDashboard}

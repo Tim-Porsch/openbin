@@ -14,13 +14,13 @@ export function BinAiSetupPanel({ setup, onClose }: BinAiSetupPanelProps) {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[var(--ai-accent)]" />
-          <span className="text-[14px] font-semibold text-[var(--text-primary)]">Set up AI</span>
+          <span className="text-[14px] font-semibold text-[var(--text-primary)]">KI einrichten</span>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="p-2 -m-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
-          aria-label="Close AI setup"
+          aria-label="KI-Einrichtung schließen"
         >
           <X className="h-4 w-4" />
         </button>

@@ -40,20 +40,20 @@ describe('RecoverAccountDialog', () => {
   it('renders the formatted scheduled date', () => {
     setupAuth();
     renderDialog();
-    expect(screen.getByText(/May 2[89], 2026/)).toBeTruthy();
+    expect(screen.getByText(/2[89]\. Mai 2026/)).toBeTruthy();
   });
 
   it('Cancel closes the dialog', () => {
     setupAuth();
     const { onOpenChange } = renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('Recover account calls recoverAccount with email/password and onRecovered', async () => {
     const { recoverAccount } = setupAuth();
     const { onOpenChange, onRecovered } = renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Recover account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Konto wiederherstellen' }));
     await waitFor(() => {
       expect(recoverAccount).toHaveBeenCalledWith('user@example.com', 'hunter2');
     });
@@ -67,7 +67,7 @@ describe('RecoverAccountDialog', () => {
     const recoverAccount = vi.fn().mockRejectedValue(new Error('Invalid password'));
     setupAuth(recoverAccount);
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Recover account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Konto wiederherstellen' }));
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toContain('Invalid password');
     });
@@ -80,8 +80,8 @@ describe('RecoverAccountDialog', () => {
     );
     setupAuth(recoverAccount);
     renderDialog();
-    const recoverBtn = screen.getByRole('button', { name: 'Recover account' });
-    const cancelBtn = screen.getByRole('button', { name: 'Cancel' });
+    const recoverBtn = screen.getByRole('button', { name: 'Konto wiederherstellen' });
+    const cancelBtn = screen.getByRole('button', { name: 'Abbrechen' });
     fireEvent.click(recoverBtn);
     await waitFor(() => {
       expect((recoverBtn as HTMLButtonElement).disabled).toBe(true);

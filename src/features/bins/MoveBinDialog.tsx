@@ -26,9 +26,9 @@ export function MoveBinDialog({ open, onOpenChange, binName, locations, onConfir
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Move to another {t.location}</DialogTitle>
+          <DialogTitle>In einen anderen {t.location} verschieben</DialogTitle>
           <DialogDescription>
-            Select a {t.location} to move the &apos;{binName}&apos; {t.bin}.
+            Wähle einen {t.location} als neues Zuhause für „{binName}“ aus.
           </DialogDescription>
         </DialogHeader>
         <div className="py-2">
@@ -36,18 +36,18 @@ export function MoveBinDialog({ open, onOpenChange, binName, locations, onConfir
             locations={locations}
             value={targetId}
             onChange={setTargetId}
-            emptyMessage={`No other ${t.locations} available`}
+            emptyMessage={`Keine weiteren ${t.locations} verfügbar`}
           />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => handleOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button
             onClick={() => { if (targetId) onConfirm(targetId); }}
             disabled={!targetId}
           >
-            Move
+            Verschieben
           </Button>
         </DialogFooter>
       </DialogContent>

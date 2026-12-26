@@ -92,7 +92,7 @@ describe('BinItemMatchPreview', () => {
     const items = matchingItems();
     const matches = getMatchingItems(items, 'hammer');
     const { container } = render(<BinItemMatchPreview matches={matches} query="hammer" />);
-    const list = screen.getByRole('list', { name: 'Matching items' });
+    const list = screen.getByRole('list', { name: 'Passende Gegenstände' });
 
     expect(list.textContent).toContain('Hammer');
     expect(list.textContent).toContain('Hammer bits');
@@ -100,9 +100,9 @@ describe('BinItemMatchPreview', () => {
     expect(list.textContent).not.toContain('Nails');
     expect(screen.getByText('×2')).toBeInTheDocument();
     expect(screen.getByText('×12')).toBeInTheDocument();
-    expect(screen.getByText(', quantity 2')).toBeInTheDocument();
+    expect(screen.getByText(', Menge 2')).toBeInTheDocument();
     expect(screen.getByText('+1')).toBeInTheDocument();
-    expect(screen.getByText('1 more matching item')).toBeInTheDocument();
+    expect(screen.getByText('1 weiterer passender Gegenstand')).toBeInTheDocument();
     expect(container.querySelectorAll('mark')).toHaveLength(2);
   });
 
@@ -121,13 +121,13 @@ describe('BinItemMatchPreview', () => {
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(3);
     expect(rows[0].textContent).toContain('Hammer');
-    expect(rows[0].textContent).toContain('Checked out');
-    expect(rows[1].textContent).toContain('Possibly missing');
-    expect(rows[1].textContent).not.toContain('Checked out');
-    expect(rows[2].textContent).toContain('Checked out');
-    expect(rows[2].textContent).not.toContain('Possibly missing');
-    expect(screen.getAllByText('Checked out')).toHaveLength(2);
-    expect(screen.getAllByText('Possibly missing')).toHaveLength(1);
+    expect(rows[0].textContent).toContain('Ausgeliehen');
+    expect(rows[1].textContent).toContain('Möglicherweise fehlend');
+    expect(rows[1].textContent).not.toContain('Ausgeliehen');
+    expect(rows[2].textContent).toContain('Ausgeliehen');
+    expect(rows[2].textContent).not.toContain('Möglicherweise fehlend');
+    expect(screen.getAllByText('Ausgeliehen')).toHaveLength(2);
+    expect(screen.getAllByText('Möglicherweise fehlend')).toHaveLength(1);
   });
 
   it('prioritizes available matches before unavailable ones in the preview', () => {
@@ -143,11 +143,11 @@ describe('BinItemMatchPreview', () => {
     const rows = screen.getAllByRole('listitem');
     expect(rows[0].textContent).toContain('Hammer available');
     expect(rows[1].textContent).toContain('Hammer spare');
-    expect(rows[0].textContent).not.toContain('Checked out');
-    expect(rows[0].textContent).not.toContain('Possibly missing');
+    expect(rows[0].textContent).not.toContain('Ausgeliehen');
+    expect(rows[0].textContent).not.toContain('Möglicherweise fehlend');
     expect(screen.getByText('+2')).toBeInTheDocument();
-    expect(screen.queryByText('Checked out')).toBeNull();
-    expect(screen.queryByText('Possibly missing')).toBeNull();
+    expect(screen.queryByText('Ausgeliehen')).toBeNull();
+    expect(screen.queryByText('Möglicherweise fehlend')).toBeNull();
   });
 
   it('renders nothing for metadata-only matches', () => {
@@ -163,7 +163,7 @@ describe('bin card matching item previews', () => {
     const bin = makeBin({ items: matchingItems() });
     const { unmount } = render(<BinCard bin={bin} index={0} searchQuery="hammer" />);
 
-    const preview = screen.getByRole('list', { name: 'Matching items' });
+    const preview = screen.getByRole('list', { name: 'Passende Gegenstände' });
     expect(preview.textContent).toContain('Hammer');
     expect(preview.textContent).toContain('×2');
     expect(preview.textContent).not.toContain('Nails');
@@ -172,7 +172,7 @@ describe('bin card matching item previews', () => {
     unmount();
 
     render(<BinCard bin={bin} index={0} searchQuery="garage" />);
-    expect(screen.queryByRole('list', { name: 'Matching items' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Passende Gegenstände' })).toBeNull();
     expect(screen.queryByText('Nails')).toBeNull();
     expect(screen.getByRole('button', { name: 'Tools' })).not.toHaveAttribute('aria-describedby');
   });
@@ -180,7 +180,7 @@ describe('bin card matching item previews', () => {
   it('keeps the no-search BinCard summary unchanged', () => {
     render(<BinCard bin={makeBin({ items: [makeItem('Hammer', 2), makeItem('Nails', 100)] })} index={0} />);
     expect(screen.getByText('Hammer, Nails')).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Matching items' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Passende Gegenstände' })).toBeNull();
     expect(screen.queryByText('×2')).toBeNull();
   });
 
@@ -188,7 +188,7 @@ describe('bin card matching item previews', () => {
     const bin = makeBin({ items: matchingItems() });
     const { unmount } = render(<BinCompactCard bin={bin} index={0} searchQuery="hammer" />);
 
-    const preview = screen.getByRole('list', { name: 'Matching items' });
+    const preview = screen.getByRole('list', { name: 'Passende Gegenstände' });
     expect(preview.textContent).toContain('Hammer');
     expect(preview.textContent).toContain('×2');
     expect(preview.textContent).not.toContain('Nails');
@@ -197,13 +197,13 @@ describe('bin card matching item previews', () => {
     unmount();
 
     const { unmount: unmountNoSearch } = render(<BinCompactCard bin={bin} index={0} />);
-    expect(screen.queryByRole('list', { name: 'Matching items' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Passende Gegenstände' })).toBeNull();
     expect(screen.queryByText('Hammer')).toBeNull();
     expect(screen.queryByText('Nails')).toBeNull();
     unmountNoSearch();
 
     render(<BinCompactCard bin={makeBin({ name: 'Garage', items: [makeItem('Nails', 100)] })} index={0} searchQuery="garage" />);
-    expect(screen.queryByRole('list', { name: 'Matching items' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Passende Gegenstände' })).toBeNull();
     expect(screen.queryByText('Nails')).toBeNull();
   });
 
@@ -211,7 +211,7 @@ describe('bin card matching item previews', () => {
     const bin = makeBin({ items: matchingItems() });
     const { unmount } = render(<BinGalleryCard bin={bin} index={0} searchQuery="hammer" />);
 
-    const preview = screen.getByRole('list', { name: 'Matching items' });
+    const preview = screen.getByRole('list', { name: 'Passende Gegenstände' });
     expect(preview.textContent).toContain('Hammer');
     expect(preview.textContent).toContain('×2');
     expect(preview.textContent).not.toContain('Nails');
@@ -219,12 +219,12 @@ describe('bin card matching item previews', () => {
     unmount();
 
     const { unmount: unmountNoSearch } = render(<BinGalleryCard bin={bin} index={0} />);
-    expect(screen.getByText('4 items')).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Matching items' })).toBeNull();
+    expect(screen.getByText('4 Gegenstände')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Passende Gegenstände' })).toBeNull();
     unmountNoSearch();
 
     render(<BinGalleryCard bin={makeBin({ name: 'Garage', items: [makeItem('Nails', 100)] })} index={0} searchQuery="garage" />);
-    expect(screen.queryByRole('list', { name: 'Matching items' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Passende Gegenstände' })).toBeNull();
     expect(screen.queryByText('Nails')).toBeNull();
   });
 });

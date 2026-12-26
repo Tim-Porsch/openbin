@@ -39,7 +39,7 @@ export function CommandInput({ open, onOpenChange }: CommandInputProps) {
           renderChrome={({ conversation }) => (
             <>
               <DialogHeader className="shrink-0 px-5 pt-4 pb-3 mb-0 text-left border-b border-[var(--border-subtle)]">
-                <DialogTitle>Ask AI</DialogTitle>
+                <DialogTitle>KI fragen</DialogTitle>
                 {conversation.scopeInfo.isScoped && (
                   <div className="flex items-center gap-2 mt-1">
                     <ConversationScopePill
@@ -55,8 +55,8 @@ export function CommandInput({ open, onOpenChange }: CommandInputProps) {
                 {conversation.turns.length > 0 && (
                   <button
                     type="button"
-                    aria-label="New chat"
-                    title="New chat"
+                    aria-label="Neuer Chat"
+                    title="Neuer Chat"
                     className="ai-newchat-enter rounded-[var(--radius-sm)] h-9 w-9 bg-[var(--bg-input)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center"
                     onClick={conversation.clearConversation}
                   >

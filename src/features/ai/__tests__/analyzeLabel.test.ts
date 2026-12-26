@@ -5,7 +5,7 @@ describe('computeAnalyzeLabel', () => {
   describe('analyze mode', () => {
     it('starts with "Scanning"', () => {
       const r = computeAnalyzeLabel({ mode: 'analyze', partialText: '', complete: false });
-      expect(r.text).toBe('Scanning');
+      expect(r.text).toBe('Scan läuft');
       expect(r.showEllipsis).toBe(true);
       expect(r.itemCount).toBe(0);
     });
@@ -16,7 +16,7 @@ describe('computeAnalyzeLabel', () => {
         partialText: '{"name": "Toolbox"',
         complete: false,
       });
-      expect(r.text).toBe('Scanning');
+      expect(r.text).toBe('Scan läuft');
     });
 
     it('shows "Found 1 item" with one item', () => {
@@ -25,7 +25,7 @@ describe('computeAnalyzeLabel', () => {
         partialText: '{"name": "T", "items": ["A"',
         complete: false,
       });
-      expect(r.text).toBe('Found 1 item');
+      expect(r.text).toBe('1 Gegenstand gefunden');
       expect(r.itemCount).toBe(1);
     });
 
@@ -35,7 +35,7 @@ describe('computeAnalyzeLabel', () => {
         partialText: '{"name": "T", "items": ["A", "B", "C", "D"',
         complete: false,
       });
-      expect(r.text).toBe('Found 4 items');
+      expect(r.text).toBe('4 Gegenstände gefunden');
       expect(r.itemCount).toBe(4);
     });
 
@@ -45,7 +45,7 @@ describe('computeAnalyzeLabel', () => {
         partialText: '{"name": "T", "items": ["A", "B"]}',
         complete: true,
       });
-      expect(r.text).toBe('Done');
+      expect(r.text).toBe('Fertig');
       expect(r.showEllipsis).toBe(false);
     });
   });
@@ -53,7 +53,7 @@ describe('computeAnalyzeLabel', () => {
   describe('reanalyze mode', () => {
     it('starts with "Reanalyzing"', () => {
       const r = computeAnalyzeLabel({ mode: 'reanalyze', partialText: '', complete: false });
-      expect(r.text).toBe('Reanalyzing');
+      expect(r.text).toBe('Analysiere erneut');
     });
 
     it('switches to "Found N items" once items stream', () => {
@@ -62,19 +62,19 @@ describe('computeAnalyzeLabel', () => {
         partialText: '{"name": "T", "items": ["A", "B", "C"',
         complete: false,
       });
-      expect(r.text).toBe('Found 3 items');
+      expect(r.text).toBe('3 Gegenstände gefunden');
     });
 
     it('shows "Done" on complete', () => {
       const r = computeAnalyzeLabel({ mode: 'reanalyze', partialText: '', complete: true });
-      expect(r.text).toBe('Done');
+      expect(r.text).toBe('Fertig');
     });
   });
 
   describe('correction mode', () => {
     it('starts with "Applying correction"', () => {
       const r = computeAnalyzeLabel({ mode: 'correction', partialText: '', complete: false });
-      expect(r.text).toBe('Applying correction');
+      expect(r.text).toBe('Korrektur wird angewendet');
     });
 
     it('switches to "Found N items" once items stream', () => {
@@ -83,7 +83,7 @@ describe('computeAnalyzeLabel', () => {
         partialText: '{"name": "T", "items": ["A"',
         complete: false,
       });
-      expect(r.text).toBe('Found 1 item');
+      expect(r.text).toBe('1 Gegenstand gefunden');
     });
   });
 
@@ -98,7 +98,7 @@ describe('computeAnalyzeLabel', () => {
   describe('locking mode', () => {
     it('returns "No items found" with itemCount=0 and no ellipsis when partialText is empty', () => {
       const r = computeAnalyzeLabel({ mode: 'locking', partialText: '', complete: false });
-      expect(r.text).toBe('No items found');
+      expect(r.text).toBe('Keine Gegenstände gefunden');
       expect(r.showEllipsis).toBe(false);
       expect(r.itemCount).toBe(0);
     });
@@ -109,7 +109,7 @@ describe('computeAnalyzeLabel', () => {
         partialText: '{"name": "Box", "items": ["Hammer"',
         complete: false,
       });
-      expect(r.text).toBe('1 item found');
+      expect(r.text).toBe('1 Gegenstand gefunden');
       expect(r.showEllipsis).toBe(false);
       expect(r.itemCount).toBe(1);
     });
@@ -120,14 +120,14 @@ describe('computeAnalyzeLabel', () => {
         partialText: '{"name": "Box", "items": ["A", "B", "C", "D"',
         complete: false,
       });
-      expect(r.text).toBe('4 items found');
+      expect(r.text).toBe('4 Gegenstände gefunden');
       expect(r.itemCount).toBe(4);
     });
 
     it('still returns "Done" when complete:true overrides locking mode', () => {
       // Regression guard: complete:true short-circuits the function before mode is checked.
       const r = computeAnalyzeLabel({ mode: 'locking', partialText: '', complete: true });
-      expect(r.text).toBe('Done');
+      expect(r.text).toBe('Fertig');
     });
   });
 });

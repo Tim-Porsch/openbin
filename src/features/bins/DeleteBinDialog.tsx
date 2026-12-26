@@ -18,14 +18,14 @@ export function DeleteBinDialog({ open, onOpenChange, binName, onConfirm }: Dele
     <Dialog open={open} onOpenChange={(v) => { if (!deleting) onOpenChange(v); }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete this {t.bin}?</DialogTitle>
+          <DialogTitle>{t.Bin} löschen?</DialogTitle>
           <DialogDescription>
-            This will delete &apos;{binName}&apos; and all its photos. You can undo this action briefly after deletion.
+            Dadurch wird „{binName}“ samt allen Fotos gelöscht. Du kannst die Löschung kurz danach rückgängig machen.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={deleting}>
-            Cancel
+            Abbrechen
           </Button>
           <Button
             variant="destructive"
@@ -40,7 +40,7 @@ export function DeleteBinDialog({ open, onOpenChange, binName, onConfirm }: Dele
               }
             }}
           >
-            {deleting ? 'Deleting\u2026' : 'Delete'}
+            {deleting ? 'Wird gelöscht…' : 'Löschen'}
           </Button>
         </DialogFooter>
       </DialogContent>

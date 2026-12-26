@@ -41,8 +41,8 @@ export function usePhotoAnalysis({
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressionError, setCompressionError] = useState<string | null>(null);
 
-  const analyze = useAiStream<AiSuggestions>('/api/ai/analyze-image/stream', 'Failed to analyze photos');
-  const reanalyze = useAiStream<AiSuggestions>('/api/ai/reanalyze-image/stream', 'Failed to reanalyze photos');
+  const analyze = useAiStream<AiSuggestions>('/api/ai/analyze-image/stream', 'Fotos konnten nicht analysiert werden');
+  const reanalyze = useAiStream<AiSuggestions>('/api/ai/reanalyze-image/stream', 'Fotos konnten nicht neu analysiert werden');
   const analyzing = analyze.isStreaming || reanalyze.isStreaming || isCompressing;
   const analyzeError = compressionError ?? analyze.error ?? reanalyze.error;
   const analyzeMode: AnalyzeStreamMode = reanalyze.isStreaming
@@ -150,7 +150,7 @@ export function usePhotoAnalysis({
       pendingRef.current = false;
       setIsCompressing(false);
       setCompressionError(
-        err instanceof Error && err.message ? err.message : 'Failed to prepare photos',
+        err instanceof Error && err.message ? err.message : 'Fotos konnten nicht vorbereitet werden',
       );
       return;
     }

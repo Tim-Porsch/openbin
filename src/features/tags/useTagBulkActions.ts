@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 import { Events, notify } from '@/lib/eventBus';
+import { useTerminology } from '@/lib/terminology';
 import { pluralize } from '@/lib/utils';
 
 type ToastFn = (toast: { message: string; variant?: 'error' | 'success' }) => void;
 
 export function useTagBulkActions(locationId: string | null, clearSelection: () => void, showToast: ToastFn) {
+  const t = useTerminology();
   const [isBusy, setIsBusy] = useState(false);
 
   function notifyTagsChanged() {
@@ -24,12 +26,12 @@ export function useTagBulkActions(locationId: string | null, clearSelection: () 
         );
         notifyTagsChanged();
         clearSelection();
-        showToast({ message: `Deleted ${pluralize(tagsDeleted, 'tag')} from ${pluralize(binsUpdated, 'bin')}` });
+        showToast({ message: `${pluralize(tagsDeleted, 'Tag', 'Tags')} aus ${pluralize(binsUpdated, t.bin, t.bins)} gelöscht` });
       } finally {
         setIsBusy(false);
       }
     },
-    [locationId, clearSelection, showToast],
+    [locationId, clearSelection, showToast, t],
   );
 
   const bulkSetParent = useCallback(
@@ -43,8 +45,8 @@ export function useTagBulkActions(locationId: string | null, clearSelection: () 
         );
         notifyTagsChanged();
         clearSelection();
-        const verb = parentTag ? 'Set parent' : 'Cleared parent';
-        showToast({ message: `${verb} for ${pluralize(tagsUpdated, 'tag')}` });
+        const action = parentTag ? 'gesetzt' : 'entfernt';
+        showToast({ message: `Übergeordnetes Tag für ${pluralize(tagsUpdated, 'Tag', 'Tags')} ${action}` });
       } finally {
         setIsBusy(false);
       }
@@ -63,7 +65,7 @@ export function useTagBulkActions(locationId: string | null, clearSelection: () 
         );
         notifyTagsChanged();
         clearSelection();
-        showToast({ message: `Set color for ${pluralize(tagsUpdated, 'tag')}` });
+        showToast({ message: `Farbe für ${pluralize(tagsUpdated, 'Tag', 'Tags')} gesetzt` });
       } finally {
         setIsBusy(false);
       }
@@ -82,12 +84,12 @@ export function useTagBulkActions(locationId: string | null, clearSelection: () 
         );
         notifyTagsChanged();
         clearSelection();
-        showToast({ message: `Merged ${pluralize(fromTags.length, 'tag')} into "${toTag}" across ${pluralize(binsUpdated, 'bin')}` });
+        showToast({ message: `${pluralize(fromTags.length, 'Tag', 'Tags')} in ${pluralize(binsUpdated, t.bin, t.bins)} zu "${toTag}" zusammengeführt` });
       } finally {
         setIsBusy(false);
       }
     },
-    [locationId, clearSelection, showToast],
+    [locationId, clearSelection, showToast, t],
   );
 
   return { bulkDelete, bulkSetParent, bulkSetColor, bulkMerge, isBusy };

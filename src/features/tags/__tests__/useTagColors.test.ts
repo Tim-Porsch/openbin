@@ -39,7 +39,7 @@ describe('useTagColors', () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/tag-colors?location_id=loc-1');
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/tag-colors?location_id=loc-1', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it('returns empty map when no token', async () => {

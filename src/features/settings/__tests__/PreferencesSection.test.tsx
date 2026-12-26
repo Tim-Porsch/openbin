@@ -57,18 +57,18 @@ vi.mock('@/lib/dashboardSettings', async () => {
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: vi.fn(() => ({
-    bin: 'bin',
-    Bin: 'Bin',
-    bins: 'bins',
-    Bins: 'Bins',
-    location: 'location',
-    Location: 'Location',
-    locations: 'locations',
-    Locations: 'Locations',
-    area: 'area',
-    Area: 'Area',
-    areas: 'areas',
-    Areas: 'Areas',
+    bin: 'Kiste',
+    Bin: 'Kiste',
+    bins: 'Kisten',
+    Bins: 'Kisten',
+    location: 'Standort',
+    Location: 'Standort',
+    locations: 'Standorte',
+    Locations: 'Standorte',
+    area: 'Bereich',
+    Area: 'Bereich',
+    areas: 'Bereiche',
+    Areas: 'Bereiche',
   })),
 }));
 
@@ -87,54 +87,54 @@ afterEach(() => {
 describe('PreferencesSection — Display section', () => {
   it('shows the current selection on the closed trigger', () => {
     render(<PreferencesSection />);
-    const trigger = screen.getByLabelText('Items per bin page');
-    expect(trigger.textContent).toContain('25 per page');
+    const trigger = screen.getByLabelText('Gegenstände pro Kiste-Seite');
+    expect(trigger.textContent).toContain('25 pro Seite');
   });
 
   it('opens a listbox with all five options when clicked', () => {
     render(<PreferencesSection />);
-    fireEvent.click(screen.getByLabelText('Items per bin page'));
+    fireEvent.click(screen.getByLabelText('Gegenstände pro Kiste-Seite'));
     const listbox = screen.getByRole('listbox');
     const options = within(listbox).getAllByRole('option');
     expect(options).toHaveLength(5);
     expect(options.map((o) => o.textContent?.trim())).toEqual([
-      '10 per page',
-      '25 per page',
-      '50 per page',
-      '100 per page',
-      'All on one page',
+      '10 pro Seite',
+      '25 pro Seite',
+      '50 pro Seite',
+      '100 pro Seite',
+      'Alle auf einer Seite',
     ]);
   });
 
   it('marks 25 as the default selected option', () => {
     render(<PreferencesSection />);
-    fireEvent.click(screen.getByLabelText('Items per bin page'));
+    fireEvent.click(screen.getByLabelText('Gegenstände pro Kiste-Seite'));
     const listbox = screen.getByRole('listbox');
     const twentyFive = within(listbox)
       .getAllByRole('option')
-      .find((o) => o.textContent?.includes('25 per page')) as HTMLElement;
+      .find((o) => o.textContent?.includes('25 pro Seite')) as HTMLElement;
     expect(twentyFive.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('clicking "10 per page" writes to localStorage and updates the trigger', () => {
+  it('clicking "10 pro Seite" writes to localStorage and updates the trigger', () => {
     render(<PreferencesSection />);
-    fireEvent.click(screen.getByLabelText('Items per bin page'));
+    fireEvent.click(screen.getByLabelText('Gegenstände pro Kiste-Seite'));
     const ten = within(screen.getByRole('listbox'))
       .getAllByRole('option')
-      .find((o) => o.textContent?.includes('10 per page')) as HTMLElement;
+      .find((o) => o.textContent?.includes('10 pro Seite')) as HTMLElement;
 
     fireEvent.click(ten);
 
     expect(localStorage.getItem(KEY)).toBe('10');
-    expect(screen.getByLabelText('Items per bin page').textContent).toContain('10 per page');
+    expect(screen.getByLabelText('Gegenstände pro Kiste-Seite').textContent).toContain('10 pro Seite');
   });
 
-  it('clicking "All on one page" persists the sentinel value', () => {
+  it('clicking "Alle auf einer Seite" persists the sentinel value', () => {
     render(<PreferencesSection />);
-    fireEvent.click(screen.getByLabelText('Items per bin page'));
+    fireEvent.click(screen.getByLabelText('Gegenstände pro Kiste-Seite'));
     const all = within(screen.getByRole('listbox'))
       .getAllByRole('option')
-      .find((o) => o.textContent?.includes('All on one page')) as HTMLElement;
+      .find((o) => o.textContent?.includes('Alle auf einer Seite')) as HTMLElement;
 
     fireEvent.click(all);
 

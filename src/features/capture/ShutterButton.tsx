@@ -16,7 +16,7 @@ export function ShutterButton({ disabled, onClick, showAccentRing, dataTour }: S
       disabled={disabled}
       onClick={onClick}
       data-tour={dataTour}
-      aria-label="Take photo"
+      aria-label="Foto aufnehmen"
       className={cn(
         focusRing,
         'h-[54px] w-[54px] rounded-[50%] border-[3px] border-white flex items-center justify-center active:scale-95 transition-transform relative disabled:opacity-40 focus-visible:ring-offset-2 focus-visible:ring-offset-black',

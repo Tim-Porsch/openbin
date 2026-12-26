@@ -5,6 +5,13 @@ import { useChecklist } from '../useChecklist';
 vi.mock('@/lib/userPreferences', () => ({
   useUserPreferences: vi.fn(),
 }));
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
+}));
 vi.mock('@/lib/aiToggle', () => ({
   useAiEnabled: vi.fn(),
 }));
@@ -65,6 +72,8 @@ describe('useChecklist', () => {
     const { result } = setup({ totalBins: 1 });
     expect(result.current.isHidden).toBe(false);
     expect(result.current.steps).toHaveLength(4);
+    expect(result.current.steps[0]?.title).toBe('Erste Kiste hinzufügen');
+    expect(result.current.steps[0]?.description).toContain('Foto');
   });
 
   it('hides step 3 when AI is disabled', () => {

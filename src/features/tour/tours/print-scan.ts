@@ -7,9 +7,9 @@ const steps: TourStep[] = [
     id: 'print-bin-selector',
     selector: '[data-tour="print-bin-selector"]',
     placement: 'right',
-    title: (ctx) => `Pick which ${ctx.terminology.bins} to print`,
+    title: (ctx) => `Wähle, welche ${ctx.terminology.bins} gedruckt werden`,
     body: (ctx) =>
-      `Print labels for a handful of ${ctx.terminology.bins} or for everything. Deep-link here from any list.`,
+      `Drucke Etiketten für einige ${ctx.terminology.bins} oder für alle. Direktlink aus jeder Liste hierher.`,
     route: (ctx: TourContext) => {
       const ids = ctx.binIds.slice(0, 6);
       return ids.length > 0 ? `/print?ids=${ids.join(',')}` : '/print';
@@ -20,8 +20,8 @@ const steps: TourStep[] = [
     id: 'print-mode',
     selector: '[data-tour="print-mode"]',
     placement: 'bottom',
-    title: 'Labels, names, or item lists',
-    body: 'Pick a format: QR labels for scanning, name cards, or a full item checklist for inventory counts.',
+    title: 'Etiketten, Namen oder Gegenstandslisten',
+    body: 'Wähle ein Format: QR-Etiketten zum Scannen, Namenskarten oder eine vollständige Gegenstandsliste für die Bestandsaufnahme.',
     route: '/print',
     mobilePlacement: 'bottom',
   },
@@ -29,8 +29,8 @@ const steps: TourStep[] = [
     id: 'print-preset',
     selector: '[data-tour="print-preset"]',
     placement: 'bottom',
-    title: 'Customize and save presets',
-    body: 'Turn on Customize dimensions to tweak any margin, then save your tweaks as a reusable preset — next print job is one click.',
+    title: 'Anpassen und Vorgaben speichern',
+    body: 'Aktiviere „Maße anpassen“, um jeden Rand zu ändern, und speichere deine Änderungen als wiederverwendbare Vorgabe – der nächste Druckauftrag ist nur ein Klick.',
     route: '/print',
     mobilePlacement: 'bottom',
   },
@@ -38,18 +38,18 @@ const steps: TourStep[] = [
     id: 'scan-qr',
     selector: scanButtonSelector,
     placement: 'bottom',
-    title: 'Scan the printed label',
-    body: 'Point your camera at any printed label to jump to its bin — no typing needed.',
+    title: 'Gedrucktes Etikett scannen',
+    body: 'Richte deine Kamera auf ein gedrucktes Etikett, um zur Kiste zu springen – ohne Tippen.',
     route: '/',
     mobilePlacement: 'bottom',
-    buttonLabel: 'Got it',
+    buttonLabel: 'Verstanden',
   },
 ];
 
 export const printScan: TourDefinition = {
   id: 'print-scan',
-  title: 'Print & scan',
-  summary: 'Label formats, presets, and QR scanning',
+  title: 'Drucken & scannen',
+  summary: 'Etikettenformate, Vorgaben und QR-Scan',
   icon: Printer,
   steps,
 };

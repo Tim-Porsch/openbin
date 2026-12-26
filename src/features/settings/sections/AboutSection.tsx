@@ -14,7 +14,7 @@ export function AboutSection() {
 
   return (
     <>
-      <SettingsPageHeader title="About" description="Version info and resources." />
+      <SettingsPageHeader title="Über" description="Versionsinfo und Ressourcen." />
 
       <SettingsSection label="App">
         <div className="flex items-baseline gap-3 py-2">
@@ -23,7 +23,7 @@ export function AboutSection() {
         </div>
       </SettingsSection>
 
-      <SettingsSection label="Guided tours" dividerAbove>
+      <SettingsSection label="Geführte Touren" dividerAbove>
         <div className="flex flex-col">
           {tours.map((tour) => (
             <TourLauncher key={tour.id} tourId={tour.id} variant="menu" />
@@ -31,18 +31,18 @@ export function AboutSection() {
         </div>
         <SettingsRow
           icon={RefreshCw}
-          label="Reset all tours"
-          description="Mark every tour unseen so they show up again"
+          label="Alle Touren zurücksetzen"
+          description="Alle Touren wieder als ungesehen markieren, damit sie erneut angezeigt werden"
           border={false}
           onClick={() => updatePreferences({ tours_seen: [] })}
         />
       </SettingsSection>
 
-      <SettingsSection label="Resources" dividerAbove>
+      <SettingsSection label="Ressourcen" dividerAbove>
         <SettingsRow
           icon={Github}
           label="GitHub"
-          description="Source code, issues, and releases"
+          description="Quellcode, Issues und Releases"
           border={false}
           onClick={() =>
             window.open('https://github.com/akifbayram/openbin', '_blank', 'noopener,noreferrer')

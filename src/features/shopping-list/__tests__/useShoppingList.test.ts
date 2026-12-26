@@ -47,7 +47,7 @@ describe('useShoppingList', () => {
     });
     expect(result.current.entries).toHaveLength(1);
     expect(result.current.entries[0].name).toBe('Milk');
-    expect(mockedApiFetch).toHaveBeenCalledWith('/api/locations/loc1/shopping-list');
+    expect(mockedApiFetch).toHaveBeenCalledWith('/api/locations/loc1/shopping-list', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it('refetches on SHOPPING_LIST event', async () => {

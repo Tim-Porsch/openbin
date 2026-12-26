@@ -57,8 +57,8 @@ export function SettingsLayout() {
 
   // Sub-pages that live under a parent category (e.g. /settings/activity → Data)
   const SUB_PAGE_META: Record<string, { label: string; backTo: string }> = {
-    activity: { label: 'Activity Log', backTo: '/settings/data' },
-    trash: { label: 'Trash', backTo: '/settings/data' },
+    activity: { label: 'Aktivitätsprotokoll', backTo: '/settings/data' },
+    trash: { label: 'Papierkorb', backTo: '/settings/data' },
   };
   const subPage = lastSegment ? SUB_PAGE_META[lastSegment] : undefined;
   const pageLabel = currentCategory?.label ?? subPage?.label;
@@ -71,7 +71,7 @@ export function SettingsLayout() {
           type="button"
           onClick={() => navigate(backTo)}
           className={cn('flex size-11 items-center justify-center rounded-[var(--radius-xs)] -ml-2 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]', focusRing)}
-          aria-label="Back to settings"
+          aria-label="Zurück zu den Einstellungen"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>

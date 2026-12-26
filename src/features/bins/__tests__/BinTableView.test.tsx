@@ -5,6 +5,9 @@ import type { Bin, CustomField } from '@/types';
 import { BinTableView } from '../BinTableView';
 
 // Mock hooks that need context providers
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({ Area: 'Bereich' }),
+}));
 vi.mock('@/features/tags/useTagStyle', () => ({
   useTagStyle: () => () => undefined,
 }));
@@ -88,7 +91,7 @@ describe('BinTableView custom field columns', () => {
   it('does not render old single Custom Fields column', () => {
     renderTable();
     // The old "Custom Fields" column header should not exist
-    expect(screen.queryByText('Custom Fields')).toBeNull();
+    expect(screen.queryByText('Eigene Felder')).toBeNull();
   });
 });
 
@@ -125,7 +128,7 @@ describe('BinTableView combined color+icon badge', () => {
       bins: [makeBin({ color: '0-2' })],
     });
     // The select button should only contain the icon badge, not a separate color dot
-    const selectBtn = container.querySelector('[aria-label="Select"]');
+    const selectBtn = container.querySelector('[aria-label="Auswählen"]');
     const coloredChildren = Array.from(selectBtn?.querySelectorAll('[style*="background-color"]') ?? []);
     const badge = selectBtn?.querySelector('[data-testid="bin-icon-badge"]');
     // Every colored element must live inside the badge — no standalone dot

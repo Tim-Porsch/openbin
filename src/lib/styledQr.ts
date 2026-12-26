@@ -68,7 +68,7 @@ export async function generateStyledQRDataURL(
   const qr = new Ctor(options);
 
   const raw = await qr.getRawData('png');
-  if (!raw) throw new Error('Failed to generate styled QR code');
+  if (!raw) throw new Error('Gestalteter QR-Code konnte nicht erstellt werden');
   const dataUrl = await rawQrToDataURL(raw);
   cache.set(key, dataUrl);
   return dataUrl;
