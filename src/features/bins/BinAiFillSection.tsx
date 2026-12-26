@@ -30,6 +30,7 @@ interface BinAiFillSectionProps {
   items: BinItem[];
   /** Number of fields the AI just filled — drives the success banner. */
   filledCount: number;
+  onBackground?: () => void;
   /** Handlers */
   onAnalyze: () => void;
   onReanalyze: (context: AiSuggestions) => void;
@@ -58,6 +59,7 @@ export function BinAiFillSection({
   name,
   items,
   filledCount,
+  onBackground,
   onAnalyze,
   onReanalyze,
   onConfigureAi,
@@ -127,8 +129,14 @@ export function BinAiFillSection({
     const aiFillCost = visionWeight(photos.length);
     return (
       <div className="flex flex-col items-center gap-1.5 w-full">
+        {onBackground && (
+          <Button type="button" onClick={(e) => { if (e.currentTarget.form?.reportValidity()) onBackground(); }}
+            variant="ai" className="w-full gap-1.5 min-h-11 whitespace-normal">
+            <Sparkles className="size-4 shrink-0" /> Save &amp; analyze in background
+          </Button>
+        )}
         <Button
-          variant="ai"
+          variant={onBackground ? 'outline' : 'ai'}
           type="button"
           onClick={onAnalyze}
           disabled={photos.length === 0}

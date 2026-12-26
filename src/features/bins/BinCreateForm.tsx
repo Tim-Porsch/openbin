@@ -11,6 +11,7 @@ import { CapturePageBulkGroup } from '@/features/capture/CapturePageBulkGroup';
 import { setCapturedReturnTarget } from '@/features/capture/capturedPhotos';
 import { PhotoDescription } from '@/features/photos/PhotoDescription';
 import { useAiEnabled } from '@/lib/aiToggle';
+import { useAuth } from '@/lib/auth';
 import { aiItemsToBinItems, binItemsToPayload, parseItemQuantity } from '@/lib/itemQuantities';
 import { useTerminology } from '@/lib/terminology';
 import { cn, sectionHeader, stickyDialogFooter } from '@/lib/utils';
@@ -20,6 +21,7 @@ import { BinAiFillSection } from './BinAiFillSection';
 import { BinAiSetupPanel } from './BinAiSetupPanel';
 import { BinCreateOnboardingFields } from './BinCreateOnboardingFields';
 import { BinMoreOptionsSection } from './BinMoreOptionsSection';
+import { type BackgroundRequest, backgroundRequest } from './createBinWithPhotos';
 import { ItemList } from './ItemList';
 import { PhotoBulkAdd } from './PhotoBulkAdd';
 import { PhotoUploadSection } from './PhotoUploadSection';
@@ -32,6 +34,7 @@ import { useItemEntry } from './useItemEntry';
 import { usePhotoAnalysis } from './usePhotoAnalysis';
 
 export interface BinCreateFormData {
+  background?: BackgroundRequest;
   name: string;
   items: (string | { name: string; quantity?: number | null })[];
   notes: string;
@@ -91,6 +94,7 @@ export function BinCreateForm({
   const { areas } = useAreaList(locationId);
   const { settings: aiSettings, isLoading: aiSettingsLoading } = useAiSettings();
   const { aiEnabled } = useAiEnabled();
+  const { demoMode } = useAuth();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -260,6 +264,7 @@ export function BinCreateForm({
   const canSavePhoto = !!photoName && !name.trim();
   const pendingText = aiInputText.trim() !== appliedAiTextRef.current ? aiInputText.trim() : '';
   const saveAsNote = !!photoName && !!pendingText && !aiFill.filled.has('items');
+  const allowBackground = !!photoName && aiReady && !demoMode && !items.length && !aiFill.filled.size;
   const hasDraft = !!(photos.length || name || items.length || aiInputText || notes || areaId ||
     tags.length || icon || color || cardStyle || visibility === 'private' || Object.keys(customFields).length);
 
@@ -295,8 +300,7 @@ export function BinCreateForm({
     textRef.current?.focus();
   }
 
-  function handleFormSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function save(background = false) {
     if (busy) return;
     if (pendingText && !saveAsNote) {
       setAiTextError(aiReady && photos.length
@@ -315,6 +319,7 @@ export function BinCreateForm({
       return;
     }
     onSubmit({
+      ...(background && { background: backgroundRequest(!name.trim(), pendingText) }),
       name: savedName,
       items: binItemsToPayload(items),
       notes: savedNotes,
@@ -384,7 +389,7 @@ export function BinCreateForm({
   };
 
   return (
-    <form onSubmit={handleFormSubmit} className={cn(isFull ? 'flex flex-1 flex-col gap-5' : 'space-y-3', className)}>
+    <form onSubmit={(e) => { e.preventDefault(); save(); }} className={cn(isFull ? 'flex flex-1 flex-col gap-5' : 'space-y-3', className)}>
       {renderedHeader}
 
       {isFull ? (
@@ -413,7 +418,9 @@ export function BinCreateForm({
               maxLength={5000}
             />
             <p id="bin-text-help" className="text-[12px] text-[var(--text-tertiary)] leading-snug">
-              {aiReady && photos.length
+              {allowBackground
+                ? 'Save & analyze sends photos and this description to AI. You can leave once saved. Populate using AI lets you review first.'
+                : aiReady && photos.length
                 ? 'Mention anything hidden. Photos and text are sent to the AI when you tap Populate using AI.'
                 : 'One item per line, or write a note.'}
             </p>
@@ -436,6 +443,7 @@ export function BinCreateForm({
                 name={name}
                 items={items}
                 filledCount={aiFill.filled.size}
+                onBackground={allowBackground ? () => save(true) : undefined}
                 onAnalyze={() => {
                   pendingAiTextRef.current = aiInputText.trim();
                   setAiTextError(null);

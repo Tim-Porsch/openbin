@@ -22,7 +22,7 @@ import { useTerminology } from '@/lib/terminology';
 import { useWarnOnUnload } from '@/lib/useWarnOnUnload';
 import { cn, pluralize } from '@/lib/utils';
 import type { AiSettings } from '@/types';
-import { uploadBinPhotos } from './createBinWithPhotos';
+import { type BackgroundRequest, backgroundRequest, queueAnalysis, uploadBinPhotos } from './createBinWithPhotos';
 
 const DEMO_MAX_PHOTOS = 3;
 
@@ -134,6 +134,7 @@ export function PhotoBulkAdd({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hadPhotos = useRef(initialPhotos.length > 0);
   const [successBins, setSuccessBins] = useState<CreatedBinInfo[] | null>(null);
+  const background = useRef(new Map<string, BackgroundRequest>());
 
   // Per-bin cap of 5 photos is enforced in the reducer; total upload count is unlimited (demo mode aside)
   const effectiveMax = isDemo ? DEMO_MAX_PHOTOS : Number.POSITIVE_INFINITY;
@@ -177,14 +178,14 @@ export function PhotoBulkAdd({
   }
 
   const createBins = useCallback(
-    async (toCreate: Group[]) => {
+    async (toCreate: Group[], allGroups = state.groups) => {
       if (toCreate.length === 0 || !activeLocationId || state.isCreating) return;
 
       onSaving?.(true);
       dispatch({ type: 'START_CREATING' });
 
       const completed = new Map<string, string>();
-      for (const group of state.groups) {
+      for (const group of allGroups) {
         if (group.status === 'created' && group.createdBinId) completed.set(group.id, group.createdBinId);
       }
       for (const group of toCreate) {
@@ -200,13 +201,23 @@ export function PhotoBulkAdd({
             icon: group.icon,
             color: group.color,
           })).id;
-          const files = await uploadBinPhotos(binId, group.failedPhotos ?? group.photos.map((p) => p.file));
+          const task = background.current.get(group.id);
+          const files = await uploadBinPhotos(binId, group.failedPhotos ?? group.photos.map((p) => p.file), task);
           if (files.length) {
             dispatch({
               type: 'SET_UPLOAD_ERROR', id: group.id, binId, files,
               error: `Saved ${t.bin}, but ${pluralize(files.length, 'photo')} failed to upload.`,
             });
             continue;
+          }
+          if (task) {
+            try {
+              await queueAnalysis(binId, group.name.trim(), task);
+            } catch {
+              dispatch({ type: 'SET_UPLOAD_ERROR', id: group.id, binId, files: [],
+                error: `Saved ${t.bin} and photos. Retry to confirm AI analysis.` });
+              continue;
+            }
           }
           dispatch({ type: 'SET_CREATED', id: group.id, binId });
           completed.set(group.id, binId);
@@ -224,7 +235,7 @@ export function PhotoBulkAdd({
       notifyBinsChanged();
 
       const saved: CreatedBinInfo[] = [];
-      for (const group of state.groups) {
+      for (const group of allGroups) {
         if (!group.name.trim()) continue;
         const id = completed.get(group.id);
         if (!id) return;
@@ -234,12 +245,26 @@ export function PhotoBulkAdd({
           icon: group.icon,
           color: group.color,
           itemCount: group.items.length,
+          analyzing: background.current.has(group.id),
         });
       }
       setSuccessBins(saved);
     },
     [activeLocationId, t, state.groups, state.isCreating, onSaving],
   );
+
+  function saveInBackground() {
+    const time = new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const groups = state.groups.map((group, index) => {
+      const notes = group.description?.trim() ?? '';
+      const name = `${t.Bin} ${index + 1} · ${time}`;
+      background.current.set(group.id, backgroundRequest(true, notes));
+      dispatch({ type: 'UPDATE_GROUP', id: group.id, changes: { name, notes } });
+      return { ...group, name, notes };
+    });
+    dispatch({ type: 'GO_TO_SUMMARY' });
+    void createBins(groups, groups);
+  }
 
   const handleCreateAll = useCallback(() => {
     const toCreate = state.groups.filter(
@@ -285,6 +310,8 @@ export function PhotoBulkAdd({
           fileInputRef={fileInputRef}
           onAddMore={handleAddMore}
           onContinue={() => dispatch({ type: 'GO_TO_REVIEW' })}
+          onBackground={aiReady && !isDemo && state.groups.every(g => !g.items.length && !g.name && !g.notes)
+            ? saveInBackground : undefined}
           onBack={onExitToForm}
         />
       )}

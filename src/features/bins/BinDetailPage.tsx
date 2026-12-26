@@ -11,6 +11,7 @@ import { TourLauncher } from '@/features/tour/TourLauncher';
 import { resolveIcon } from '@/lib/iconMap';
 import { useTerminology } from '@/lib/terminology';
 import { usePlan } from '@/lib/usePlan';
+import { BackgroundAnalysisStatus } from './BackgroundAnalysisStatus';
 import { BinAppearanceDialog } from './BinAppearanceDialog';
 import { BinDetailContent } from './BinDetailContent';
 import { BinDetailSkeleton } from './BinDetailSkeleton';
@@ -155,6 +156,7 @@ export function BinDetailPage() {
         <TourLauncher tourId="bin-anatomy" />
       </div>
 
+      <BackgroundAnalysisStatus locationId={bin.location_id} binId={bin.id} />
       {actions.isAnalyzing && (
         <AiProgressBar
           compact

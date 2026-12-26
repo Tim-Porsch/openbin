@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { AreaPicker } from '@/features/areas/AreaPicker';
 import { PhotoDescription } from '@/features/photos/PhotoDescription';
+import { CreditCost, visionWeight } from '@/lib/aiCreditCost';
 import { useTerminology } from '@/lib/terminology';
 import { cn, stickyDialogFooter } from '@/lib/utils';
 import { AddMoreTile } from './AddMoreTile';
@@ -24,6 +25,7 @@ interface PhotoGroupingGridProps {
   fileInputRef: React.RefObject<HTMLInputElement>;
   onAddMore: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onContinue: () => void;
+  onBackground?: () => void;
   onBack: () => void;
 }
 
@@ -37,6 +39,7 @@ export function PhotoGroupingGrid({
   fileInputRef,
   onAddMore,
   onContinue,
+  onBackground,
   onBack,
 }: PhotoGroupingGridProps) {
   const t = useTerminology();
@@ -188,6 +191,18 @@ export function PhotoGroupingGrid({
         />
       </div>
 
+      {onBackground && (
+        <div className="mb-3 space-y-1 text-center">
+          <Button variant="ai" className="min-h-11 w-full whitespace-normal" disabled={!selected || voiceBusy || tooLong >= 0}
+            onClick={onBackground}>
+            Save &amp; analyze in background
+          </Button>
+          <p className="text-xs text-[var(--text-secondary)]">
+            AI will fill {state.groups.length} {state.groups.length === 1 ? t.bin : t.bins} from photos and descriptions.
+            {' '}<CreditCost cost={state.groups.reduce((sum, group) => sum + visionWeight(group.photos.length), 0)} />
+          </p>
+        </div>
+      )}
       <div className={cn('row-spread', stickyDialogFooter)}>
         <Button variant="ghost" disabled={voiceBusy} onClick={onBack}>
           <ChevronLeft className="h-4 w-4 mr-1" />

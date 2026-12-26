@@ -11,6 +11,7 @@ import { SearchInput } from '@/components/ui/search-input';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { Tooltip } from '@/components/ui/tooltip';
+import { BackgroundAnalysisStatus } from '@/features/bins/BackgroundAnalysisStatus';
 import { BinCard } from '@/features/bins/BinCard';
 import { BinGalleryCard } from '@/features/bins/BinGalleryCard';
 import { useBinCreateFromCapture } from '@/features/bins/useBinCreateFromCapture';
@@ -188,6 +189,7 @@ export function DashboardPage() {
         )}
       </form>
 
+      <BackgroundAnalysisStatus locationId={activeLocationId} />
       <Crossfade
         isLoading={isLoading}
         skeleton={<DashboardSkeleton settings={dashSettings} />}

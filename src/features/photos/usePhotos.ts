@@ -28,12 +28,13 @@ export function getPhotoThumbUrl(photoId: string): string {
   return `/api/photos/${photoId}/thumb`;
 }
 
-export async function addPhoto(binId: string, file: File, options?: { silent?: boolean }): Promise<string> {
+export async function addPhoto(binId: string, file: File, options?: { silent?: boolean; uploadId?: string }): Promise<string> {
   const formData = new FormData();
   formData.append('photo', file);
 
   const result = await apiFetch<{ id: string }>(`/api/bins/${binId}/photos`, {
     method: 'POST',
+    ...(options?.uploadId && { headers: { 'X-Photo-Upload-Id': options.uploadId }, timeout: 120_000 }),
     body: formData,
   });
   if (!options?.silent) notifyPhotosChanged();

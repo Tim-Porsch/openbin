@@ -14,6 +14,7 @@ export interface CreatedBinInfo {
   icon: string;
   color: string;
   itemCount?: number;
+  analyzing?: boolean;
 }
 
 interface BinCreateSuccessProps {
@@ -24,6 +25,7 @@ interface BinCreateSuccessProps {
 
 function StatsLine({ createdBins, binsLabel }: { createdBins: CreatedBinInfo[]; binsLabel: string }) {
   const count = createdBins.length;
+  if (createdBins.some(bin => bin.analyzing)) return <>Saved. AI is processing your photos in the background. You can close the app.</>;
   const totalItems = createdBins.reduce((sum, b) => sum + (b.itemCount ?? 0), 0);
 
   if (count === 1) {

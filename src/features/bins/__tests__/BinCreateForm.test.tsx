@@ -287,6 +287,19 @@ describe('BinCreateForm full mode AI populate', () => {
     mocks.photos = [new File(['img'], 'bin.jpg', { type: 'image/jpeg' })];
   }
 
+  it('queues the description and keeps a custom title only on explicit background save', () => {
+    enableAiWithPhoto();
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'My title' } });
+    fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'Adapter underneath' } });
+    fireEvent.click(screen.getByRole('button', { name: /save & analyze in background/i }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'My title', notes: 'Adapter underneath',
+      background: expect.objectContaining({ rename: false, userText: 'Adapter underneath' }),
+    }));
+    expect(mocks.handleAnalyze).not.toHaveBeenCalled();
+  });
+
   it('saves a named photo snapshot with the description as notes without running AI', () => {
     enableAiWithPhoto();
     const { onSubmit } = renderForm();
@@ -297,6 +310,7 @@ describe('BinCreateForm full mode AI populate', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       name, notes: 'Router underneath', items: [], photos: mocks.photos,
     }));
+    expect(onSubmit.mock.calls[0][0].background).toBeUndefined();
     expect(mocks.handleAnalyze).not.toHaveBeenCalled();
   });
 
@@ -353,7 +367,7 @@ describe('BinCreateForm full mode AI populate', () => {
   it('shows helper text describing when the typed AI text is sent', () => {
     enableAiWithPhoto();
     renderForm();
-    expect(screen.getByText(/sent to the ai when you tap populate using ai/i)).toBeInTheDocument();
+    expect(screen.getByText(/sends photos and this description to ai/i)).toBeInTheDocument();
   });
 
   it('lets users recover unapplied text without a photo or AI and preserves quantities and notes', () => {
