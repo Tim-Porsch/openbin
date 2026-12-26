@@ -4,7 +4,7 @@ const mockWithTransaction = vi.fn();
 const mockRequireMemberOrAbove = vi.fn();
 
 vi.mock('../../db.js', () => ({
-  d: { now: () => "datetime('now')" },
+  d: { now: () => "datetime('now')", forUpdate: () => '' },
   query: vi.fn(),
   withTransaction: (fn: any) => mockWithTransaction(fn),
   generateUuid: () => 'uuid-fixed',
