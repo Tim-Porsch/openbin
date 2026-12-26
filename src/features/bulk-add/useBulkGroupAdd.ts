@@ -12,6 +12,8 @@ export interface Group {
   status: 'pending' | 'analyzing' | 'reviewed' | 'creating' | 'created' | 'failed';
   name: string;
   items: BinItem[];
+  /** Optional input for joint photo analysis, separate from saved notes. */
+  description?: string;
   notes: string;
   tags: string[];
   areaId: string | null;
@@ -243,6 +245,7 @@ export function bulkAddReducer(state: BulkAddState, action: BulkAddAction): Bulk
       }
       const merged: Group = {
         ...leftGroup,
+        description: [leftGroup.description, rightGroup.description].filter(Boolean).join('\n'),
         photos: [...leftGroup.photos, ...rightGroup.photos],
         status: 'pending',
         name: '',
@@ -337,6 +340,8 @@ export function bulkAddReducer(state: BulkAddState, action: BulkAddAction): Bulk
       const remainingSourcePhotos = sourceGroup.photos.filter((p) => p.id !== action.photoId);
       let newGroups: Group[];
       if (remainingSourcePhotos.length === 0) {
+        // A description belongs to its stack. Move it only if the entire stack moved.
+        newTarget.description = [targetGroup.description, sourceGroup.description].filter(Boolean).join('\n');
         newGroups = state.groups
           .map((g, i) => (i === targetIndex ? newTarget : g))
           .filter((_, i) => i !== sourceIndex);

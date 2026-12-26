@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { AiConfiguredIndicator, InlineAiSetup } from '@/features/ai/InlineAiSetup';
 import { useAiProviderSetup } from '@/features/ai/useAiProviderSetup';
 import { useAiSettings } from '@/features/ai/useAiSettings';
 import { useAreaList } from '@/features/areas/useAreas';
 import { setCapturedReturnTarget } from '@/features/capture/capturedPhotos';
+import { PhotoDescription } from '@/features/photos/PhotoDescription';
 import { useAiEnabled } from '@/lib/aiToggle';
 import { aiItemsToBinItems, binItemsToPayload, parseItemQuantity } from '@/lib/itemQuantities';
 import { useTerminology } from '@/lib/terminology';
@@ -118,6 +118,7 @@ export function BinCreateForm({
   const [nameError, setNameError] = useState<string | null>(null);
   // Plain text passed to AI as items/notes context; kept after AI fills so it can be refined and re-run.
   const [aiInputText, setAiInputText] = useState('');
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const [textFeedback, setTextFeedback] = useState('');
   const [aiTextError, setAiTextError] = useState<string | null>(null);
@@ -238,7 +239,8 @@ export function BinCreateForm({
     onNavigateAiSetup: handleAiSetupNeeded,
   });
 
-  const busy = analyzing || deferredAiFill.confirmPhase === 'locking' || submitting;
+  const formBusy = analyzing || deferredAiFill.confirmPhase === 'locking' || submitting;
+  const busy = formBusy || voiceBusy;
   const lines = aiInputText.split('\n').map((line) => line.trim()).filter(Boolean);
 
   function applyText(target: 'items' | 'notes') {
@@ -307,6 +309,9 @@ export function BinCreateForm({
         initialPhotos={wizard.effectivePhotos ?? []}
         initialGroups={wizard.effectiveGroups ?? null}
         aiSettings={aiSettings}
+        aiReady={aiReady}
+        canRecord={canTranscribe}
+        standalonePage={standalonePage}
         onComplete={() => {
           wizard.exitWizard();
           onInitialPhotosConsumed?.();
@@ -343,37 +348,67 @@ export function BinCreateForm({
 
       {isFull ? (
         <>
-          <PhotoUploadSection {...photoUploadProps} />
+          <fieldset disabled={voiceBusy} className="min-w-0">
+            <PhotoUploadSection {...photoUploadProps} />
+          </fieldset>
 
           <div className="space-y-1.5">
-            <label htmlFor="bin-ai-text" className={sectionHeader}>Items or notes (optional)</label>
-            <Textarea
-              ref={textRef}
+            <PhotoDescription
+              inputRef={textRef}
               id="bin-ai-text"
-              aria-describedby={aiTextError ? 'bin-text-error' : 'bin-text-help'}
+              label="Items or notes (optional)"
+              describedBy={aiTextError ? 'bin-text-error' : 'bin-text-help'}
+              invalid={!!aiTextError}
+              canRecord={canTranscribe && photos.length > 0}
+              onBusyChange={setVoiceBusy}
+              disabled={formBusy}
               value={aiInputText}
-              onChange={(e) => {
-                setAiInputText(e.target.value);
+              onChange={(text) => {
+                setAiInputText(text);
                 setAiTextError(null);
                 setTextFeedback('');
               }}
-              placeholder={'2x Hammers\nMeasuring tape'}
+              placeholder={aiReady && photos.length ? 'Under the cables are the spare parts for my 3D printer.' : '2x Hammers\nMeasuring tape'}
               maxLength={5000}
-              rows={3}
-              aria-invalid={!!aiTextError}
-              className={cn('min-h-[80px] py-2.5 text-[15px] leading-relaxed', aiTextError && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]')}
             />
             <p id="bin-text-help" className="text-[12px] text-[var(--text-tertiary)] leading-snug">
-              One item per line, or write a note. {aiReady && (photos.length
-                ? 'Text is sent to the AI when you tap Populate using AI.'
-                : 'Add a photo to use AI.')}
+              {aiReady && photos.length
+                ? 'Mention anything hidden. Photos and text are sent to the AI when you tap Populate using AI.'
+                : 'One item per line, or write a note.'}
             </p>
             {aiTextError && (
               <p id="bin-text-error" role="alert" className="text-[12px] text-[var(--destructive)]">
                 {aiTextError}
               </p>
             )}
-            {lines.length > 0 && aiInputText.trim() !== appliedAiTextRef.current && (
+            <fieldset disabled={voiceBusy} className="min-w-0 pt-2">
+              <BinAiFillSection
+                analyzing={analyzing}
+                analyzeError={analyzeError}
+                analyzeMode={analyzeMode}
+                analyzePartialText={analyzePartialText}
+                confirmPhase={deferredAiFill.confirmPhase}
+                cancelAnalyze={cancelAnalyze}
+                aiReady={aiReady}
+                showAi={showAi}
+                photos={photos}
+                name={name}
+                items={items}
+                filledCount={aiFill.filled.size}
+                onAnalyze={() => {
+                  pendingAiTextRef.current = aiInputText.trim();
+                  setAiTextError(null);
+                  handleAnalyze(aiAnalysisContext());
+                }}
+                onReanalyze={(prev) => {
+                  pendingAiTextRef.current = aiInputText.trim();
+                  setAiTextError(null);
+                  handleReanalyze(prev, aiAnalysisContext());
+                }}
+                onConfigureAi={() => setShowAiSetup(true)}
+              />
+            </fieldset>
+            {lines.length > 0 && aiInputText.trim() !== appliedAiTextRef.current && !voiceBusy && (
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" disabled={busy} onClick={() => applyText('items')}>
                   Add {lines.length} {lines.length === 1 ? 'item' : 'items'}
@@ -385,32 +420,6 @@ export function BinCreateForm({
             )}
             {textFeedback && <output className="block text-sm text-[var(--text-secondary)]">{textFeedback}</output>}
           </div>
-
-          <BinAiFillSection
-            analyzing={analyzing}
-            analyzeError={analyzeError}
-            analyzeMode={analyzeMode}
-            analyzePartialText={analyzePartialText}
-            confirmPhase={deferredAiFill.confirmPhase}
-            cancelAnalyze={cancelAnalyze}
-            aiReady={aiReady}
-            showAi={showAi}
-            photos={photos}
-            name={name}
-            items={items}
-            filledCount={aiFill.filled.size}
-            onAnalyze={() => {
-              pendingAiTextRef.current = aiInputText.trim();
-              setAiTextError(null);
-              handleAnalyze(aiAnalysisContext());
-            }}
-            onReanalyze={(prev) => {
-              pendingAiTextRef.current = aiInputText.trim();
-              setAiTextError(null);
-              handleReanalyze(prev, aiAnalysisContext());
-            }}
-            onConfigureAi={() => setShowAiSetup(true)}
-          />
 
           {showAiSetup && !aiReady && (
             <BinAiSetupPanel setup={fullSetup} onClose={() => setShowAiSetup(false)} />

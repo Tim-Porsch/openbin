@@ -14,8 +14,25 @@ export interface RecordingHandle {
  * Returns a handle to stop/cancel the recording.
  * Automatically stops after MAX_DURATION_MS (2 minutes).
  */
-export async function startRecording(onAutoStop?: () => void): Promise<RecordingHandle> {
+export async function startRecording(
+  onAutoStop?: () => void,
+  signal?: AbortSignal,
+): Promise<RecordingHandle> {
+  if (signal?.aborted) {
+    throw new DOMException('Recording cancelled', 'AbortError');
+  }
+
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+  function stopStream() {
+    for (const track of stream.getTracks()) track.stop();
+  }
+
+  // Permission may resolve after the caller cancelled/unmounted.
+  if (signal?.aborted) {
+    stopStream();
+    throw new DOMException('Recording cancelled', 'AbortError');
+  }
 
   // Pick a supported MIME type
   const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
@@ -24,14 +41,14 @@ export async function startRecording(onAutoStop?: () => void): Promise<Recording
       ? 'audio/webm'
       : '';
 
-  const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+  } catch (err) {
+    stopStream();
+    throw err;
+  }
   const chunks: Blob[] = [];
-
-  recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
-  };
-
-  recorder.start();
 
   let autoStopTimer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
     autoStopTimer = null;
@@ -46,25 +63,54 @@ export async function startRecording(onAutoStop?: () => void): Promise<Recording
       clearTimeout(autoStopTimer);
       autoStopTimer = null;
     }
-    for (const track of stream.getTracks()) track.stop();
+    stopStream();
+  }
+
+  function makeBlob() {
+    return new Blob(chunks, { type: recorder.mimeType || mimeType || 'audio/webm' });
+  }
+
+  let stopPromise: Promise<Blob> | null = null;
+  let stopResolve: ((blob: Blob) => void) | null = null;
+  let stoppedBlob: Blob | null = null;
+
+  recorder.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data);
+  };
+
+  recorder.onstop = () => {
+    cleanup();
+    const blob = makeBlob();
+    stoppedBlob = blob;
+    const resolve = stopResolve;
+    stopResolve = null;
+    resolve?.(blob);
+  };
+
+  try {
+    recorder.start();
+  } catch (err) {
+    cleanup();
+    throw err;
   }
 
   return {
-    stop: () =>
-      new Promise<Blob>((resolve) => {
-        recorder.onstop = () => {
-          cleanup();
-          const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
-          resolve(blob);
-        };
+    stop: () => {
+      if (stopPromise) return stopPromise;
+      stopPromise = new Promise<Blob>((resolve) => {
+        if (stoppedBlob) {
+          resolve(stoppedBlob);
+          return;
+        }
+        stopResolve = resolve;
         if (recorder.state === 'recording') {
           recorder.stop();
-        } else {
-          // Already stopped (e.g. auto-stop fired), resolve with collected chunks
-          cleanup();
-          resolve(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }));
         }
-      }),
+        // If auto-stop already called recorder.stop(), wait for its stop event
+        // so the final dataavailable chunk is included.
+      });
+      return stopPromise;
+    },
     cancel: () => {
       cleanup();
       if (recorder.state === 'recording') recorder.stop();

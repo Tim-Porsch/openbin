@@ -44,8 +44,8 @@ export interface UseGroupReviewAiResult {
   triggerCorrection: (target: Group, text: string) => Promise<void>;
   /** Cancel whichever stream is currently active (correction wins, then reanalyze, else analyze). */
   cancelActive: () => void;
-  /** Aborts in-flight streams scoped to the given group id (and the global stream cancels as a safety net). */
-  cancelStreamsForGroup: (groupId: string) => void;
+  /** Cancel any preparation and streams before navigating to another group. */
+  cancelStreamsForGroup: () => void;
   /** Forget that a group was auto-analyzed so re-entering can re-trigger. */
   forgetAutoAnalyzed: (groupId: string) => void;
   /** Cut short the lock-beat timer and apply the pending result immediately. Safe to call when idle. */
@@ -59,7 +59,7 @@ export interface UseGroupReviewAiResult {
  *   - three streams (analyze / reanalyze / correct)
  *   - lock-beat timing (LOCK_BEAT_MS) before applying results, with prefers-reduced-motion shortcut
  *   - pendingResult cache so the lock-beat ends with a single dispatch
- *   - per-group AbortControllers + auto-analyze gating
+ *   - stale-request protection + auto-analyze gating
  *   - stream-error → SET_ANALYZE_ERROR bridge so the group never gets stuck on 'analyzing'
  *   - aiFill snapshot/markFilled wiring (consumer reads aiFill for badge + undo)
  */
@@ -72,7 +72,8 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
   const aiFill = useAiFillState();
   const pendingResult = useRef<PendingResult | null>(null);
   const autoAnalyzedRef = useRef(new Set<string>());
-  const abortRef = useRef<Map<string, AbortController>>(new Map());
+  // Compression runs before the cancellable stream. Invalidate it on back/cancel too.
+  const preparation = useRef(0);
 
   const {
     isStreaming: isAnalyzingStream,
@@ -155,8 +156,8 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
   // Abort streams on unmount.
   useEffect(() => {
     return () => {
-      for (const ctrl of abortRef.current.values()) ctrl.abort();
-      abortRef.current.clear();
+      preparation.current++;
+      autoAnalyzedRef.current.clear();
       cancelAnalyze();
       cancelCorrection();
       cancelReanalyze();
@@ -180,6 +181,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
     );
     return buildAiPhotoFormData({
       photos: compressed,
+      userText: target.description,
       locationId: activeLocationId ?? undefined,
       previousResult,
     });
@@ -194,9 +196,12 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
     aiFill.snapshot({ name: target.name, items: target.items });
     dispatch({ type: 'SET_ANALYZING', id: target.id });
 
+    const request = ++preparation.current;
     try {
       const formData = await buildAnalyzePayload(target);
+      if (request !== preparation.current) return;
       const result = await streamAnalyze(formData);
+      if (request !== preparation.current) return;
       if (result) {
         pendingResult.current = {
           id: target.id,
@@ -215,7 +220,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
         }
       }
     } catch (err) {
-      if ((err as Error).name === 'AbortError') return;
+      if (request !== preparation.current || (err as Error).name === 'AbortError') return;
       dispatch({ type: 'SET_ANALYZE_ERROR', id: target.id, error: mapAiError(err, "Couldn't analyze the photo — try again") });
     }
   }
@@ -226,7 +231,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
       return;
     }
 
-    abortRef.current.get(target.id)?.abort();
+    const request = ++preparation.current;
     aiFill.snapshot({ name: target.name, items: target.items });
     dispatch({ type: 'SET_ANALYZING', id: target.id });
 
@@ -236,7 +241,9 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
         items: target.items.map((i) => ({ name: i.name, quantity: i.quantity })),
       });
 
+      if (request !== preparation.current) return;
       const result = await streamReanalyze(formData);
+      if (request !== preparation.current) return;
       if (result) {
         pendingResult.current = {
           id: target.id,
@@ -246,13 +253,13 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
         applyPendingResult();
       }
     } catch (err) {
-      if ((err as Error).name === 'AbortError') return;
+      if (request !== preparation.current || (err as Error).name === 'AbortError') return;
       dispatch({ type: 'SET_ANALYZE_ERROR', id: target.id, error: mapAiError(err, "Couldn't analyze the photo — try again") });
     }
   }
 
   async function triggerCorrection(target: Group, text: string) {
-    abortRef.current.get(target.id)?.abort();
+    const request = ++preparation.current;
     aiFill.snapshot({ name: target.name, items: target.items });
     dispatch({ type: 'SET_ANALYZING', id: target.id });
 
@@ -267,7 +274,7 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
       locationId: activeLocationId || undefined,
     });
 
-    if (result) {
+    if (request === preparation.current && result) {
       pendingResult.current = {
         id: target.id,
         name: result.name || '',
@@ -299,13 +306,14 @@ export function useGroupReviewAi(args: UseGroupReviewAiArgs): UseGroupReviewAiRe
   }
 
   function cancelActive() {
+    preparation.current++;
     if (isCorrecting) cancelCorrection();
     else if (isReanalyzing) cancelReanalyze();
     else cancelAnalyze();
   }
 
-  function cancelStreamsForGroup(groupId: string) {
-    abortRef.current.get(groupId)?.abort();
+  function cancelStreamsForGroup() {
+    preparation.current++;
     cancelAnalyze();
     cancelCorrection();
     cancelReanalyze();

@@ -132,7 +132,7 @@ export function GroupReviewStep({ groups, currentIndex, editingFromSummary, aiSe
 
   function handleBack() {
     ai.flushPendingLock();
-    ai.cancelStreamsForGroup(group.id);
+    ai.cancelStreamsForGroup();
     // If user cancelled mid-stream, revert status so re-entering the group can re-trigger auto-analyze.
     if (group.status === 'analyzing') {
       dispatch({ type: 'UPDATE_GROUP', id: group.id, changes: { status: 'pending' } });
@@ -149,7 +149,7 @@ export function GroupReviewStep({ groups, currentIndex, editingFromSummary, aiSe
 
   function handleNext() {
     ai.flushPendingLock();
-    ai.cancelStreamsForGroup(group.id);
+    ai.cancelStreamsForGroup();
     if (group.status === 'pending' || group.status === 'analyzing') {
       dispatch({ type: 'UPDATE_GROUP', id: group.id, changes: { status: 'reviewed' } });
     }

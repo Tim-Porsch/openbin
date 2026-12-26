@@ -46,6 +46,19 @@ beforeEach(() => {
   nextGroupId = 0;
 });
 
+it('keeps descriptions with their stack and combines them only when the last photo moves', () => {
+  const first = makeGroup([makePhoto(), makePhoto()], { description: 'Router underneath' });
+  const second = makeGroup([makePhoto()], { description: 'Cables' });
+  const move = (state: BulkAddState, photo: Photo) => bulkAddReducer(state, {
+    type: 'MOVE_PHOTO_TO_GROUP', targetGroupId: second.id, photoId: photo.id,
+  });
+  const partial = move({ ...initialState, groups: [first, second] }, first.photos[0]);
+  expect(partial.groups.map((group) => group.description)).toEqual(['Router underneath', 'Cables']);
+  const merged = move(partial, first.photos[1]);
+  expect(merged.groups.map((group) => group.description)).toEqual(['Cables\nRouter underneath']);
+  expect(bulkAddReducer(merged, { type: 'UNDO_LAST_TOGGLE' }).groups).toEqual(partial.groups);
+});
+
 describe('initialState', () => {
   it('starts with no groups, step=group, currentIndex=0', () => {
     expect(initialState).toEqual({

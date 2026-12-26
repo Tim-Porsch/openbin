@@ -1,8 +1,9 @@
 import { ChevronLeft } from 'lucide-react';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { AreaPicker } from '@/features/areas/AreaPicker';
+import { PhotoDescription } from '@/features/photos/PhotoDescription';
 import { useTerminology } from '@/lib/terminology';
 import { cn, stickyDialogFooter } from '@/lib/utils';
 import { AddMoreTile } from './AddMoreTile';
@@ -14,6 +15,8 @@ import type { BulkAddAction, BulkAddState } from './useBulkGroupAdd';
 import { usePhotoGridDrag } from './usePhotoGridDrag';
 
 interface PhotoGroupingGridProps {
+  aiReady?: boolean;
+  canRecord?: boolean;
   state: BulkAddState;
   dispatch: React.Dispatch<BulkAddAction>;
   effectiveMax: number;
@@ -25,6 +28,8 @@ interface PhotoGroupingGridProps {
 }
 
 export function PhotoGroupingGrid({
+  aiReady,
+  canRecord = false,
   state,
   dispatch,
   effectiveMax,
@@ -36,6 +41,10 @@ export function PhotoGroupingGrid({
 }: PhotoGroupingGridProps) {
   const t = useTerminology();
   const sizes = useBinSizes();
+  const [selectedId, setSelectedId] = useState<string>();
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const selected = state.groups.find((group) => group.id === selectedId) ?? state.groups[0];
+  const tooLong = state.groups.findIndex((group) => (group.description?.length ?? 0) > 5000);
   const totalPhotos = state.groups.reduce((acc, g) => acc + g.photos.length, 0);
 
   const {
@@ -92,7 +101,7 @@ export function PhotoGroupingGrid({
         onChange={onAddMore}
       />
 
-      <div className="flex flex-wrap" style={{ gap: sizes.gap }}>
+      <fieldset disabled={voiceBusy} className={cn('flex min-w-0 flex-wrap', voiceBusy && 'pointer-events-none')} style={{ gap: sizes.gap }}>
         {state.groups.map((group, gi) => {
           const baseIndex = displayIndex;
           displayIndex += group.photos.length;
@@ -115,7 +124,7 @@ export function PhotoGroupingGrid({
         {totalPhotos < effectiveMax && (
           <AddMoreTile sizes={sizes} onClick={() => fileInputRef.current?.click()} />
         )}
-      </div>
+      </fieldset>
 
       {showKeyboardSplitButton && keyboardMove && (
         <button
@@ -128,6 +137,44 @@ export function PhotoGroupingGrid({
       )}
 
       <SplitZone visible={showSplitZone} active={splitZoneActive} />
+
+      {aiReady && selected && (
+        <div className="mt-4 space-y-2">
+          {state.groups.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {state.groups.map((group, index) => (
+                <Button
+                  type="button"
+                  key={group.id}
+                  variant={selected.id === group.id ? 'default' : 'outline'}
+                  aria-pressed={selected.id === group.id}
+                  disabled={voiceBusy}
+                  onClick={() => setSelectedId(group.id)}
+                  className="shrink-0 gap-2 px-2"
+                >
+                  <img src={group.photos[0].previewUrl} alt="" className="size-7 rounded object-cover" />
+                  {t.Bin} {index + 1}{group.description?.trim() ? ' ✓' : ''}
+                </Button>
+              ))}
+            </div>
+          )}
+          <PhotoDescription
+            key={selected.id}
+            label={`Describe ${t.bin} ${state.groups.indexOf(selected) + 1} (optional)`}
+            value={selected.description ?? ''}
+            placeholder="The spare chargers are underneath."
+            canRecord={canRecord}
+            onBusyChange={setVoiceBusy}
+            onChange={(description) => {
+              dispatch({ type: 'CLEAR_LAST_TOGGLE' });
+              dispatch({ type: 'UPDATE_GROUP', id: selected.id, changes: { description, status: 'pending' } });
+            }}
+          />
+          {tooLong >= 0 && (
+            <p role="alert">Shorten the combined description for {t.bin} {tooLong + 1} to 5,000 characters.</p>
+          )}
+        </div>
+      )}
 
       <div className="mt-6 mb-6 space-y-2">
         <Label className="text-[13px] font-medium text-[var(--text-primary)]">
@@ -142,11 +189,11 @@ export function PhotoGroupingGrid({
       </div>
 
       <div className={cn('row-spread', stickyDialogFooter)}>
-        <Button variant="ghost" onClick={onBack}>
+        <Button variant="ghost" disabled={voiceBusy} onClick={onBack}>
           <ChevronLeft className="h-4 w-4 mr-1" />
           Back
         </Button>
-        <Button onClick={onContinue} disabled={state.groups.length === 0}>
+        <Button onClick={onContinue} disabled={!selected || voiceBusy || (aiReady && tooLong >= 0)}>
           Continue
         </Button>
       </div>

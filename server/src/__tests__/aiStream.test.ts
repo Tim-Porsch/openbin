@@ -175,6 +175,68 @@ describe('AI streaming routes', () => {
       expect(res.body.message).toBe('currentItems must be valid JSON');
     });
 
+    it('POST /api/ai/analyze/stream — 422 for userText over 5000 characters', async () => {
+      const res = await request(app)
+        .post('/api/ai/analyze/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ photoId: 'photo-1', userText: 'a'.repeat(5001) });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('userText must be 5000 characters or less');
+    });
+
+    it('POST /api/ai/analyze/stream — 422 for invalid currentItems JSON', async () => {
+      const res = await request(app)
+        .post('/api/ai/analyze/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ photoId: 'photo-1', currentItems: '{not json' });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('currentItems must be valid JSON');
+    });
+
+    it('POST /api/ai/reanalyze/stream — 422 for userText over 5000 characters', async () => {
+      const res = await request(app)
+        .post('/api/ai/reanalyze/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          photoId: 'photo-1',
+          previousResult: { name: 'Bin', items: ['Tape'] },
+          userText: 'a'.repeat(5001),
+        });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('userText must be 5000 characters or less');
+    });
+
+    it('POST /api/ai/reanalyze/stream — 422 for invalid currentItems JSON', async () => {
+      const res = await request(app)
+        .post('/api/ai/reanalyze/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          photoId: 'photo-1',
+          previousResult: { name: 'Bin', items: ['Tape'] },
+          currentItems: '{not json',
+        });
+      expect(res.status).toBe(422);
+      expect(res.body.message).toBe('currentItems must be valid JSON');
+    });
+
+    it('POST /api/ai/inventory/stream — keeps separate description field and 4000 character limit', async () => {
+      const tooLong = await request(app)
+        .post('/api/ai/inventory/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .field('previousResult', JSON.stringify({ name: 'Bin', items: [] }))
+        .field('description', 'a'.repeat(4001));
+      expect(tooLong.status).toBe(422);
+      expect(tooLong.body.message).toBe('Invalid inventory description');
+
+      const empty = await request(app)
+        .post('/api/ai/inventory/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .field('previousResult', JSON.stringify({ name: 'Bin', items: [] }))
+        .field('description', '   ');
+      expect(empty.status).toBe(422);
+      expect(empty.body.message).toBe('Describe changes or add a photo');
+    });
+
     it('POST /api/ai/reanalyze-image/stream — 422 for no photo file', async () => {
       const res = await request(app)
         .post('/api/ai/reanalyze-image/stream')

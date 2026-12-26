@@ -20,17 +20,25 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
   const { showToast } = useToast();
 
   const [state, setState] = useState<TranscriptionState>('idle');
+  const [isRequesting, setIsRequesting] = useState(false);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const recordingRef = useRef<RecordingHandle | null>(null);
-  const cancelledRef = useRef(false);
+  const stoppingRef = useRef<RecordingHandle | null>(null);
+  const sessionRef = useRef(0);
+  const busyRef = useRef(false);
+  const mountedRef = useRef(true);
+  const startAbortRef = useRef<AbortController | null>(null);
+  const fetchAbortRef = useRef<AbortController | null>(null);
   const startRef = useRef<() => void>(() => {});
   const onTranscribedRef = useRef(onTranscribed);
   onTranscribedRef.current = onTranscribed;
 
-  // Tick elapsed time during recording
   const isRecording = state === 'recording';
+  const isBusy = state !== 'idle' || isRequesting;
+
+  // Tick elapsed time during recording
   useEffect(() => {
     if (!isRecording) return;
     setDuration(0);
@@ -40,31 +48,59 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
 
   // Cleanup on unmount
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      recordingRef.current?.cancel();
+      mountedRef.current = false;
+      sessionRef.current += 1;
+      busyRef.current = false;
+      startAbortRef.current?.abort();
+      startAbortRef.current = null;
+      fetchAbortRef.current?.abort();
+      fetchAbortRef.current = null;
+      const handle = recordingRef.current;
+      recordingRef.current = null;
+      stoppingRef.current = null;
+      handle?.cancel();
     };
   }, []);
 
   const cancel = useCallback(() => {
-    cancelledRef.current = true;
-    recordingRef.current?.cancel();
+    sessionRef.current += 1;
+    busyRef.current = false;
+    startAbortRef.current?.abort();
+    startAbortRef.current = null;
+    fetchAbortRef.current?.abort();
+    fetchAbortRef.current = null;
+    const handle = recordingRef.current;
     recordingRef.current = null;
+    stoppingRef.current = null;
+    handle?.cancel();
+    setIsRequesting(false);
     setState('idle');
     setDuration(0);
     setError(null);
   }, []);
 
-  const handleStopInternal = useCallback(async () => {
-    const handle = recordingRef.current;
-    if (!handle) return;
-    recordingRef.current = null;
+  const transcribeHandle = useCallback(async (handle: RecordingHandle, session: number) => {
+    if (sessionRef.current !== session) return;
+    if (stoppingRef.current === handle) return;
+    stoppingRef.current = handle;
 
+    setIsRequesting(false);
     setState('transcribing');
+
+    let fetchController: AbortController | null = null;
     try {
       const blob = await handle.stop();
+      if (stoppingRef.current === handle) stoppingRef.current = null;
+      if (recordingRef.current === handle) recordingRef.current = null;
+      if (sessionRef.current !== session || !mountedRef.current) return;
+
       if (blob.size < 1000) {
         showToast({ message: 'No audio recorded', variant: 'warning' });
         setState('idle');
+        setDuration(0);
+        busyRef.current = false;
         return;
       }
 
@@ -73,26 +109,38 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
       if (blob.type.includes('mp4')) ext = 'mp4';
       else if (blob.type.includes('ogg')) ext = 'ogg';
       formData.append('audio', blob, `recording.${ext}`);
+
+      fetchController = new AbortController();
+      fetchAbortRef.current = fetchController;
       const result = await apiFetch<TranscribeResponse>('/api/ai/transcribe', {
         method: 'POST',
         body: formData,
+        signal: fetchController.signal,
       });
-      notify(Events.PLAN); // AI credit used
+      if (fetchAbortRef.current === fetchController) fetchAbortRef.current = null;
+      if (sessionRef.current !== session || !mountedRef.current) return;
 
-      if (cancelledRef.current) return;
+      notify(Events.PLAN); // AI credit used
 
       const text = result.text.trim();
       if (!text) {
         showToast({ message: 'No speech detected. Try again.', variant: 'warning' });
         setState('idle');
+        setDuration(0);
+        busyRef.current = false;
         return;
       }
 
       setState('idle');
       setDuration(0);
+      busyRef.current = false;
       onTranscribedRef.current(text);
     } catch (err) {
-      if (cancelledRef.current) return;
+      if (fetchAbortRef.current === fetchController) fetchAbortRef.current = null;
+      if (stoppingRef.current === handle) stoppingRef.current = null;
+      if (recordingRef.current === handle) recordingRef.current = null;
+      if (sessionRef.current !== session || !mountedRef.current) return;
+
       const message = mapAiError(err, 'Transcription failed. Try again.');
       setError(message);
       showToast({
@@ -101,21 +149,50 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
         action: { label: 'Retry', onClick: () => startRef.current() },
       });
       setState('idle');
+      setDuration(0);
+      busyRef.current = false;
     }
   }, [showToast]);
 
   const start = useCallback(async () => {
-    if (state !== 'idle') return;
-    cancelledRef.current = false;
+    if (!mountedRef.current || busyRef.current) return;
+    busyRef.current = true;
+
+    const session = ++sessionRef.current;
+    const controller = new AbortController();
+    startAbortRef.current = controller;
     setError(null);
+    setIsRequesting(true);
+    setDuration(0);
 
     try {
-      const handle = await startRecording(() => {
-        handleStopInternal();
-      });
+      let handle: RecordingHandle | null = null;
+      handle = await startRecording(() => {
+        if (sessionRef.current === session && handle) {
+          void transcribeHandle(handle, session);
+        }
+      }, controller.signal);
+      if (startAbortRef.current === controller) startAbortRef.current = null;
+
+      // Cancelled or unmounted while waiting for microphone permission.
+      if (sessionRef.current !== session || !mountedRef.current) {
+        handle.cancel();
+        return;
+      }
+
       recordingRef.current = handle;
+      setIsRequesting(false);
       setState('recording');
     } catch (err) {
+      if (startAbortRef.current === controller) startAbortRef.current = null;
+      if (sessionRef.current !== session || !mountedRef.current) return;
+
+      setIsRequesting(false);
+      setState('idle');
+      busyRef.current = false;
+
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+
       let message = 'Could not start recording';
       if (err instanceof DOMException) {
         if (err.name === 'NotAllowedError') message = 'Microphone access was denied by the browser';
@@ -123,14 +200,17 @@ export function useTranscription({ onTranscribed }: UseTranscriptionOptions) {
         else if (err.name === 'NotReadableError') message = 'Microphone is in use by another application';
         else message = `Recording error: ${err.name}`;
       }
+      setError(message);
       showToast({ message, variant: 'error' });
     }
-  }, [state, showToast, handleStopInternal]);
+  }, [showToast, transcribeHandle]);
   startRef.current = start;
 
   const stop = useCallback(() => {
-    handleStopInternal();
-  }, [handleStopInternal]);
+    const handle = recordingRef.current;
+    if (!handle) return;
+    void transcribeHandle(handle, sessionRef.current);
+  }, [transcribeHandle]);
 
-  return { state, duration, error, start, stop, cancel };
+  return { state, duration, error, isRequesting, isBusy, start, stop, cancel };
 }

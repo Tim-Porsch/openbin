@@ -184,18 +184,27 @@ describe('GroupReviewStep AI flow', () => {
     expect(mockStream).toHaveBeenCalled();
   });
 
+  it('does not send photos or their transcript after backing out during compression', async () => {
+    const aiSettings = { provider: 'openai' } as NonNullable<React.ComponentProps<typeof GroupReviewStep>['aiSettings']>;
+    const view = renderStep(makeState({ description: 'Spare keys inside' }), { aiSettings });
+    view.unmount();
+    await act(async () => {});
+    expect(mockStream).not.toHaveBeenCalled();
+  });
+
   it('multi-photo group sends `photos` field repeatedly in FormData', async () => {
     const aiSettings = { id: 's1', provider: 'openai', apiKey: 'k', model: 'gpt-4o', endpointUrl: null } as any;
     let state = initialState;
     const p1 = createPhoto(new File([''], 'a.jpg', { type: 'image/jpeg' }));
     const p2 = createPhoto(new File([''], 'b.jpg', { type: 'image/jpeg' }));
     const grp = createGroupFromPhoto(p1, null);
-    state = { ...state, step: 'review', groups: [{ ...grp, photos: [p1, p2] }], currentIndex: 0 };
+    state = { ...state, step: 'review', groups: [{ ...grp, photos: [p1, p2], description: 'Unter den Kabeln ist ein Router.' }], currentIndex: 0 };
     renderStep(state, { aiSettings });
     await screen.findByRole('button', { name: /back/i });
     // The first call to mockStream should be the analyze call
     const formData = mockStream.mock.calls[0][0] as FormData;
     expect(formData.getAll('photos')).toHaveLength(2);
+    expect(formData.get('userText')).toBe('Unter den Kabeln ist ein Router.');
     expect(formData.has('photo')).toBe(false);
   });
 
@@ -206,6 +215,7 @@ describe('GroupReviewStep AI flow', () => {
     const formData = mockStream.mock.calls[0][0] as FormData;
     expect(formData.getAll('photos')).toHaveLength(0);
     expect(formData.has('photo')).toBe(true);
+    expect(formData.has('userText')).toBe(false);
   });
 
   it('surfaces a stream error via SET_ANALYZE_ERROR when group is stuck on analyzing', async () => {

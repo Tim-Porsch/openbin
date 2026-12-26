@@ -67,6 +67,9 @@ interface PhotoBulkAddProps {
   initialPhotos: File[];
   initialGroups?: number[] | null;
   aiSettings: AiSettings | null;
+  aiReady: boolean;
+  canRecord: boolean;
+  standalonePage?: boolean;
   /** Called when the wizard fully exits (success → "Close", or user dismiss). Caller navigates away. */
   onComplete: () => void;
   /** Called when the user wants to drop back to the single-bin form (cancel, or "Create another" after success). */
@@ -112,6 +115,9 @@ export function PhotoBulkAdd({
   initialPhotos,
   initialGroups,
   aiSettings,
+  aiReady,
+  canRecord,
+  standalonePage,
   onComplete,
   onExitToForm,
   headerToolbarTarget,
@@ -243,7 +249,7 @@ export function PhotoBulkAdd({
 
   if (successBins) {
     return (
-      <div className="flex min-h-full flex-col">
+      <div className={cn('flex min-h-full flex-col', standalonePage && 'px-1')}>
         <BinCreateSuccess
           createdBins={successBins}
           onCreateAnother={() => {
@@ -259,11 +265,13 @@ export function PhotoBulkAdd({
   const flowProgress = <FlowProgress state={state} />;
 
   return (
-    <div className="flex min-h-full flex-col gap-5">
+    <div className={cn('flex min-h-full flex-col gap-5', standalonePage && 'px-1')}>
       {headerToolbarTarget ? createPortal(flowProgress, headerToolbarTarget) : flowProgress}
 
       {state.step === 'group' && (
         <PhotoGroupingGrid
+          aiReady={aiReady}
+          canRecord={canRecord}
           state={state}
           dispatch={dispatch}
           effectiveMax={effectiveMax}

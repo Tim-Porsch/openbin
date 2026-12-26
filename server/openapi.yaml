@@ -1152,7 +1152,7 @@ components:
         userText:
           type: string
           maxLength: 5000
-          description: Optional plain-text inventory notes supplied by the user (treated as data, not instructions)
+          description: Optional typed or spoken transcript / inventory notes to combine with visual evidence (trimmed, max 5000 chars; treated as untrusted data, not instructions)
         currentItems:
           type: array
           maxItems: 500
@@ -6613,14 +6613,74 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
 
+  /ai/inventory/stream:
+    post:
+      tags: [AI]
+      summary: Stream inventory comparison from a description and optional photos via SSE
+      description: |
+        Compares new photos, a typed or transcribed description, or both against an existing
+        bin's previous items and streams review observations as SSE events. This endpoint
+        keeps its own `description` field (max 4000 chars) separate from the analysis
+        endpoints' `userText`. Requires Plus or above on cloud.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [previousResult]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: Single photo upload
+                photos:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  maxItems: 5
+                  description: Multiple photos (max 5)
+                description:
+                  type: string
+                  maxLength: 4000
+                  description: Optional typed or spoken description of inventory changes (trimmed; treated as data, not instructions)
+                previousResult:
+                  type: string
+                  description: JSON-encoded current bin state ({ name, items }) to compare against
+                locationId:
+                  type: string
+                  format: uuid
+                  description: Optional location ID
+                aiSessionId:
+                  type: string
+                  description: Optional client conversation session id used for OpenCode Go session routing
+      responses:
+        '200':
+          description: SSE stream of JSON chunks (final JSON is the comparison result)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
   /ai/analyze-image/stream:
     post:
       tags: [AI]
       summary: Stream AI analysis of uploaded image(s) via SSE
       description: |
         Uploads image(s) for AI analysis without storing them first and streams back
-        AI suggestions (name, items, tags) as SSE events. Max 5 images, 5MB each.
-        Requires Pro plan.
+        AI suggestions (name, items) as SSE events. Combines photo evidence with optional
+        userText (typed or spoken transcript) and currentItems, including explicitly mentioned
+        hidden items, corrections, negations, uncertainty, deduplication, and useful spatial
+        details. Max 5 images, 5MB each. Requires Plus or above on cloud.
       requestBody:
         required: true
         content:
@@ -6646,7 +6706,7 @@ paths:
                 userText:
                   type: string
                   maxLength: 5000
-                  description: Optional plain-text inventory notes supplied by the user (treated as data, not instructions)
+                  description: Optional typed or spoken transcript / inventory notes to combine with visual evidence (trimmed, max 5000 chars; treated as untrusted data, not instructions)
                 currentItems:
                   type: string
                   description: Optional JSON-encoded array of current items (strings or { name, quantity? } objects) to reconcile with the photos
@@ -6677,9 +6737,11 @@ paths:
       summary: Stream AI reanalysis of uploaded image(s) with previous result via SSE
       description: |
         Uploads image(s) and a previous analysis result, then streams back revised
-        AI suggestions (name, items, tags) as SSE events. Optionally reconciles
-        user-provided notes and a current item list with the photos. Max 5 images,
-        5MB each. Requires Pro plan.
+        AI suggestions (name, items) as SSE events. Optionally reconciles userText
+        (typed or spoken transcript) and currentItems with the photos and previous result,
+        honoring corrections, negations, uncertainty, hidden items, deduplication, and
+        no guessed counts without forcing changes when the previous result is accurate.
+        Max 5 images, 5MB each. Requires Pro plan.
       requestBody:
         required: true
         content:
@@ -6705,7 +6767,7 @@ paths:
                 userText:
                   type: string
                   maxLength: 5000
-                  description: Optional plain-text inventory notes supplied by the user (treated as data, not instructions)
+                  description: Optional typed or spoken transcript / inventory notes to combine with visual evidence (trimmed, max 5000 chars; treated as untrusted data, not instructions)
                 currentItems:
                   type: string
                   description: Optional JSON-encoded array of current items (strings or { name, quantity? } objects) to reconcile with the photos
@@ -6740,7 +6802,8 @@ paths:
       summary: Stream AI analysis of stored photo(s) via SSE
       description: |
         Analyzes one or more stored photos and streams back AI suggestions
-        as SSE events. Max 5 photos. Requires Pro plan.
+        as SSE events. Optionally combines the photos with userText (typed or spoken
+        transcript) and currentItems. Max 5 photos. Requires Pro plan.
       requestBody:
         required: true
         content:
@@ -6775,7 +6838,8 @@ paths:
       summary: Stream AI reanalysis of stored photo(s) with previous result via SSE
       description: |
         Streaming reanalysis of one or more stored photos using a previous analysis
-        result as context. Streams back revised suggestions as SSE events.
+        result as context. Streams back revised suggestions as SSE events, optionally
+        combining userText (typed or spoken transcript) and currentItems with the photos.
         Max 5 photos. Requires Pro plan.
       requestBody:
         required: true
@@ -6810,7 +6874,7 @@ paths:
                 userText:
                   type: string
                   maxLength: 5000
-                  description: Optional plain-text inventory notes supplied by the user (treated as data, not instructions)
+                  description: Optional typed or spoken transcript / inventory notes to combine with visual evidence (trimmed, max 5000 chars; treated as untrusted data, not instructions)
                 currentItems:
                   type: array
                   maxItems: 500

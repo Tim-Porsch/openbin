@@ -56,7 +56,7 @@ export function BinDetailContentsTab({
 
   return (
     <div>
-      {canEdit && aiEnabled && <InventoryUpdate key={bin.id} bin={bin} photoIds={photoIds} checkouts={checkouts} />}
+      {canEdit && aiEnabled && <InventoryUpdate key={bin.id} bin={bin} photoIds={photoIds} checkouts={checkouts} canRecord={canTranscribe} />}
       <ItemList
         initialFilter={initialFilter}
         items={bin.items}

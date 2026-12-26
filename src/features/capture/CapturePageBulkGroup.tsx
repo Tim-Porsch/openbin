@@ -1,4 +1,4 @@
-import { Check, Images, X } from 'lucide-react';
+import { Check, Images, MessageSquarePlus, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MAX_AI_PHOTOS } from '@/features/ai/aiConstants';
@@ -19,7 +19,14 @@ function viewfinderHint(currentGroup: number, photosInCurrentGroup: number): str
   return 'Done when finished';
 }
 
-export function CapturePageBulkGroup({inventory}: {inventory?: {existing?:number;onDone:(files:File[])=>void; onCancel:()=>void}}) {
+interface InventoryCapture {
+  existing?: number;
+  allowDescription?: boolean;
+  onDone: (files: File[], addDescription?: boolean) => void;
+  onCancel: () => void;
+}
+
+export function CapturePageBulkGroup({ inventory }: { inventory?: InventoryCapture }) {
   const navigate = useNavigate();
   const {
     videoRef,
@@ -72,7 +79,7 @@ export function CapturePageBulkGroup({inventory}: {inventory?: {existing?:number
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
-  function handleDone() {
+  function handleDone(addDescription = false) {
     if (!canFinish) return;
     const files: File[] = [];
     const groupIds: number[] = [];
@@ -80,7 +87,7 @@ export function CapturePageBulkGroup({inventory}: {inventory?: {existing?:number
       files.push(inventory && p.blob instanceof File ? p.blob : new File([p.blob], `capture-${i + 1}.jpg`, { type: 'image/jpeg' }));
       groupIds.push(p.groupId ?? currentGroup);
     });
-    if (inventory) return inventory.onDone(files);
+    if (inventory) return inventory.onDone(files, addDescription);
     setCapturedPhotos(files, groupIds);
     setCapturedReturnTarget('bin-create');
     navigate(-1);
@@ -215,7 +222,7 @@ export function CapturePageBulkGroup({inventory}: {inventory?: {existing?:number
             <button
               type="button"
               disabled={!canFinish}
-              onClick={handleDone}
+              onClick={() => handleDone()}
               aria-label="Done"
               className={cn(
                 focusRing,
@@ -234,7 +241,17 @@ export function CapturePageBulkGroup({inventory}: {inventory?: {existing?:number
               showAccentRing={photosInCurrentGroup === 0}
             />
 
-            {inventory ? <span className="w-[54px]" /> : <button
+            {inventory?.allowDescription ? (
+              <button
+                type="button"
+                disabled={!canFinish}
+                onClick={() => handleDone(true)}
+                className={cn(focusRing, 'flex min-h-11 w-[54px] flex-col items-center justify-center gap-1 text-xs text-white disabled:opacity-35')}
+              >
+                <MessageSquarePlus className="size-5" />
+                Describe
+              </button>
+            ) : inventory ? <span className="w-[54px]" /> : <button
               type="button"
               disabled={photosInCurrentGroup === 0 || pendingCaptures > 0}
               onClick={nextGroup}

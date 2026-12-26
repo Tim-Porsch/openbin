@@ -80,7 +80,7 @@ router.post('/reanalyze/stream', ...aiRateLimiters, requirePlusOrAbove(), requir
     images: loaded.images.map((img) => ({ buffer: img.buffer, mimeType: img.mimeType })),
     userText,
     currentItems,
-    buildSystem: () => buildReanalysisPrompt(),
+    buildSystem: (settings) => buildReanalysisPrompt(settings.custom_prompt, isDemoUser(req)),
     buildUserContent: (args) => buildReanalysisUserContent(safePrevious, args.imageParts, args),
   });
 }));
@@ -102,7 +102,7 @@ router.post('/reanalyze-image/stream', memoryPhotoUpload.fields(analyzeImageFiel
     locationId: req.body?.locationId,
     userText,
     currentItems,
-    buildSystem: () => buildReanalysisPrompt(),
+    buildSystem: (settings) => buildReanalysisPrompt(settings.custom_prompt, isDemoUser(req)),
     buildUserContent: (args) => buildReanalysisUserContent(safePrevious, args.imageParts, args),
   });
 }));

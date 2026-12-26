@@ -21,6 +21,7 @@ import { useAiStream } from '@/features/ai/useAiStream';
 import { CapturePageBulkGroup } from '@/features/capture/CapturePageBulkGroup';
 import { buildAiPhotoFormData, compressPhotosForAi } from '@/features/photos/aiPhotoFormData';
 import { compressBlobImage } from '@/features/photos/compressImage';
+import { PhotoDescription } from '@/features/photos/PhotoDescription';
 import { notifyPhotosChanged } from '@/features/photos/usePhotos';
 import { apiFetch } from '@/lib/api';
 import { useWarnOnUnload } from '@/lib/useWarnOnUnload';
@@ -29,7 +30,7 @@ import type { Bin, ItemCheckout } from '@/types';
 import { type Comparison, type InventoryChoice, inventoryDiff } from './inventoryDiff';
 import { notifyBinsChanged } from './useBins';
 
-type Props = { bin: Bin; photoIds: string[]; checkouts?: ItemCheckout[] };
+type Props = { bin: Bin; photoIds: string[]; checkouts?: ItemCheckout[]; canRecord?: boolean };
 
 // For existing items a null quantity is a deletion, never an empty numeric input.
 function reviewedQuantity(choice: InventoryChoice): number | null | undefined {
@@ -83,11 +84,12 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
   const [camera, setCamera] = useState(!describe);
   const [editing, setEditing] = useState(describe);
   const [description, setDescription] = useState('');
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const [lastDescription, setLastDescription] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (editing && !camera) field.current?.focus();
-  }, [editing, camera]);
+    if (editing && !camera && !props.canRecord) field.current?.focus();
+  }, [editing, camera, props.canRecord]);
   const [photos, setPhotos] = useState<File[]>([]);
   const [review, setReview] = useState<ReturnType<typeof inventoryDiff>>();
   const previousChoices = useRef<ReturnType<typeof inventoryDiff>['choices']>([]);
@@ -104,7 +106,7 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
     };
   }, []);
   const dirty =
-    photos.length > 0 || description.trim().length > 0 || review !== undefined;
+    voiceBusy || photos.length > 0 || description.trim().length > 0 || review !== undefined;
   useWarnOnUnload(dirty);
   const endpoint = `/api/bins/${bin.id}/inventory`;
 
@@ -264,9 +266,14 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
       <CapturePageBulkGroup
         inventory={{
           existing: photos.length,
-          onDone: (files) => {
+          allowDescription: !editing,
+          onDone: (files, addDescription) => {
             const all = [...photos, ...files];
-            if (!editing) return analyze(all);
+            if (!editing && !addDescription) return analyze(all);
+            if (addDescription) {
+              invalidateAnalysis();
+              setEditing(true);
+            }
             setPhotos(all);
             setCamera(false);
           },
@@ -332,20 +339,17 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
         </div>
         <div className="overflow-y-auto min-h-0 px-5 pb-4">
           {editing && (
-            <label className="block text-sm">
-              Type or use your keyboard’s microphone. You can also add photos.
-              <textarea
-                data-initial-focus
-                ref={field}
-                aria-label="Inventory changes"
-                rows={5}
-                maxLength={4000}
-                className="mt-3 mb-2 w-full resize-y rounded-[var(--radius-sm)] bg-[var(--bg-input)] p-3 text-base focus:ring-2 focus:ring-[var(--accent)]"
-                placeholder="I used up the plaster and added two rolls of tape."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </label>
+            <PhotoDescription
+              inputRef={field}
+              initialFocus={!props.canRecord}
+              label="Inventory changes"
+              maxLength={4000}
+              placeholder="The drill is under the cables. The gloves don't belong here."
+              value={description}
+              onChange={setDescription}
+              canRecord={!!props.canRecord}
+              onBusyChange={setVoiceBusy}
+            />
           )}
           <div className="flex flex-wrap items-center gap-2 py-1">
             {photos.map((file, index) => (
@@ -353,13 +357,13 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
                 key={photoKey(file)}
                 file={file}
                 index={index}
-                disabled={saving}
+                disabled={saving || voiceBusy}
                 onRemove={() => removePhoto(index)}
               />
             ))}
             {photos.length < MAX_AI_PHOTOS && (editing || review || failure) && (
               <Button
-                disabled={saving}
+                disabled={saving || voiceBusy}
                 variant="outline"
                 className="shrink-0 gap-2"
                 onClick={() => setCamera(true)}
@@ -553,7 +557,7 @@ function InventorySession(props: Props & { describe: boolean; close: () => void 
             {editing ? (
               <Button
                 className="flex-1"
-                disabled={!description.trim() && !photos.length}
+                disabled={voiceBusy || (!description.trim() && !photos.length)}
                 onClick={() => analyze(photos)}
               >
                 Review changes
