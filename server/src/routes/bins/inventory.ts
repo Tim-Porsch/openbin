@@ -6,6 +6,7 @@ import { asyncHandler } from '../../lib/asyncHandler.js';
 import { requireMemberOrAbove, verifyBinAccess } from '../../lib/binAccess.js';
 import { config } from '../../lib/config.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../lib/httpErrors.js';
+import { missingItemSql } from '../../lib/itemStatus.js';
 import {
   assertLocationWritable,
   assertPhotoStorageAllowedTx,
@@ -58,6 +59,7 @@ type Undo = {
   replacePhotos: boolean;
   protectedIds: string;
   checks: Check[];
+  expectedChecks?: string;
   user: string;
   bin: string;
   expected: Snapshot;
@@ -68,6 +70,15 @@ const pending = new Map<string, Undo>();
 
 function conflict(): never {
   throw new ConflictError('Inventory changed or an item is checked out. Refresh and try again.');
+}
+
+async function inventoryChecks(tx: TxQueryFn, bin: string) {
+  return (await tx<Check>(
+    `SELECT c.item_id, c.confirmed, c.missed, c.last_seen, c.likelihood
+     FROM inventory_checks c JOIN bin_items i ON i.id=c.item_id
+     WHERE i.bin_id=$1 AND i.deleted_at IS NULL ORDER BY c.item_id`,
+    [bin],
+  )).rows;
 }
 
 async function current(tx: TxQueryFn, bin: string) {
@@ -98,7 +109,7 @@ const inventoryAccess = asyncHandler(async (req, res, next) => {
 });
 
 const manageMissing = z.object({
-  action: z.enum(['restore', 'remove']),
+  action: z.enum(['restore', 'remove', 'confirm']),
   ids: z.array(z.string().min(1)).min(1).max(500),
 });
 
@@ -120,12 +131,15 @@ router.post(
       for (const id of new Set(ids)) {
         const eligible = await tx(
           `SELECT i.id FROM bin_items i JOIN inventory_checks c ON c.item_id=i.id
-        WHERE i.id=$1 AND i.bin_id=$2 AND i.deleted_at IS NULL AND c.missed>=3 AND c.confirmed=0
-        AND NOT EXISTS(SELECT 1 FROM item_checkouts x WHERE x.item_id=i.id AND x.returned_at IS NULL) ${d.forUpdate()}`,
+        WHERE i.id=$1 AND i.bin_id=$2 AND ${missingItemSql({ itemAlias: 'i', checkAlias: 'c' })} ${d.forUpdate()}`,
           [id, bin],
         );
         if (!eligible.rows.length) conflict();
-        if (action === 'restore')
+        if (action === 'confirm')
+          await tx('UPDATE inventory_checks SET missed=0,likelihood=NULL,confirmed=1,last_seen=$1 WHERE item_id=$2', [
+            new Date().toISOString(), id,
+          ]);
+        else if (action === 'restore')
           await tx('UPDATE inventory_checks SET missed=0,likelihood=NULL WHERE item_id=$1', [id]);
         else
           await tx(
@@ -202,12 +216,9 @@ router.post(
         );
         if (!locked.rows.length) conflict();
         const items = await current(tx, bin);
-        const checks = (
-          await tx<Check>(
-            'SELECT c.* FROM inventory_checks c JOIN bin_items i ON i.id=c.item_id WHERE i.bin_id=$1 AND i.deleted_at IS NULL',
-            [bin],
-          )
-        ).rows;
+        const checks = await inventoryChecks(tx, bin);
+        // A later manual sighting or return can change evidence without changing items or photos.
+        if (undo?.expectedChecks && JSON.stringify(checks) !== undo.expectedChecks) conflict();
         const old = (await tx<Photo>('SELECT * FROM photos WHERE bin_id=$1', [bin])).rows;
         if (
           old.length !== expected.photoIds.length ||
@@ -366,6 +377,7 @@ router.post(
           bin,
           items,
           checks,
+          expectedChecks: !undo && replacePhotos ? JSON.stringify(await inventoryChecks(tx, bin)) : undefined,
           protectedIds,
           replacePhotos,
           photos: managed,

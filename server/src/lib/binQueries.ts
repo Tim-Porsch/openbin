@@ -1,4 +1,5 @@
 import { d, getDialect, query } from '../db.js';
+import { activeCheckoutExistsSql } from './itemStatus.js';
 
 /** Shared SELECT columns for bin queries (requires b alias for bins, a alias for areas). */
 export function BIN_SELECT_COLS(): string {
@@ -50,6 +51,31 @@ export async function fetchBinById(
     for (const item of bin.items) if (checks.has(item.id)) item.inventory = checks.get(item.id);
   }
   return bin ?? null;
+}
+
+/**
+ * Attach availability data (`inventory` evidence + `checked_out`) to bin items
+ * returned by search. Bind the visible page (at most 200 bins), not every item.
+ */
+export async function attachBinItemAvailability(bins: Record<string, any>[]): Promise<void> {
+  const ids = bins.filter((bin) => bin.items?.length).map((bin) => bin.id);
+  if (!ids.length) return;
+  const placeholders = ids.map((_, index) => `$${index + 1}`).join(', ');
+  const { rows } = await query(
+    `SELECT bi.id, c.item_id, c.last_seen, c.likelihood, c.missed, c.confirmed,
+            CASE WHEN ${activeCheckoutExistsSql('bi')} THEN 1 ELSE 0 END AS checked_out
+       FROM bin_items bi LEFT JOIN inventory_checks c ON c.item_id = bi.id
+      WHERE bi.bin_id IN (${placeholders}) AND bi.deleted_at IS NULL`,
+    ids,
+  );
+  const availability = new Map(rows.map(({ id, checked_out, ...evidence }) => [
+    id, { checked_out: Boolean(checked_out), inventory: evidence.item_id ? evidence : undefined },
+  ]));
+  for (const bin of bins) {
+    for (const item of bin.items) {
+      Object.assign(item, availability.get(item.id));
+    }
+  }
 }
 
 export interface BinListFilterParams {

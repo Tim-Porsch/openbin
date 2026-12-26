@@ -3,19 +3,25 @@ import { d, query } from '../../db.js';
 import { asyncHandler } from '../../lib/asyncHandler.js';
 import { verifyLocationMembership } from '../../lib/binAccess.js';
 import { ForbiddenError, ValidationError } from '../../lib/httpErrors.js';
+import { activeCheckoutExistsSql, missingItemSql } from '../../lib/itemStatus.js';
 
 const router = Router();
 
-// GET /api/items?location_id=X&q=search&sort=alpha|bin&sort_dir=asc|desc&limit=40&offset=0
+// GET /api/items?location_id=X&status=missing&q=search&sort=alpha|bin&sort_dir=asc|desc&limit=40&offset=0
 router.get('/', asyncHandler(async (req, res) => {
   const locationId = req.query.location_id as string | undefined;
   const searchQuery = req.query.q as string | undefined;
   const sortParam = req.query.sort as string | undefined;
+  const statusParam = req.query.status as string | undefined;
   const limit = Math.min(Math.max(parseInt(req.query.limit as string, 10) || 40, 1), 100);
   const offset = Math.max(parseInt(req.query.offset as string, 10) || 0, 0);
 
   if (!locationId) {
     throw new ValidationError('location_id is required');
+  }
+
+  if (statusParam !== undefined && statusParam !== 'missing') {
+    throw new ValidationError('Unsupported status');
   }
 
   if (!await verifyLocationMembership(locationId, req.user!.id)) {
@@ -27,12 +33,17 @@ router.get('/', asyncHandler(async (req, res) => {
 
   if (searchQuery?.trim()) {
     params.push(searchQuery.trim());
-    whereClause = `AND (${d.fuzzyMatch('bi.name', `$${params.length}`)} OR ${d.fuzzyMatch('b.name', `$${params.length}`)})`;
+    whereClause += ` AND (${d.fuzzyMatch('bi.name', `$${params.length}`)} OR ${d.fuzzyMatch('b.name', `$${params.length}`)})`;
+  }
+
+  if (statusParam === 'missing') {
+    whereClause += ` AND ${missingItemSql({ itemAlias: 'bi', checkAlias: 'c', binAlias: 'b' })}`;
   }
 
   const baseQuery = `
     FROM bin_items bi
     JOIN bins b ON b.id = bi.bin_id
+    LEFT JOIN areas a ON a.id = b.area_id
     LEFT JOIN inventory_checks c ON c.item_id=bi.id
     WHERE b.location_id = $1
       AND b.deleted_at IS NULL
@@ -69,12 +80,16 @@ router.get('/', asyncHandler(async (req, res) => {
     quantity: number | null;
     bin_id: string;
     bin_name: string;
+    bin_short_code: string;
     bin_icon: string;
     bin_color: string;
+    area_name: string;
+    checked_out: number;
   }>(
-    `SELECT bi.id, bi.name, bi.quantity, c.last_seen, c.confirmed, c.likelihood, c.missed, bi.bin_id, b.name AS bin_name, b.icon AS bin_icon, b.color AS bin_color
+    `SELECT bi.id, bi.name, bi.quantity, c.last_seen, c.confirmed, c.likelihood, c.missed, bi.bin_id, b.name AS bin_name, b.short_code AS bin_short_code, b.icon AS bin_icon, b.color AS bin_color, COALESCE(a.name, '') AS area_name,
+            CASE WHEN ${activeCheckoutExistsSql('bi')} THEN 1 ELSE 0 END AS checked_out
      ${baseQuery}
-     ORDER BY CASE WHEN c.missed>=3 AND c.confirmed=0 THEN 1 ELSE 0 END, ${orderBy}
+     ORDER BY CASE WHEN c.missed>=3 AND c.confirmed=0 THEN 1 ELSE 0 END, ${orderBy}, bi.id ASC
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );

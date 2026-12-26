@@ -184,7 +184,7 @@ export function AppLayout() {
   }, []);
 
   const showTourBanner =
-    location.pathname !== '/new-bin' &&
+    location.pathname === '/' &&
     preferences.onboarding_completed &&
     !onboarding.isOnboarding &&
     !(preferences.tours_seen ?? []).includes(HIGHLIGHTS_TOUR) &&
@@ -298,6 +298,9 @@ export function AppLayout() {
           </div>
         )}
         <div className="mx-auto w-full max-w-7xl">
+          {showTourBanner && (
+            <TourBanner appName={settings.appName} onStart={() => tour.start(HIGHLIGHTS_TOUR)} onDismiss={dismissTour} />
+          )}
           <Outlet />
         </div>
       </main>
@@ -320,8 +323,8 @@ export function AppLayout() {
         </Suspense>
       )}
       {/* PWA install toast — fixed bottom-left (mobile) / bottom-right (desktop) */}
-      {installPrompt && !dismissed && (
-        <div className="fixed z-40 bottom-[calc(12px+var(--bottom-bar-height)+var(--safe-bottom))] lg:bottom-6 left-4 right-4 lg:left-auto lg:right-6 lg:w-[360px] flat-heavy rounded-[var(--radius-lg)] px-4 py-3 flex items-center gap-3 fade-in-fast">
+      {installPrompt && !dismissed && !showTourBanner && location.pathname === '/' && (
+        <div className="fixed z-40 bottom-[calc(12px+var(--bottom-bar-height)+var(--safe-bottom))] lg:bottom-6 left-4 right-20 lg:left-auto lg:right-6 lg:w-[360px] flat-heavy rounded-[var(--radius-lg)] px-3 py-3 flex items-center gap-2 fade-in-fast">
           <Download className="h-5 w-5 text-[var(--accent)] shrink-0" />
           <p className="flex-1 text-[14px] text-[var(--text-primary)]">
             Install {settings.appName}
@@ -358,9 +361,6 @@ export function AppLayout() {
       )}
       {demoMode && <DemoCtaOverlay />}
       <TourOverlay tour={tour} context={tourContext} />
-      {showTourBanner && (
-        <TourBanner appName={settings.appName} onStart={() => tour.start(HIGHLIGHTS_TOUR)} onDismiss={dismissTour} />
-      )}
     </div>
     </CreateFabProvider>
     </TourProvider>

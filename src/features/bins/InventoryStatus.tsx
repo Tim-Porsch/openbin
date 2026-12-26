@@ -4,7 +4,7 @@ export function possiblyMissing(evidence?: Partial<InventoryEvidence>) {
   return (evidence?.missed ?? 0) >= 3 && !evidence?.confirmed;
 }
 
-export function InventoryStatus({ evidence }: { evidence?: Partial<InventoryEvidence> }) {
+export function InventoryStatus({ evidence, dateOnly = false }: { evidence?: Partial<InventoryEvidence>; dateOnly?: boolean }) {
   if (evidence?.confirmed == null) return null;
   const status = evidence.confirmed
     ? '✓ Confirmed'
@@ -24,8 +24,7 @@ export function InventoryStatus({ evidence }: { evidence?: Partial<InventoryEvid
     : null;
   return (
     <span className="block text-xs text-[var(--text-secondary)]">
-      {status}
-      {!!evidence.missed && ` · ${evidence.missed} pts`} ·{' '}
+      {!dateOnly && `${status}${evidence.missed ? ` · ${evidence.missed} pts` : ''} · `}
       {date ? `Last seen ${date}` : 'No confirmed sighting'}
     </span>
   );

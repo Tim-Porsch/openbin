@@ -1,11 +1,11 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BinIconBadge } from '@/components/ui/bin-icon-badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Highlight } from '@/components/ui/highlight';
 import { LoadMoreSentinel } from '@/components/ui/load-more-sentinel';
 import { type SortDirection, SortHeader } from '@/components/ui/sort-header';
 import { Table, TableHeader, TableRow } from '@/components/ui/table';
-import { InventoryStatus } from '@/features/bins/InventoryStatus';
+import { InventoryStatus, possiblyMissing } from '@/features/bins/InventoryStatus';
 import { useEntitySelectionInteraction } from '@/lib/bulk/useEntitySelectionInteraction';
 import { resolveColor } from '@/lib/colorPalette';
 import { resolveIcon } from '@/lib/iconMap';
@@ -89,12 +89,17 @@ function ItemRow({
   onSelect?: (id: string, index: number, shiftKey: boolean) => void;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const locator = [entry.area_name, entry.bin_short_code].filter(Boolean).join(' · ');
+  const status = entry.checked_out ? 'Checked out' : possiblyMissing(entry) ? 'Possibly missing' : '';
   const { handleClick, handleKeyDown, longPress } = useEntitySelectionInteraction({
     id: entry.id,
     index,
     selectable,
     onSelect,
-    onActivate: () => navigate(`/bin/${entry.bin_id}`, { state: { backLabel: 'Items', backPath: '/items' } }),
+    onActivate: () => navigate(`/bin/${entry.bin_id}`, {
+      state: { backLabel: 'Items', backPath: location.pathname + location.search, searchQuery: entry.name },
+    }),
   });
   const BinIcon = resolveIcon(entry.bin_icon);
   const colorPreset = resolveColor(entry.bin_color);
@@ -104,7 +109,7 @@ function ItemRow({
       tabIndex={0}
       role={selectable ? 'option' : 'button'}
       aria-selected={selectable ? selected : undefined}
-      aria-label={`${entry.name}${entry.quantity != null ? ` (${entry.quantity})` : ''} in ${entry.bin_name}`}
+      aria-label={[`${entry.name}${entry.quantity != null ? ` (${entry.quantity})` : ''} in ${entry.bin_name}`, locator, status].filter(Boolean).join(', ')}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       onTouchStart={longPress.onTouchStart}
@@ -124,18 +129,20 @@ function ItemRow({
         />
       </div>
       <div className="flex-[2] min-w-0">
-        <span className="truncate font-medium text-[14px] text-[var(--text-primary)]">
+        <span className="block break-words font-medium text-[14px] text-[var(--text-primary)]">
           <Highlight text={entry.name} query={searchQuery} />
         </span>
-        <InventoryStatus evidence={entry} />
+        {entry.checked_out ? <span className="block text-xs text-[var(--text-secondary)]">Checked out</span> : <InventoryStatus evidence={entry} />}
+        {locator && <span className="block break-words text-xs text-[var(--text-secondary)] sm:hidden">{locator}</span>}
       </div>
       <span className="w-14 shrink-0 text-[13px] tabular-nums text-[var(--text-tertiary)] text-right">
         {entry.quantity != null ? entry.quantity : '—'}
       </span>
       <div className="flex-1 min-w-0 row">
-        <BinIconBadge icon={BinIcon} colorPreset={colorPreset} />
-        <span className="truncate text-[13px] text-[var(--text-tertiary)]">
+        <span className="hidden sm:inline-flex"><BinIconBadge icon={BinIcon} colorPreset={colorPreset} /></span>
+        <span className="min-w-0 break-words text-[13px] text-[var(--text-secondary)]">
           <Highlight text={entry.bin_name} query={searchQuery} />
+          {locator && <span className="hidden text-xs sm:block">{locator}</span>}
         </span>
       </div>
     </TableRow>

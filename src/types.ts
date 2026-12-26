@@ -91,6 +91,7 @@ export interface InventoryEvidence {
 
 export interface BinItem {
   inventory?: InventoryEvidence;
+  checked_out?: boolean;
   id: string;
   name: string;
   quantity: number | null;

@@ -3,6 +3,7 @@ import { query } from '../../db.js';
 import { asyncHandler } from '../../lib/asyncHandler.js';
 import { verifyLocationMembership } from '../../lib/binAccess.js';
 import { ForbiddenError } from '../../lib/httpErrors.js';
+import { missingItemSql } from '../../lib/itemStatus.js';
 
 const router = Router();
 
@@ -19,21 +20,34 @@ router.get('/:id/stats', asyncHandler(async (req, res) => {
     total_items: number;
     total_areas: number;
     needs_organizing: number;
+    possibly_missing_items: number;
   }>(
     `SELECT
-      (SELECT COUNT(*) FROM bins WHERE location_id = $1 AND deleted_at IS NULL) AS total_bins,
-      (SELECT COALESCE(SUM(item_cnt), 0) FROM (
-        SELECT COUNT(*) AS item_cnt FROM bin_items
-        WHERE bin_id IN (SELECT id FROM bins WHERE location_id = $1 AND deleted_at IS NULL)
-          AND deleted_at IS NULL
-      )) AS total_items,
+      (SELECT COUNT(*) FROM bins b
+        WHERE b.location_id = $1 AND b.deleted_at IS NULL
+          AND (b.visibility = 'location' OR b.created_by = $2)
+      ) AS total_bins,
+      (SELECT COUNT(*) FROM bin_items bi
+        JOIN bins b ON b.id = bi.bin_id
+        WHERE b.location_id = $1 AND b.deleted_at IS NULL AND bi.deleted_at IS NULL
+          AND (b.visibility = 'location' OR b.created_by = $2)
+      ) AS total_items,
       (SELECT COUNT(*) FROM areas WHERE location_id = $1) AS total_areas,
-      (SELECT COUNT(*) FROM bins b WHERE b.location_id = $1 AND b.deleted_at IS NULL
-        AND b.area_id IS NULL
-        AND NOT EXISTS (SELECT 1 FROM bin_items bi WHERE bi.bin_id = b.id AND bi.deleted_at IS NULL)
-        AND (b.tags IS NULL OR b.tags = '[]')
-      ) AS needs_organizing`,
-    [locationId],
+      (SELECT COUNT(*) FROM bins b
+        WHERE b.location_id = $1 AND b.deleted_at IS NULL
+          AND (b.visibility = 'location' OR b.created_by = $2)
+          AND b.area_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM bin_items bi WHERE bi.bin_id = b.id AND bi.deleted_at IS NULL)
+          AND (b.tags IS NULL OR b.tags = '[]')
+      ) AS needs_organizing,
+      (SELECT COUNT(*) FROM bin_items bi
+        JOIN inventory_checks c ON c.item_id = bi.id
+        JOIN bins b ON b.id = bi.bin_id
+        WHERE b.location_id = $1
+          AND (b.visibility = 'location' OR b.created_by = $2)
+          AND ${missingItemSql({ itemAlias: 'bi', checkAlias: 'c', binAlias: 'b' })}
+      ) AS possibly_missing_items`,
+    [locationId, req.user!.id],
   );
 
   res.json(result.rows[0]);

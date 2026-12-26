@@ -14,7 +14,12 @@ export function areBinsEqual(a: Bin, b: Bin): boolean {
     a.visibility === b.visibility &&
     a.is_pinned === b.is_pinned &&
     a.items.length === b.items.length &&
-    a.items.every((item, i) => item.id === b.items[i]?.id && item.name === b.items[i]?.name) &&
+    a.items.every((item, i) => {
+      const other = b.items[i];
+      return item.id === other?.id && item.name === other.name && item.quantity === other.quantity &&
+        item.checked_out === other.checked_out && item.inventory?.confirmed === other.inventory?.confirmed &&
+        item.inventory?.missed === other.inventory?.missed;
+    }) &&
     a.tags.length === b.tags.length &&
     a.tags.every((t, i) => t === b.tags[i])
   );

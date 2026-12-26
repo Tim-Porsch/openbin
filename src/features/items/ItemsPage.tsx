@@ -1,14 +1,16 @@
 import { ArrowRightLeft, ClipboardList, Hash, PackageOpen, Sparkles, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Crossfade } from '@/components/ui/crossfade';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadMoreSentinel } from '@/components/ui/load-more-sentinel';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SkeletonList } from '@/components/ui/skeleton-list';
 import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/lib/auth';
 import { type BulkAction, BulkActionBar } from '@/lib/bulk/BulkActionBar';
 import { useBulkSelection } from '@/lib/bulk/useBulkSelection';
 import { useTerminology } from '@/lib/terminology';
@@ -18,6 +20,7 @@ import { usePermissions } from '@/lib/usePermissions';
 import { useTableSearchParams } from '@/lib/useTableSearchParams';
 import { cn } from '@/lib/utils';
 import { type ItemSortColumn, ItemTableView } from './ItemTableView';
+import { MissingItemsReview } from './MissingItemsReview';
 import { useItemBulkActions } from './useItemBulkActions';
 import { usePaginatedItemList } from './useItems';
 
@@ -35,13 +38,29 @@ const BulkQuantityDialog = lazy(() =>
 );
 
 export function ItemsPage() {
+  const { activeLocationId } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const missingOnly = params.get('status') === 'missing';
+  function toggleReview() {
+    const next = new URLSearchParams(params);
+    if (missingOnly) next.delete('status');
+    else next.set('status', 'missing');
+    setParams(next);
+  }
+  // Never reuse loaded rows or bulk selections across locations or review mode.
+  return <ItemsContent key={`${activeLocationId}:${missingOnly}`} missingOnly={missingOnly} toggleReview={toggleReview} />;
+}
+
+function ItemsContent({ missingOnly, toggleReview }: { missingOnly: boolean; toggleReview: () => void }) {
   const t = useTerminology();
   const { search, sortColumn, sortDirection, setSearch, setSort } = useTableSearchParams<ItemSortColumn>('alpha');
   const debouncedSearch = useDebounce(search, 300);
-  const { items, totalCount, isLoading, isLoadingMore, hasMore, loadMore } = usePaginatedItemList(
+  const { items, totalCount, isLoading, isLoadingMore, hasMore, loadMore, error } = usePaginatedItemList(
     debouncedSearch,
-    sortColumn,
-    sortDirection,
+    missingOnly ? 'bin' : sortColumn,
+    missingOnly ? 'asc' : sortDirection,
+    40,
+    missingOnly,
   );
 
   const { showToast } = useToast();
@@ -68,16 +87,31 @@ export function ItemsPage() {
   ];
 
   return (
-    <div className="page-content-wide">
+    <div className={cn('page-content-wide', missingOnly && 'pb-20 lg:pb-0')}>
       <PageHeader title="Items" />
 
-      {(totalCount > 0 || search) && (
-        <SearchInput
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onClear={search ? () => setSearch('') : undefined}
-          placeholder="Search items..."
-        />
+      {(totalCount > 0 || search || missingOnly) && (
+        <div className="space-y-2">
+          <SearchInput
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onClear={search ? () => setSearch('') : undefined}
+            placeholder="Search items..."
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" size="sm" className="min-h-11" variant={missingOnly ? 'default' : 'outline'}
+              aria-pressed={missingOnly} onClick={toggleReview}>
+              Possibly missing{missingOnly && !isLoading && !error ? ` (${totalCount})` : ''}
+            </Button>
+            {missingOnly && <Button type="button" variant="ghost" onClick={toggleReview}>All items</Button>}
+          </div>
+          {missingOnly && totalCount > 0 && (
+            <p className="text-sm text-[var(--text-secondary)]">
+              Not seen in repeated photo reviews. Checked-out items are excluded.
+              {canWrite && ` Tap “Found it” only when you see the item in its listed ${t.bin}.`}
+            </p>
+          )}
+        </div>
       )}
 
       <Crossfade
@@ -107,7 +141,11 @@ export function ItemsPage() {
           </div>
         }
       >
-        {items.length === 0 ? (
+        {error && !items.length ? (
+          <p role="alert" className="text-sm text-[var(--destructive)]">{error}</p>
+        ) : missingOnly && !items.length && !search ? (
+          <EmptyState icon={ClipboardList} title="No items need review" subtitle="No items are currently flagged as possibly missing." />
+        ) : items.length === 0 ? (
           <EmptyState
             icon={search ? ClipboardList : PackageOpen}
             title={search ? 'No items match your search' : 'No items yet'}
@@ -120,6 +158,11 @@ export function ItemsPage() {
               </Link>
             )}
           </EmptyState>
+        ) : missingOnly ? (
+          <>
+            <MissingItemsReview items={items} query={debouncedSearch} canWrite={canWrite} />
+            <LoadMoreSentinel hasMore={hasMore} isLoadingMore={isLoadingMore} onLoadMore={loadMore} />
+          </>
         ) : (
           <div className={cn(selectable && 'pb-16')}>
             <ItemTableView

@@ -10,6 +10,7 @@ import { resolveColor } from '@/lib/colorPalette';
 import { resolveIcon } from '@/lib/iconMap';
 import { cn, formatDate } from '@/lib/utils';
 import type { Bin, CustomField } from '@/types';
+import { BinItemMatchPreview, getMatchingItems } from './BinItemMatchPreview';
 import { areCommonBinCardPropsEqual } from './binMemoUtils';
 import { useBinCardInteraction } from './useBinCardInteraction';
 import type { BinFilters, SortOption } from './useBins';
@@ -141,12 +142,15 @@ const BinTableRow = React.memo(function BinTableRow({
 
   const displayedTags = bin.tags.slice(0, 2);
   const hiddenTagCount = bin.tags.length - displayedTags.length;
+  const matches = isVisible?.('items') !== false ? getMatchingItems(bin.items, searchQuery) : [];
+  const previewId = React.useId();
 
   return (
     <BaseTableRow
       tabIndex={0}
       role="button"
       aria-label={bin.name}
+      aria-describedby={matches.length ? previewId : undefined}
       aria-selected={selectable ? selected : undefined}
       className={cn('select-none group', selected && 'bg-[var(--bg-active)]')}
       onClick={handleClick}
@@ -169,9 +173,12 @@ const BinTableRow = React.memo(function BinTableRow({
             <BinIconBadge icon={BinIcon} colorPreset={colorPreset} selected={selectable ? selected : undefined} />
           </button>
         )}
-        <span className="truncate font-medium text-[14px] text-[var(--text-primary)]">
-          <Highlight text={bin.name} query={searchQuery} />
-        </span>
+        <div className="min-w-0">
+          <span className="block truncate font-medium text-[14px] text-[var(--text-primary)]">
+            <Highlight text={bin.name} query={searchQuery} />
+          </span>
+          <BinItemMatchPreview matches={matches} query={searchQuery} className="lg:hidden" />
+        </div>
         {bin.visibility === 'private' && (
           <Lock className="h-3 w-3 shrink-0 text-[var(--text-tertiary)]" />
         )}
@@ -191,7 +198,9 @@ const BinTableRow = React.memo(function BinTableRow({
       {/* Items */}
       {isVisible?.('items') !== false && (
         <div className="hidden lg:block flex-[1.5] min-w-0">
-          {bin.items.length > 0 && (
+          {matches.length > 0 ? (
+            <BinItemMatchPreview id={previewId} matches={matches} query={searchQuery} />
+          ) : bin.items.length > 0 && (
             <span className="text-[12px] text-[var(--text-tertiary)] truncate block">
               <Highlight text={bin.items.map((i) => i.name).join(', ')} query={searchQuery} />
             </span>

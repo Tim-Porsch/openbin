@@ -21,9 +21,13 @@ vi.mock('../useBinCardInteraction', () => ({
 
 let nextItemId = 0;
 
-function makeItem(name: string, quantity: number | null = null): BinItem {
+function makeItem(
+  name: string,
+  quantity: number | null = null,
+  overrides: Partial<BinItem> = {},
+): BinItem {
   nextItemId += 1;
-  return { id: `item-${nextItemId}`, name, quantity };
+  return { id: `item-${nextItemId}`, name, quantity, ...overrides };
 }
 
 function makeBin(overrides: Partial<Bin> = {}): Bin {
@@ -100,6 +104,50 @@ describe('BinItemMatchPreview', () => {
     expect(screen.getByText('+1')).toBeInTheDocument();
     expect(screen.getByText('1 more matching item')).toBeInTheDocument();
     expect(container.querySelectorAll('mark')).toHaveLength(2);
+  });
+
+  it('shows accessible checked-out and possibly-missing hints with checkout taking precedence', () => {
+    const items = [
+      makeItem('Hammer', 1, { checked_out: true }),
+      makeItem('Hammer bits', 2, {
+        inventory: { confirmed: 0, missed: 3, last_seen: null, likelihood: null },
+      }),
+      makeItem('Hammer drill', null, {
+        checked_out: true,
+        inventory: { confirmed: 0, missed: 4, last_seen: null, likelihood: null },
+      }),
+    ];
+    render(<BinItemMatchPreview matches={items} query="hammer" maxItems={3} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    expect(rows[0].textContent).toContain('Hammer');
+    expect(rows[0].textContent).toContain('Checked out');
+    expect(rows[1].textContent).toContain('Possibly missing');
+    expect(rows[1].textContent).not.toContain('Checked out');
+    expect(rows[2].textContent).toContain('Checked out');
+    expect(rows[2].textContent).not.toContain('Possibly missing');
+    expect(screen.getAllByText('Checked out')).toHaveLength(2);
+    expect(screen.getAllByText('Possibly missing')).toHaveLength(1);
+  });
+
+  it('prioritizes available matches before unavailable ones in the preview', () => {
+    const items = [
+      makeItem('Hammer checked out', 1, { checked_out: true }),
+      makeItem('Hammer missing', 1, {
+        inventory: { confirmed: 0, missed: 3, last_seen: null, likelihood: null },
+      }),
+      makeItem('Hammer available', 1),
+      makeItem('Hammer spare', 1),
+    ];
+    render(<BinItemMatchPreview matches={getMatchingItems(items, 'hammer')} query="hammer" />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows[0].textContent).toContain('Hammer available');
+    expect(rows[1].textContent).toContain('Hammer spare');
+    expect(rows[0].textContent).not.toContain('Checked out');
+    expect(rows[0].textContent).not.toContain('Possibly missing');
+    expect(screen.getByText('+2')).toBeInTheDocument();
+    expect(screen.queryByText('Checked out')).toBeNull();
+    expect(screen.queryByText('Possibly missing')).toBeNull();
   });
 
   it('renders nothing for metadata-only matches', () => {

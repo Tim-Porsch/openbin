@@ -55,7 +55,7 @@ export function BinDetailPage() {
   const showShareButton = actions.isAdmin && !isLocked;
 
   // Fetch the bin list matching the sort/search/filters the user had active
-  const hasBinListContext = !!backState?.backPath;
+  const hasBinListContext = !!backState?.backPath && backState.backPath.split('?')[0] !== '/items';
   const { bins: binList, isLoading: binListLoading } = useBinList(
     backState?.searchQuery,
     backState?.sort,

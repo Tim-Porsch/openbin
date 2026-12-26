@@ -54,7 +54,7 @@ export function DashboardPage() {
   const aiAvailable = aiEnabled && (isSelfHosted || !isGated('ai'));
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const { showToast } = useToast();
-  const { totalBins, totalItems, totalAreas, needsOrganizing, checkouts, checkoutCount, recentlyScanned, scanTimeMap, pinnedBins, isLoading } =
+  const { totalBins, totalItems, totalAreas, needsOrganizing, possiblyMissingCount, checkouts, checkoutCount, recentlyScanned, scanTimeMap, pinnedBins, isLoading } =
     useDashboard();
   const { settings: dashSettings, updateSettings: updateDashSettings, resetSettings: resetDashSettings } = useDashboardSettings();
   const [search, setSearch] = useState('');
@@ -295,6 +295,16 @@ export function DashboardPage() {
                     onClick={() => navigate('/checkouts')}
                   />
                 </div>
+                {possiblyMissingCount > 0 && (
+                  <Button
+                    variant="outline"
+                    className="justify-between gap-2"
+                    onClick={() => navigate('/items?status=missing')}
+                  >
+                    {possiblyMissingCount} possibly missing {possiblyMissingCount === 1 ? 'item' : 'items'}
+                    <ChevronRight className="size-4" />
+                  </Button>
+                )}
               </section>
             )}
 

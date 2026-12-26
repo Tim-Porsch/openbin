@@ -4,6 +4,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiFetch } from '@/lib/api';
 import { Events, notify } from '@/lib/eventBus';
 import type { BinItem } from '@/types';
+import { FoundItemButton } from './FoundItemButton';
 import { InventoryStatus } from './InventoryStatus';
 
 export function MissingItems({
@@ -57,7 +58,7 @@ export function MissingItems({
       </summary>
       <div className="px-3.5 pb-3">
         <p className="text-sm text-[var(--text-secondary)]">
-          These items are still searchable. Restore resets the score.
+          Found it records a sighting today. Restore only resets the score.
         </p>
         {items.map((item) => (
           <div key={item.id} className="py-3 border-b border-[var(--border-subtle)]">
@@ -67,7 +68,8 @@ export function MissingItems({
             </p>
             <InventoryStatus evidence={item.inventory} />
             {!readOnly && (
-              <div className="flex gap-2 mt-2">
+              <div className="flex flex-wrap gap-2 mt-2">
+                <FoundItemButton binId={binId} item={item} />
                 <Button size="sm" variant="outline" disabled={saving} onClick={() => manage('restore', item)}>
                   Restore
                 </Button>

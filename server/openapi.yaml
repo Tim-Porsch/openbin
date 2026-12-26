@@ -543,6 +543,31 @@ components:
           type: integer
           nullable: true
           description: Optional quantity (null = not tracked)
+        checked_out:
+          type: boolean
+          description: Included in bin search results. True for an active checkout.
+        inventory:
+          $ref: '#/components/schemas/InventoryEvidence'
+
+    InventoryEvidence:
+      type: object
+      properties:
+        confirmed:
+          type: integer
+          enum: [0, 1]
+          nullable: true
+        missed:
+          type: number
+          nullable: true
+          description: Weighted missed sightings. Three points flag an unconfirmed item for review.
+        likelihood:
+          type: string
+          nullable: true
+          enum: [possible, probable, null]
+        last_seen:
+          type: string
+          nullable: true
+          format: date-time
 
     BinVisibility:
       type: string
@@ -2511,6 +2536,28 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /locations/{id}/stats:
+    get:
+      tags: [Locations]
+      summary: Dashboard counts for a location, respecting bin visibility
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Location counts, with checked-out items excluded from possibly_missing_items
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_bins: { type: integer }
+                  total_items: { type: integer }
+                  total_areas: { type: integer }
+                  needs_organizing: { type: integer }
+                  possibly_missing_items: { type: integer }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /locations/{id}/members:
     get:
       tags: [Locations]
@@ -3680,6 +3727,40 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /bins/{id}/inventory/missing:
+    post:
+      tags: [Bins]
+      summary: Resolve possibly missing items in a bin
+      description: |
+        Requires write access. Confirm records a sighting now; restore clears the score
+        without claiming a sighting. Remove soft-deletes the items. All IDs must still
+        be eligible for review and not checked out, or the whole update is rejected.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, ids]
+              properties:
+                action: { type: string, enum: [confirm, restore, remove] }
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { type: string }
+      responses:
+        '200':
+          description: Inventory updated
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Inventory changed or an item is checked out
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -5130,13 +5211,17 @@ paths:
           schema:
             type: string
           description: Search text (word-match across item and bin names)
+        - name: status
+          in: query
+          schema: { type: string, enum: [missing] }
+          description: Only unconfirmed items with at least three missed points and no active checkout
         - name: sort
           in: query
           schema:
             type: string
-            enum: [alpha, bin]
+            enum: [alpha, bin, qty]
             default: alpha
-          description: Sort by item name or bin name
+          description: Sort by item name, bin name or quantity
         - name: sort_dir
           in: query
           schema:
@@ -5182,6 +5267,14 @@ paths:
                           type: string
                         bin_color:
                           type: string
+                        bin_short_code: { type: string }
+                        area_name: { type: string }
+                        quantity: { type: integer, nullable: true }
+                        checked_out: { type: integer, enum: [0, 1] }
+                        confirmed: { type: integer, nullable: true }
+                        missed: { type: number, nullable: true }
+                        last_seen: { type: string, format: date-time, nullable: true }
+                        likelihood: { type: string, nullable: true }
                   count:
                     type: integer
                     description: Total number of matching items

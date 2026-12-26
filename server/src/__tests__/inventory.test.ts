@@ -104,6 +104,11 @@ it('weights full and partial misses, resets on rediscovery and restores evidence
   expect(found.evidence).toMatchObject({ confirmed: 1, missed: 0 });
   await undo(found.token).expect(200);
   expect((await get()).items[0].inventory).toEqual(stale.evidence);
+  const again = await check('full', false);
+  await request(app).post(`/api/bins/${bin.id}/inventory/missing`).set('Authorization', auth)
+    .send({ action: 'confirm', ids: [items[0].id] }).expect(200);
+  await undo(again.token).expect(409);
+  expect((await get()).items[0].inventory).toMatchObject({ confirmed: 1, missed: 0 });
 });
 
 it('scores each photo set once and restricts restore and clearing to stale items', async () => {
@@ -133,7 +138,13 @@ it('scores each photo set once and restricts restore and clearing to stale items
   await review('missing');
   await request(app).post(`${url}/items/${ids[0]}/checkout`).set('Authorization', auth).expect(201);
   await manage('remove', [ids[1], ids[0]]).expect(409);
+  await manage('confirm', [ids[0]]).expect(409);
   await request(app).post(`${url}/items/${ids[0]}/return`).set('Authorization', auth).expect(200);
+  const found = (await get()).items[0].inventory;
+  expect(found).toMatchObject({ missed: 0, confirmed: 1, likelihood: null });
+  expect(Date.parse(found.last_seen)).toBeGreaterThan(0);
+  await manage('confirm', [ids[0]]).expect(409);
+  for (let i = 0; i < 6; i++) await review('missing');
   await manage('restore', [ids[0]]).expect(200);
   await manage('remove', [ids[1], ids[0]]).expect(409);
   expect((await get()).items).toHaveLength(2);

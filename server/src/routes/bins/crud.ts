@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query } from '../../db.js';
 import { asyncHandler } from '../../lib/asyncHandler.js';
 import { getMemberRole, requireMemberOrAbove, verifyAreaInLocation, verifyBinAccess, verifyLocationMembership } from '../../lib/binAccess.js';
-import { BIN_SELECT_COLS, buildBinListQuery, fetchBinById } from '../../lib/binQueries.js';
+import { attachBinItemAvailability, BIN_SELECT_COLS, buildBinListQuery, fetchBinById } from '../../lib/binQueries.js';
 import { buildBinSetClauses, buildBinUpdateDiff, insertBinWithItems, replaceBinItems } from '../../lib/binUpdateHelpers.js';
 import { validateBinFields } from '../../lib/binValidation.js';
 import { replaceCustomFieldValues } from '../../lib/customFieldHelpers.js';
@@ -106,6 +106,10 @@ router.get('/', asyncHandler(async (req, res) => {
      WHERE ${whereSQL} ORDER BY ${orderClause} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
     paginatedParams
   );
+
+  if ((req.query.q as string | undefined)?.trim()) {
+    await attachBinItemAvailability(result.rows);
+  }
 
   res.json({ results: result.rows, count: total });
 }));

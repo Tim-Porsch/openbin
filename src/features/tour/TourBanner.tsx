@@ -9,7 +9,7 @@ interface TourBannerProps {
 
 export function TourBanner({ appName, onStart, onDismiss }: TourBannerProps) {
   return (
-    <div className="fixed z-40 bottom-[calc(12px+var(--bottom-bar-height)+var(--safe-bottom))] lg:bottom-6 left-4 right-4 lg:left-auto lg:right-6 lg:w-[360px] bg-[var(--ai-accent)] rounded-[var(--radius-lg)] px-4 py-3 flex items-center gap-3 fade-in-fast print-hide">
+    <div className="mx-4 mt-4 lg:mx-6 bg-[var(--ai-accent)] rounded-[var(--radius-lg)] px-4 py-3 flex items-center gap-3 fade-in-fast print-hide">
       <Sparkles className="h-5 w-5 text-white shrink-0" />
       <p className="flex-1 text-[14px] font-medium text-white">
         See what {appName} can do

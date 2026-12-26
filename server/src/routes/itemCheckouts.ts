@@ -4,6 +4,7 @@ import { asyncHandler } from '../lib/asyncHandler.js';
 import { requireMemberOrAbove, verifyBinAccess } from '../lib/binAccess.js';
 import { validateBulkIds } from '../lib/bulkValidation.js';
 import { ConflictError, NotFoundError, ValidationError } from '../lib/httpErrors.js';
+import { resetInventoryChecksOnReturn } from '../lib/itemStatus.js';
 import { logRouteActivity } from '../lib/routeHelpers.js';
 import { authenticate } from '../middleware/auth.js';
 import { requireLocationMember } from '../middleware/locationAccess.js';
@@ -85,7 +86,7 @@ router.post('/:id/items/:itemId/return', asyncHandler(async (req, res) => {
 
   await requireMemberOrAbove(access.locationId, userId, 'return items');
 
-  // Find active checkout
+  // Find active checkout to validate access before mutating
   const activeCheckout = await query<{
     id: string;
     origin_bin_id: string;
@@ -115,49 +116,70 @@ router.post('/:id/items/:itemId/return', asyncHandler(async (req, res) => {
     returnBinId = targetBinId;
   }
 
-  // Close the checkout
-  await query(
-    `UPDATE item_checkouts SET returned_at = ${d.now()}, returned_by = $1, return_bin_id = $2 WHERE id = $3`,
-    [userId, returnBinId, checkoutRow.id]
-  );
-
-  // Get item name for activity logging (used in both branches)
-  const itemResult = await query<{ name: string }>('SELECT name FROM bin_items WHERE id = $1 AND deleted_at IS NULL', [itemId]);
-  const itemName = itemResult.rows[0]?.name ?? 'Unknown item';
-
-  // If returning to a different bin, move the item
-  if (returnBinId !== checkoutRow.origin_bin_id) {
-    const maxResult = await query<{ max_pos: number | null }>(
-      'SELECT MAX(position) as max_pos FROM bin_items WHERE bin_id = $1 AND deleted_at IS NULL',
-      [returnBinId]
+  const result = await withTransaction(async (tx) => {
+    // Claim only the checkout we validated, even if the item was returned and borrowed again.
+    const closed = await tx<{ id: string }>(
+      `UPDATE item_checkouts
+          SET returned_at = ${d.now()}, returned_by = $1, return_bin_id = $2
+        WHERE id = $3 AND returned_at IS NULL
+        RETURNING *`,
+      [userId, returnBinId, checkoutRow.id]
     );
-    const nextPos = (maxResult.rows[0]?.max_pos ?? -1) + 1;
+    if (closed.rows.length === 0) {
+      throw new NotFoundError('Item is not checked out');
+    }
 
-    await query(
-      'UPDATE bin_items SET bin_id = $1, position = $2 WHERE id = $3',
-      [returnBinId, nextPos, itemId]
+    // Explicit physical return clears stale missing evidence for this item
+    await resetInventoryChecksOnReturn(tx, [itemId]);
+
+    // Get item name for activity logging (used in both branches)
+    const itemResult = await tx<{ name: string }>(
+      'SELECT name FROM bin_items WHERE id = $1 AND deleted_at IS NULL',
+      [itemId]
     );
+    const itemName = itemResult.rows[0]?.name ?? 'Unknown item';
 
-    const [, targetBinResult] = await Promise.all([
-      query(`UPDATE bins SET updated_at = ${d.now()} WHERE id = $1`, [checkoutRow.origin_bin_id]),
-      query<{ name: string }>('SELECT name FROM bins WHERE id = $1', [returnBinId]),
-    ]);
-    await query(`UPDATE bins SET updated_at = ${d.now()} WHERE id = $1`, [returnBinId]);
+    let targetBinName: string | undefined;
+    // If returning to a different bin, move the item
+    if (returnBinId !== binId) {
+      const maxResult = await tx<{ max_pos: number | null }>(
+        'SELECT MAX(position) as max_pos FROM bin_items WHERE bin_id = $1 AND deleted_at IS NULL',
+        [returnBinId]
+      );
+      const nextPos = (maxResult.rows[0]?.max_pos ?? -1) + 1;
 
+      await tx(
+        'UPDATE bin_items SET bin_id = $1, position = $2 WHERE id = $3',
+        [returnBinId, nextPos, itemId]
+      );
+
+      const touched = await tx<{ id: string; name: string }>(
+        `UPDATE bins SET updated_at = ${d.now()} WHERE id IN ($1, $2) AND deleted_at IS NULL RETURNING id, name`,
+        [binId, returnBinId],
+      );
+      if (touched.rows.length !== 2) throw new NotFoundError('Bin not found');
+      targetBinName = touched.rows.find((row) => row.id === returnBinId)?.name;
+    }
+
+    return { updated: closed.rows[0], itemName, targetBinName };
+  });
+
+  const { updated, itemName, targetBinName } = result;
+  if (returnBinId !== binId) {
     logRouteActivity(req, {
       locationId: access.locationId,
       action: 'update',
       entityType: 'bin',
-      entityId: checkoutRow.origin_bin_id,
+      entityId: binId,
       entityName: access.name,
-      changes: { item_returned_to: { old: null, new: targetBinResult.rows[0]?.name } },
+      changes: { item_returned_to: { old: null, new: targetBinName } },
     });
     logRouteActivity(req, {
       locationId: access.locationId,
       action: 'update',
       entityType: 'bin',
       entityId: returnBinId,
-      entityName: targetBinResult.rows[0]?.name,
+      entityName: targetBinName,
       changes: { item_received: { old: null, new: itemName } },
     });
   } else {
@@ -171,23 +193,7 @@ router.post('/:id/items/:itemId/return', asyncHandler(async (req, res) => {
     });
   }
 
-  // Fetch updated checkout record
-  const updated = await query<{
-    id: string;
-    item_id: string;
-    origin_bin_id: string;
-    location_id: string;
-    checked_out_by: string;
-    checked_out_at: string;
-    returned_at: string | null;
-    returned_by: string | null;
-    return_bin_id: string | null;
-  }>(
-    'SELECT * FROM item_checkouts WHERE id = $1',
-    [checkoutRow.id]
-  );
-
-  res.json({ checkout: updated.rows[0] });
+  res.json({ checkout: updated });
 }));
 
 // GET /api/bins/:id/checkouts — list active checkouts for a bin
@@ -290,7 +296,8 @@ locationCheckoutsRouter.post(
            FROM item_checkouts
           WHERE returned_at IS NULL
             AND location_id = $1
-            AND id IN (${placeholders})`,
+            AND id IN (${placeholders})
+            ${d.forUpdate()}`,
         [locationId, ...validIds],
       );
       const activeSet = new Set(active.rows.map((r) => r.id));
@@ -310,6 +317,7 @@ locationCheckoutsRouter.post(
       }
 
       let returnedCount = 0;
+      const returnedItemIds: string[] = [];
       for (const co of active.rows) {
         const returnBinId = targetRow?.id ?? co.origin_bin_id;
         if (targetRow) {
@@ -327,6 +335,7 @@ locationCheckoutsRouter.post(
         );
         if (upd.rows.length > 0) {
           returnedCount += 1;
+          returnedItemIds.push(co.item_id);
           affectedBinIds.add(co.origin_bin_id);
           affectedBinIds.add(returnBinId);
         }
@@ -338,6 +347,8 @@ locationCheckoutsRouter.post(
         const ph = ids.map((_, i) => `$${i + 1}`).join(', ');
         await txQuery(`UPDATE bins SET updated_at = ${d.now()} WHERE id IN (${ph})`, ids);
       }
+
+      await resetInventoryChecksOnReturn(txQuery, returnedItemIds);
 
       return { returned: returnedCount, errors: errs };
     });

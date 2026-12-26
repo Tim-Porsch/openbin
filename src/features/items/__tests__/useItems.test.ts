@@ -18,7 +18,7 @@ vi.mock('@/lib/auth', () => ({
 }));
 
 vi.mock('@/lib/eventBus', () => ({
-  Events: { BINS: 'bins-changed' },
+  Events: { BINS: 'bins-changed', CHECKOUTS: 'checkouts-changed' },
 }));
 
 import { useAuth } from '@/lib/auth';
@@ -77,6 +77,6 @@ describe('usePaginatedItemList', () => {
 
     renderHook(() => usePaginatedItemList());
 
-    expect(mockUsePaginatedList).toHaveBeenCalledWith(null, ['bins-changed'], 40);
+    expect(mockUsePaginatedList).toHaveBeenCalledWith(null, ['bins-changed', 'checkouts-changed'], 40);
   });
 });

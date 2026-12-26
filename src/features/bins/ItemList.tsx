@@ -8,6 +8,7 @@ import { addItemsToShoppingList, removeFromShoppingList } from '@/features/shopp
 import { Events, notify } from '@/lib/eventBus';
 import { cn } from '@/lib/utils';
 import type { BinItem, ItemCheckout } from '@/types';
+import { FoundItemButton } from './FoundItemButton';
 import { InventoryStatus, possiblyMissing } from './InventoryStatus';
 import { ItemListCheckoutRow } from './ItemListCheckoutRow';
 import { ItemListPagination } from './ItemListPagination';
@@ -349,7 +350,14 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
       <div key={item.id}>
         {i > 0 && <div className="h-px mx-3.5 bg-[var(--border-subtle)]" />}
         {row}
-        {!checkout && item.inventory && <div className="px-3.5 pb-2"><InventoryStatus evidence={item.inventory} /></div>}
+        {!checkout && item.inventory && (
+          <div className="flex items-center justify-between gap-2 px-3.5 pb-2">
+            <InventoryStatus evidence={item.inventory} />
+            {filterQuery && binId && !readOnly && possiblyMissing(item.inventory) && (
+              <FoundItemButton binId={binId} item={item} />
+            )}
+          </div>
+        )}
       </div>
     );
   }

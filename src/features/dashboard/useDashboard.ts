@@ -15,12 +15,13 @@ interface DashboardStats {
   total_items: number;
   total_areas: number;
   needs_organizing: number;
+  possibly_missing_items: number;
 }
 
 function useDashboardStats(locationId: string | null) {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const refreshKey = useRefreshOn(Events.BINS, Events.AREAS);
+  const refreshKey = useRefreshOn(Events.BINS, Events.AREAS, Events.CHECKOUTS);
 
   useEffect(() => {
     if (!locationId) {
@@ -32,7 +33,7 @@ function useDashboardStats(locationId: string | null) {
     setIsLoading(true);
     apiFetch<DashboardStats>(`/api/locations/${locationId}/stats`)
       .then((data) => { if (!cancelled) { setStats(data); setIsLoading(false); } })
-      .catch(() => { if (!cancelled) setIsLoading(false); });
+      .catch(() => { if (!cancelled) { setStats(null); setIsLoading(false); } });
     return () => { cancelled = true; };
   }, [locationId, refreshKey]);
 
@@ -88,5 +89,5 @@ export function useDashboard() {
 
   const isLoading = binsLoading || statsLoading || checkoutsLoading;
 
-  return { totalBins, totalItems, totalAreas, needsOrganizing, checkouts, checkoutCount: checkouts.length, recentlyScanned, scanTimeMap, pinnedBins, isLoading };
+  return { totalBins, totalItems, totalAreas, needsOrganizing, possiblyMissingCount: stats?.possibly_missing_items ?? 0, checkouts, checkoutCount: checkouts.length, recentlyScanned, scanTimeMap, pinnedBins, isLoading };
 }
