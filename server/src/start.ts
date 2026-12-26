@@ -1,6 +1,7 @@
 import { getEngine } from './db/init.js';
 import { initialize } from './db.js';
 import { createApp } from './index.js';
+import { startAnalysisWorker } from './lib/backgroundAnalysis.js';
 import { startBackupScheduler, stopBackupScheduler } from './lib/backup.js';
 import { config } from './lib/config.js';
 import { seedDemoData } from './lib/demoSeed.js';
@@ -65,6 +66,7 @@ if (config.demoMode) {
 
 // Track timer handles for cleanup during shutdown
 const timers: { timeouts: NodeJS.Timeout[]; intervals: NodeJS.Timeout[] } = { timeouts: [], intervals: [] };
+const stopAnalysisWorker = startAnalysisWorker();
 
 const server = app.listen(config.port, () => {
   log.info(`API server listening on port ${config.port}`);
@@ -98,6 +100,7 @@ const server = app.listen(config.port, () => {
 
 const shutdown = () => {
   log.info('Shutting down gracefully...');
+  stopAnalysisWorker();
   server.close(() => {
     // Stop all scheduled jobs
     stopBackupScheduler();

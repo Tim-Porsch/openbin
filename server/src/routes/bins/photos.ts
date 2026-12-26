@@ -47,14 +47,28 @@ router.post('/:id/photos', asyncHandler(async (req, res, next) => {
   if (!access) {
     throw new NotFoundError('Bin not found');
   }
-  if (countResult.rows[0].cnt >= config.maxPhotosPerBin) {
-    throw new QuotaExceededError('BIN_PHOTO_LIMIT', `Maximum ${config.maxPhotosPerBin} photos per bin`);
-  }
-
   await Promise.all([
     requireMemberOrAbove(access.locationId, userId, 'upload photos'),
     assertLocationWritable(access.locationId),
   ]);
+
+  // An upload may have committed even if the mobile client lost the response.
+  // Scope the retry key to this creator and bin, and check before enforcing the cap.
+  const key = req.get('X-Photo-Upload-Id');
+  if (key) {
+    if (!/^[a-f0-9]{32}$/.test(key)) throw new ValidationError('Invalid photo upload ID');
+    const hex = crypto.createHash('sha256').update(JSON.stringify([userId, binId, key])).digest('hex');
+    const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+    const prior = await query('SELECT id FROM photos WHERE id=$1 AND bin_id=$2 AND created_by=$3', [id, binId, userId]);
+    if (prior.rows.length) {
+      res.json({ id });
+      return;
+    }
+    res.locals.uploadPhotoId = id;
+  }
+  if (countResult.rows[0].cnt >= config.maxPhotosPerBin) {
+    throw new QuotaExceededError('BIN_PHOTO_LIMIT', `Maximum ${config.maxPhotosPerBin} photos per bin`);
+  }
 
   res.locals.binAccess = access;
 
@@ -108,7 +122,7 @@ router.post('/:id/photos', asyncHandler(async (req, res, next) => {
     ? `${crypto.randomUUID()}${MIME_TO_EXT[file.mimetype] || '.jpg'}`
     : file.filename;
   const storagePath = path.join(binId, photoFilename);
-  const photoId = crypto.randomUUID();
+  const photoId = res.locals.uploadPhotoId ?? crypto.randomUUID();
 
   const thumbFilename = `${path.basename(photoFilename, path.extname(photoFilename))}_thumb.webp`;
   let thumbPath: string | null = null;

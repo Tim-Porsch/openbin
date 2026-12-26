@@ -23,6 +23,7 @@
 ## Features
 
 - **AI assisted autofill** — Capture photos, and the assistant autofills the items in each bin. Bring your own AI.
+- **Background analysis** — With vision AI configured, choose **Save & analyze in background** for new bins. Add an optional description per photo group. Wait for save confirmation, then close the app. The API server processes the queue across restarts, retries transient failures and keeps manual edits. Check progress, retry or cancel from the dashboard or bin page. No separate worker service is required.
 - **Natural language commands** — "Add batteries to the tools bin" or "Create a bin with widgets x, y, and z".
 - **AI reorganization** — Let the assistant suggest how to restructure an entire location's bins, areas, and tags in bulk.
 - **Print & scan QR labels** — Generate customizable QR label sheets or name cards, stick them on bins, scan to see contents.

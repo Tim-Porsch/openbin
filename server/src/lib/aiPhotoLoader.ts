@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';
 import { query } from '../db.js';
+import { config } from './config.js';
 import { safePath } from './pathSafety.js';
+import { storage } from './storage.js';
 import { PHOTO_STORAGE_PATH } from './uploadConfig.js';
 
 interface LoadedPhotos {
@@ -18,7 +20,7 @@ export async function loadPhotosForAnalysis(ids: string[], userId: string): Prom
     `SELECT p.id, p.storage_path, p.mime_type, b.location_id FROM photos p
      JOIN bins b ON b.id = p.bin_id
      JOIN location_members lm ON lm.location_id = b.location_id AND lm.user_id = $${ids.length + 1}
-     WHERE p.id IN (${placeholders})
+      WHERE p.id IN (${placeholders}) AND b.deleted_at IS NULL
        AND (b.visibility = 'location' OR b.created_by = $${ids.length + 1})`,
     [...ids, userId]
   );
@@ -35,7 +37,7 @@ export async function loadPhotosForAnalysis(ids: string[], userId: string): Prom
       if (!filePath) {
         throw Object.assign(new Error('Invalid photo path'), { statusCode: 404 });
       }
-      const buffer = await fs.readFile(filePath);
+      const buffer = config.storageBackend === 's3' ? await storage.read(row.storage_path) : await fs.readFile(filePath);
       return { buffer, mimeType: row.mime_type as string };
     })
   ).catch((err) => {

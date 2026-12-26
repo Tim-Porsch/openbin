@@ -1,4 +1,4 @@
-import { query } from '../../db.js';
+import { query, type TxQueryFn } from '../../db.js';
 import { config } from '../config.js';
 import { getFeatureMap } from './features.js';
 import { Plan, type PlanTier, SubStatus } from './plan.js';
@@ -12,10 +12,10 @@ export interface AiCreditResult {
 
 export type AiCreditInfo = Omit<AiCreditResult, 'allowed'>;
 
-export async function checkAndIncrementAiCredits(userId: string, weight = 1): Promise<AiCreditResult> {
+export async function checkAndIncrementAiCredits(userId: string, weight = 1, tx: TxQueryFn = query): Promise<AiCreditResult> {
   if (config.selfHosted) return { allowed: true, used: 0, limit: 0, resetsAt: null };
 
-  const result = await query<{ plan: number; sub_status: number; ai_credits_used: number; ai_credits_reset_at: string | null; active_until: string | null }>(
+  const result = await tx<{ plan: number; sub_status: number; ai_credits_used: number; ai_credits_reset_at: string | null; active_until: string | null }>(
     'SELECT plan, sub_status, ai_credits_used, ai_credits_reset_at, active_until FROM users WHERE id = $1',
     [userId],
   );
@@ -34,7 +34,7 @@ export async function checkAndIncrementAiCredits(userId: string, weight = 1): Pr
   // Trial (Plus only): lifetime credits — no monthly reset
   if (plan === Plan.PLUS && sub_status === SubStatus.TRIAL) {
     const trialLimit = config.planLimits.trialAiCredits;
-    const updated = await query<{ ai_credits_used: number }>(
+    const updated = await tx<{ ai_credits_used: number }>(
       'UPDATE users SET ai_credits_used = ai_credits_used + $3 WHERE id = $1 AND ai_credits_used + $3 <= $2 RETURNING ai_credits_used',
       [userId, trialLimit, weight],
     );
@@ -47,7 +47,7 @@ export async function checkAndIncrementAiCredits(userId: string, weight = 1): Pr
   // Atomic reset-check-and-increment in a single query to prevent TOCTOU.
   const nowIso = new Date().toISOString();
   const nextReset = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-  const updated = await query<{ ai_credits_used: number; ai_credits_reset_at: string }>(
+  const updated = await tx<{ ai_credits_used: number; ai_credits_reset_at: string }>(
     `UPDATE users SET
       ai_credits_used = CASE
         WHEN ai_credits_reset_at IS NULL OR ai_credits_reset_at <= $3 THEN $5

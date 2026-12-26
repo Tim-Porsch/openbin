@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
+import backgroundRouter from './background.js';
 import imageRouter from './image.js';
 import reorganizeRouter from './reorganize.js';
 import textRouter from './text.js';
@@ -7,6 +8,7 @@ import textRouter from './text.js';
 const router = Router();
 
 router.use(authenticate);
+router.use('/background', backgroundRouter);
 
 router.use(textRouter);
 router.use(imageRouter);

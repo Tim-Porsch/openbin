@@ -17,6 +17,7 @@ beforeAll(async () => {
 });
 
 const TABLES = [
+  'background_analysis',
   'email_log',
   'refresh_tokens',
   'scan_history',

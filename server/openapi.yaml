@@ -3661,6 +3661,10 @@ paths:
       summary: Upload a photo to a bin
       description: Accepts JPEG, PNG, or WebP up to 5MB.
       parameters:
+        - name: X-Photo-Upload-Id
+          in: header
+          description: Random key for a single upload. Reuse only for retries of the same photo on the same bin.
+          schema: { type: string, pattern: '^[a-f0-9]{32}$' }
         - name: id
           in: path
           required: true
@@ -3679,6 +3683,8 @@ paths:
                   type: string
                   format: binary
       responses:
+        '200':
+          description: Previously uploaded photo ID for a repeated upload key
         '201':
           description: Photo uploaded
           content:
@@ -6612,6 +6618,75 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/RateLimited'
+
+  /ai/background:
+    post:
+      tags: [AI]
+      summary: Queue a durable background analysis of a new empty bin
+      description: |
+        Submit after uploading every photo. Requires the creator's write access and AI access.
+        The photo IDs must match all current photos. Only userText, which must be the saved
+        note suffix, is sent along with photos. Repeating a request for the same bin does not
+        enqueue another job. Manual edits invalidate pending results.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [binId, name, photoIds, rename]
+              properties:
+                binId: { type: string }
+                name: { type: string, description: Current bin name }
+                rename: { type: boolean, description: Replace a temporary name with the suggested name }
+                photoIds: { type: array, minItems: 1, items: { type: string } }
+                userText: { type: string, maxLength: 5000 }
+      responses:
+        '202': { description: Accepted or already queued }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Bin no longer eligible or photos changed }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    get:
+      tags: [AI]
+      summary: List the caller's current and recent background jobs
+      parameters:
+        - { name: locationId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Active jobs and outcomes from the past seven days
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count: { type: integer }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        binId: { type: string }
+                        name: { type: string }
+                        status: { type: string, enum: [queued, running, failed, changed, done] }
+                        message: { type: string }
+  /ai/background/{binId}/retry:
+    post:
+      tags: [AI]
+      summary: Retry a failed analysis using the original input
+      parameters:
+        - { name: binId, in: path, required: true, schema: { type: string } }
+      responses:
+        '202': { description: Queued }
+        '409': { description: No failed job to retry }
+  /ai/background/{binId}:
+    delete:
+      tags: [AI]
+      summary: Cancel or dismiss the caller's analysis without deleting the bin or photos
+      parameters:
+        - { name: binId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Cancelled or dismissed }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /ai/inventory/stream:
     post:
