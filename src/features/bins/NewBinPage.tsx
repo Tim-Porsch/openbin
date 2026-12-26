@@ -4,6 +4,7 @@ import { useToast } from '@/components/ui/toast';
 import { setCapturedReturnTarget } from '@/features/capture/capturedPhotos';
 import { useReopenCreateOnCapture } from '@/features/capture/useAutoOpenOnCapture';
 import { useActiveLocation } from '@/features/locations/useLocations';
+import { useTerminology } from '@/lib/terminology';
 import type { BinCreateFormData } from './BinCreateForm';
 import { BinCreateForm } from './BinCreateForm';
 import { createBinWithPhotos } from './createBinWithPhotos';
@@ -15,6 +16,7 @@ export function NewBinPage() {
   const { showToast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   const activeLocation = useActiveLocation();
+  const t = useTerminology();
 
   const [initialPhotos, setInitialPhotos] = useState<File[] | null>(null);
   const [initialGroups, setInitialGroups] = useState<number[] | null>(null);
@@ -87,7 +89,11 @@ export function NewBinPage() {
   if (!activeLocation) return null;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="mx-auto max-w-3xl px-4 py-4">
+      <header className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="shrink-0 text-2xl font-bold tracking-tight">New {t.bin}</h1>
+        <span className="truncate text-sm text-[var(--text-secondary)]">{activeLocation.name}</span>
+      </header>
       <BinCreateForm
         standalonePage
         mode="full"

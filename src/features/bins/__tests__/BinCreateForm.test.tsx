@@ -287,7 +287,20 @@ describe('BinCreateForm full mode AI populate', () => {
     mocks.photos = [new File(['img'], 'bin.jpg', { type: 'image/jpeg' })];
   }
 
-  it('renders a plain text box and Populate using AI without quick-add/mic/star controls', () => {
+  it('saves a named photo snapshot with the description as notes without running AI', () => {
+    enableAiWithPhoto();
+    const { onSubmit } = renderForm();
+    const name = screen.getByLabelText(/^name/i).getAttribute('placeholder');
+    expect(name).toMatch(/^Bin · /);
+    fireEvent.change(screen.getByLabelText(/items or notes/i), { target: { value: 'Router underneath' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save with note' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      name, notes: 'Router underneath', items: [], photos: mocks.photos,
+    }));
+    expect(mocks.handleAnalyze).not.toHaveBeenCalled();
+  });
+
+  it('renders the plain text fallback when recording is unavailable', () => {
     enableAiWithPhoto();
     const { container } = renderForm();
 

@@ -128,7 +128,7 @@ export function BinDetailContent({
         />
       </div>
 
-      <div className="mt-6 lg:mt-0 lg:sticky lg:top-6 lg:self-start lg:bg-[var(--bg-sidebar)] lg:border lg:border-[var(--border-subtle)] lg:rounded-[var(--radius-lg)] lg:p-5">
+      <div className="mt-4 lg:mt-0 lg:sticky lg:top-6 lg:self-start lg:bg-[var(--bg-sidebar)] lg:border lg:border-[var(--border-subtle)] lg:rounded-[var(--radius-lg)] lg:p-5">
         <BinDetailRail
           bin={bin}
           autoSave={autoSave}

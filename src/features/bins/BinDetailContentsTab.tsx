@@ -9,7 +9,7 @@ import { QuickAddWidget } from './QuickAddWidget';
 import type { useAutoSaveBin } from './useAutoSaveBin';
 import type { useQuickAdd } from './useQuickAdd';
 
-const SUBGROUP_DIVIDER = 'mt-6';
+const SUBGROUP_DIVIDER = 'mt-4 lg:mt-6';
 
 interface BinDetailContentsTabProps {
   bin: Bin;

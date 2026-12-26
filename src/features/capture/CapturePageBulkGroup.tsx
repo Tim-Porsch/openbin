@@ -20,6 +20,7 @@ function viewfinderHint(currentGroup: number, photosInCurrentGroup: number): str
 }
 
 interface InventoryCapture {
+  title?: string;
   existing?: number;
   allowDescription?: boolean;
   onDone: (files: File[], addDescription?: boolean) => void;
@@ -151,7 +152,7 @@ export function CapturePageBulkGroup({ inventory }: { inventory?: InventoryCaptu
               aria-live="polite"
               className="text-[11px] font-medium text-white/90 tracking-wide"
             >
-              {inventory ? 'Update inventory' : `Bin #${currentGroup + 1}`} · {pluralize(photosInCurrentGroup + (inventory?.existing ?? 0), 'photo')}
+              {inventory ? inventory.title ?? 'Update inventory' : `Bin #${currentGroup + 1}`} · {pluralize(photosInCurrentGroup + (inventory?.existing ?? 0), 'photo')}
             </div>
 
             <div className="flex items-center gap-2">
@@ -172,7 +173,7 @@ export function CapturePageBulkGroup({ inventory }: { inventory?: InventoryCaptu
             </div>
           </div>
 
-          <Viewfinder hint={inventory ? (remaining ? "Show all contents from different angles" : "Tap Done to compare") : remaining <= 0
+          <Viewfinder hint={inventory ? (remaining ? "Show all contents from different angles" : "Tap Done to continue") : remaining <= 0
             ? `Limit of ${MAX_AI_PHOTOS} photos reached — Done or Next bin`
             : viewfinderHint(currentGroup, photosInCurrentGroup)} />
 

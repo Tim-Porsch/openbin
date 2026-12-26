@@ -49,21 +49,26 @@ export function InventoryUpdate(props: Props) {
   const [snapshot, setSnapshot] = useState<(Props & { describe: boolean }) | null>(null);
   return (
     <>
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="mb-2 grid grid-cols-2 gap-2 sm:mb-3 sm:flex sm:flex-wrap">
         <Button
-          className="gap-2 flex-auto"
+          aria-label="Update inventory"
+          className="min-w-0 gap-1.5 px-2 text-[14px] sm:flex-auto sm:gap-2 sm:px-5 sm:text-[15px]"
           variant="outline"
           onClick={() => setSnapshot({ ...props, describe: false })}
         >
-          <Camera className="size-4" />
-          Update inventory
+          <Camera className="size-4 shrink-0" />
+          <span className="sm:hidden">Photo update</span>
+          <span className="hidden sm:inline">Update inventory</span>
         </Button>
         <Button
-          className="gap-2 flex-auto"
+          aria-label="Describe changes"
+          className="min-w-0 gap-1.5 px-2 text-[14px] sm:flex-auto sm:gap-2 sm:px-5 sm:text-[15px]"
           variant="outline"
           onClick={() => setSnapshot({ ...props, describe: true })}
         >
-          <TextCursorInput className="size-4" /> Describe changes
+          <TextCursorInput className="size-4 shrink-0" />
+          <span className="sm:hidden">Describe</span>
+          <span className="hidden sm:inline">Describe changes</span>
         </Button>
       </div>
       {snapshot && <InventorySession {...snapshot} close={() => setSnapshot(null)} />}

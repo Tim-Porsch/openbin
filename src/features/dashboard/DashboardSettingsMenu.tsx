@@ -85,7 +85,8 @@ const SECTION_TILES: SectionTile[] = [
   { key: 'showPinnedBins', label: 'Pinned', icon: Pin },
   { key: 'showRecentlyScanned', label: 'Recent scans', icon: ScanLine },
   { key: 'showCheckouts', label: 'Checked out', icon: PackageCheck },
-  { key: 'showActivity', label: 'Activity', icon: Activity, fullWidth: true },
+  { key: 'showActivity', label: 'Activity', icon: Activity },
+  { key: 'showRecentBins', label: 'Recently updated', icon: Clock },
 ];
 
 export function DashboardSettingsMenu({ settings, onUpdate, onReset, terminology }: DashboardSettingsMenuProps) {
@@ -164,7 +165,7 @@ export function DashboardSettingsMenu({ settings, onUpdate, onReset, terminology
           <div className="px-2.5 py-2">
             <div className="flex items-center gap-2">
               <Hash className="h-4 w-4 shrink-0 text-[var(--text-secondary)] opacity-60" strokeWidth={1.75} />
-              <span className="flex-1 text-[13px] text-[var(--text-primary)]">Recent {terminology.Bins}</span>
+              <span className="flex-1 text-[13px] text-[var(--text-primary)]">Recent {terminology.Bins} scanned</span>
               <span className="min-w-[28px] text-center text-[13px] tabular-nums text-[var(--text-primary)] bg-[var(--bg-input)] rounded-full px-2 py-0.5">
                 {settings.recentBinsCount}
               </span>

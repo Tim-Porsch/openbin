@@ -88,6 +88,11 @@ export function useDashboard() {
   }, [scanHistory]);
 
   const isLoading = binsLoading || statsLoading || checkoutsLoading;
+  const recentBins = useMemo(() => {
+    if (!dashSettings.showRecentBins) return [];
+    const pinned = new Set(dashSettings.showPinnedBins ? pinnedBins.map((bin) => bin.id) : []);
+    return bins.filter((bin) => bin.location_id === activeLocationId && !pinned.has(bin.id)).slice(0, 3);
+  }, [bins, activeLocationId, pinnedBins, dashSettings.showPinnedBins, dashSettings.showRecentBins]);
 
-  return { totalBins, totalItems, totalAreas, needsOrganizing, possiblyMissingCount: stats?.possibly_missing_items ?? 0, checkouts, checkoutCount: checkouts.length, recentlyScanned, scanTimeMap, pinnedBins, isLoading };
+  return { totalBins, totalItems, totalAreas, needsOrganizing, possiblyMissingCount: stats?.possibly_missing_items ?? 0, checkouts, checkoutCount: checkouts.length, recentlyScanned, scanTimeMap, pinnedBins, recentBins, isLoading };
 }

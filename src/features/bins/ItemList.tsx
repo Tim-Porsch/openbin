@@ -369,6 +369,9 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
     ? `${filteredItems.length} of ${displayItems.length} ${itemWord}`
     : `${displayItems.length} ${itemWord}`;
   const showSortHeaders = !readOnly && effectiveItems.length >= 2;
+  // Only read-only lists can omit the qty column when every item lacks a quantity;
+  // editable rows always keep their quantity inputs.
+  const showQtyColumn = !readOnly || displayItems.some((item) => item.quantity != null);
 
   return (
     <div>
@@ -407,18 +410,22 @@ export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenE
           {emptyMessage ?? (readOnly ? 'No items' : 'No items yet — add one below')}
         </p>
       ) : (
-        <div className="rounded-[var(--radius-sm)] bg-[var(--bg-input)] border border-[var(--border-flat)] overflow-hidden">
+        <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-transparent overflow-hidden sm:border-[var(--border-flat)] sm:bg-[var(--bg-input)] max-sm:[&_button[aria-label='Item_actions']]:opacity-70">
           {displayItems.length > 0 && (
-            <div className="row-tight min-h-[44px] px-3.5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-hover)]">
+            <div className="row-tight min-h-[44px] px-3.5 py-2 border-b border-[var(--border-subtle)] bg-transparent sm:bg-[var(--bg-hover)]">
               {showSortHeaders ? (
                 <>
                   <SortHeader label="Name" column="name" currentColumn={sortColumn} currentDirection={sortDirection} onSort={handleHeaderSort} className="flex-1" />
-                  <SortHeader label="Qty" column="qty" currentColumn={sortColumn} currentDirection={sortDirection} onSort={handleHeaderSort} defaultDirection="desc" className={cn(QTY_COL_WIDTH, 'justify-end')} />
+                  {showQtyColumn && (
+                    <SortHeader label="Qty" column="qty" currentColumn={sortColumn} currentDirection={sortDirection} onSort={handleHeaderSort} defaultDirection="desc" className={cn(QTY_COL_WIDTH, 'justify-end')} />
+                  )}
                 </>
               ) : (
                 <>
                   <span className="ui-col-header flex-1">Name</span>
-                  <span className={cn('ui-col-header', QTY_COL_WIDTH, 'text-right')}>Qty</span>
+                  {showQtyColumn && (
+                    <span className={cn('ui-col-header', QTY_COL_WIDTH, 'text-right')}>Qty</span>
+                  )}
                 </>
               )}
               {!readOnly && (

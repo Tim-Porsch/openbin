@@ -7,6 +7,7 @@ import { AiConfiguredIndicator, InlineAiSetup } from '@/features/ai/InlineAiSetu
 import { useAiProviderSetup } from '@/features/ai/useAiProviderSetup';
 import { useAiSettings } from '@/features/ai/useAiSettings';
 import { useAreaList } from '@/features/areas/useAreas';
+import { CapturePageBulkGroup } from '@/features/capture/CapturePageBulkGroup';
 import { setCapturedReturnTarget } from '@/features/capture/capturedPhotos';
 import { PhotoDescription } from '@/features/photos/PhotoDescription';
 import { useAiEnabled } from '@/lib/aiToggle';
@@ -91,8 +92,13 @@ export function BinCreateForm({
 
   const navigate = useNavigate();
   const location = useLocation();
+  const [addingPhotos, setAddingPhotos] = useState(false);
 
   function handleCameraClick() {
+    if (hasDraft) {
+      setAddingPhotos(true);
+      return;
+    }
     setCapturedReturnTarget('bin-create');
     navigate('/capture', { state: { returnTo: location.pathname } });
   }
@@ -118,6 +124,7 @@ export function BinCreateForm({
   const [nameError, setNameError] = useState<string | null>(null);
   // Plain text passed to AI as items/notes context; kept after AI fills so it can be refined and re-run.
   const [aiInputText, setAiInputText] = useState('');
+  const [startedAt] = useState(() => new Date());
   const [voiceBusy, setVoiceBusy] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const [textFeedback, setTextFeedback] = useState('');
@@ -242,6 +249,14 @@ export function BinCreateForm({
   const formBusy = analyzing || deferredAiFill.confirmPhase === 'locking' || submitting;
   const busy = formBusy || voiceBusy;
   const lines = aiInputText.split('\n').map((line) => line.trim()).filter(Boolean);
+  const photoName = isFull && photos.length
+    ? `${t.Bin} · ${startedAt.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+    : '';
+  const canSavePhoto = !!photoName && !name.trim();
+  const pendingText = aiInputText.trim() !== appliedAiTextRef.current ? aiInputText.trim() : '';
+  const saveAsNote = !!photoName && !!pendingText && !aiFill.filled.size;
+  const hasDraft = !!(photos.length || name || items.length || aiInputText || notes || areaId ||
+    tags.length || icon || color || cardStyle || visibility === 'private' || Object.keys(customFields).length);
 
   function applyText(target: 'items' | 'notes') {
     if (busy || !lines.length) return;
@@ -278,8 +293,7 @@ export function BinCreateForm({
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    const pendingAiText = aiInputText.trim();
-    if (pendingAiText && pendingAiText !== appliedAiTextRef.current) {
+    if (pendingText && !saveAsNote) {
       setAiTextError(aiReady && photos.length
         ? 'Tap Populate using AI to apply your text, add it as items, or move it to Notes.'
         : 'Add your text as items or move it to Notes before creating.');
@@ -287,11 +301,18 @@ export function BinCreateForm({
       return;
     }
     setAiTextError(null);
-    if (!name.trim()) return;
+    const savedName = name.trim() || photoName;
+    if (!savedName) return;
+    const savedNotes = saveAsNote ? [notes.trim(), pendingText].filter(Boolean).join('\n') : notes.trim();
+    if (savedNotes.length > 10000) {
+      setAiTextError('Combined notes exceed 10,000 characters. Shorten the text first.');
+      textRef.current?.focus();
+      return;
+    }
     onSubmit({
-      name: name.trim(),
+      name: savedName,
       items: binItemsToPayload(items),
-      notes: notes.trim(),
+      notes: savedNotes,
       tags,
       areaId,
       icon,
@@ -301,6 +322,20 @@ export function BinCreateForm({
       customFields,
       photos,
     });
+  }
+
+  if (addingPhotos) {
+    return (
+      <CapturePageBulkGroup inventory={{
+        title: `New ${t.bin}`,
+        existing: photos.length,
+        onCancel: () => setAddingPhotos(false),
+        onDone: (files) => {
+          addPhotosFromFiles(files);
+          setAddingPhotos(false);
+        },
+      }} />
+    );
   }
 
   if (wizard.wizardActive) {
@@ -338,7 +373,7 @@ export function BinCreateForm({
     onRemovePhoto: handleRemovePhoto,
     onCameraClick: handleCameraClick,
     onFilesDropped: addPhotosFromFiles,
-    onMultiFileSelection: wizard.promoteFiles,
+    onMultiFileSelection: hasDraft ? undefined : wizard.promoteFiles,
     analyzing,
   };
 
@@ -381,7 +416,7 @@ export function BinCreateForm({
                 {aiTextError}
               </p>
             )}
-            <fieldset disabled={voiceBusy} className="min-w-0 pt-2">
+            <fieldset disabled={voiceBusy} className={cn('min-w-0 pt-2', !photos.length && 'hidden')}>
               <BinAiFillSection
                 analyzing={analyzing}
                 analyzeError={analyzeError}
@@ -432,21 +467,21 @@ export function BinCreateForm({
             style={aiFill.styleFor('name', 0)}
           >
             <div className="flex items-center justify-between">
-              <label htmlFor="bin-name" className={sectionHeader}>Name</label>
+              <label htmlFor="bin-name" className={sectionHeader}>Name{photoName && ' (optional)'}</label>
               {aiFill.filled.has('name') && <AiBadge onUndo={() => handleUndoAiField('name')} />}
             </div>
             <Input
               id="bin-name"
               value={name}
               onChange={(e) => { setName(e.target.value); setNameError(null); }}
-              onBlur={() => { if (!name.trim()) setNameError('Name is required'); }}
-              placeholder="e.g., Holiday Decorations"
+              onBlur={() => { if (!name.trim() && !photoName) setNameError('Name is required'); }}
+              placeholder={photoName || 'e.g., Holiday Decorations'}
               maxLength={255}
-              required
-              aria-invalid={!!nameError}
-              className={cn(nameError && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]')}
+              required={!photoName}
+              aria-invalid={!photoName && !!nameError}
+              className={cn(!photoName && nameError && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]')}
             />
-            {nameError && (
+            {!photoName && nameError && (
               <p role="alert" className="text-[12px] text-[var(--destructive)]">
                 {nameError}
               </p>
@@ -456,6 +491,7 @@ export function BinCreateForm({
           {/* Items */}
           <div
             className={cn('space-y-2', aiFill.filled.has('items') && 'ai-field-fill')}
+            hidden={!items.length && !aiFill.filled.has('items')}
             style={aiFill.styleFor('items', 1)}
           >
             <ItemList
@@ -546,8 +582,8 @@ export function BinCreateForm({
               Cancel
             </Button>
           )}
-          <Button type="submit" disabled={!name.trim() || busy}>
-            {submitting ? 'Creating...' : (submitLabel ?? 'Create')}
+          <Button type="submit" variant={canSavePhoto && aiReady ? 'outline' : 'default'} disabled={(!name.trim() && !photoName) || busy}>
+            {submitting ? 'Creating...' : (submitLabel ?? (saveAsNote ? 'Save with note' : canSavePhoto ? `Save ${photos.length === 1 ? 'photo' : 'photos'}` : 'Create'))}
           </Button>
         </div>
       ) : (

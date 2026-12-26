@@ -201,7 +201,7 @@ export function BinListPage() {
                 <Button
                   onClick={() => setCreateOpen(true)}
                   size="icon"
-                  className="h-10 w-10 rounded-[var(--radius-sm)]"
+                  className="hidden lg:inline-flex h-10 w-10 rounded-[var(--radius-sm)]"
                   aria-label={`New ${t.bin}`}
                 >
                   <Plus className="h-5 w-5" />

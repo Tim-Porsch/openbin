@@ -239,6 +239,20 @@ describe('ItemList column header position', () => {
     expect(screen.getByText('Qty')).toBeInTheDocument();
   });
 
+  it('hides the Qty header in readOnly lists when no item has a quantity', () => {
+    render(<ItemList items={[{ id: '1', name: 'Nails', quantity: null }, { id: '2', name: 'Tape', quantity: null }]} readOnly />);
+    expect(screen.getByText('Name')).toBeInTheDocument();
+    expect(screen.queryByText('Qty')).not.toBeInTheDocument();
+  });
+
+  it('keeps the Qty input and header in editable lists even when quantities are empty', () => {
+    const onItemsChange = vi.fn();
+    render(<ItemList items={[{ id: '1', name: 'Nails', quantity: null }]} onItemsChange={onItemsChange} />);
+    expect(screen.getByText('Name')).toBeInTheDocument();
+    expect(screen.getByText('Qty')).toBeInTheDocument();
+    expect(screen.getByLabelText('Quantity')).toBeInTheDocument();
+  });
+
   it('does not render column header when list is empty', () => {
     const onItemsChange = vi.fn();
     render(<ItemList items={[]} onItemsChange={onItemsChange} />);

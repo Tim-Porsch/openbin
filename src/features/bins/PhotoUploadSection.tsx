@@ -1,4 +1,4 @@
-import { Camera, Image, Plus, X } from 'lucide-react';
+import { Camera, Image, X } from 'lucide-react';
 import { useState } from 'react';
 import { MAX_AI_PHOTOS } from '@/features/ai/aiConstants';
 import { cn, focusRing } from '@/lib/utils';
@@ -74,7 +74,18 @@ export function PhotoUploadSection({
 			/>
 
 			{photos.length === 0 ? (
-				// biome-ignore lint/a11y/useSemanticElements: button can't receive drag events needed for drop zone
+				<div className="grid gap-3 sm:grid-cols-2">
+					{onCameraClick && (
+						<button
+							type="button"
+							onClick={onCameraClick}
+							className={cn(focusRing, 'flex items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--accent)] px-4 py-4 text-base font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)] sm:flex-col')}
+						>
+							<Camera className="size-5 sm:size-7" />
+							Open camera
+						</button>
+					)}
+				{/* biome-ignore lint/a11y/useSemanticElements: keyboard accessible drag-and-drop target */}
 				<div
 					role="button"
 					tabIndex={0}
@@ -90,55 +101,36 @@ export function PhotoUploadSection({
 						}
 					}}
 					className={cn(
-						'flex flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border-2 border-dashed py-4 px-4 transition-colors text-center cursor-pointer',
+						'flex items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed p-4 transition-colors text-center cursor-pointer sm:flex-col',
+						!onCameraClick && 'sm:col-span-2',
 						focusRing,
 						isDragging
 							? 'border-[var(--accent)] bg-[var(--accent)]/5 text-[var(--accent)]'
 							: 'border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:border-[var(--accent)] hover:text-[var(--accent)] active:border-[var(--accent)] active:bg-[var(--accent)]/5 active:text-[var(--accent)]'
 					)}
 				>
-					<Image className="h-6 w-6" />
+					<Image className="size-5 sm:size-7" />
 					<div>
 						<p className="text-[14px] font-medium">
-							<span className="sm:hidden">Tap to add photos</span>
+							<span className="sm:hidden">Add from gallery</span>
 							<span className="hidden sm:inline">Drag &amp; drop or click to add photos</span>
 						</p>
-						<p className="text-[12px] mt-0.5 text-[var(--text-tertiary)]">
-							Multiple photos improve AI accuracy
-						</p>
 					</div>
-					{onCameraClick && (
-						<button
-							type="button"
-							onClick={(e) => {
-								e.stopPropagation();
-								onCameraClick();
-							}}
-							onKeyDown={(e) => e.stopPropagation()}
-							className={cn(
-								'flex items-center justify-center gap-2 rounded-[var(--radius-md)] min-h-[44px] px-5 py-2.5 text-[14px] font-medium transition-colors mt-1',
-								'sm:border sm:border-[var(--border-flat)] sm:bg-transparent sm:text-[var(--text-secondary)] sm:hover:border-[var(--accent)] sm:hover:text-[var(--accent)]',
-								'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)] active:bg-[var(--accent-active)] sm:bg-transparent sm:text-[var(--text-secondary)]'
-							)}
-						>
-							<Camera className="h-4 w-4" />
-							Camera
-						</button>
-					)}
+				</div>
 				</div>
 			) : (
 				<div className="space-y-2">
-					<div className="grid grid-cols-3 gap-2">
+					<div className={cn('grid gap-2', photos.length === 1 ? 'grid-cols-1' : 'grid-cols-3 sm:grid-cols-5')}>
 						{photoPreviews.map((preview, i) => (
 							<div
 								// biome-ignore lint/suspicious/noArrayIndexKey: preview blobs have no stable identity
 								key={i}
-								className="group relative aspect-square"
+								className={cn('group relative', photos.length === 1 ? 'h-40 sm:h-52' : 'aspect-square')}
 							>
 								<img
 									src={preview}
 									alt={`Preview ${i + 1}`}
-									className="h-full w-full object-cover rounded-[var(--radius-md)]"
+									className={cn('h-full w-full rounded-[var(--radius-md)]', photos.length === 1 ? 'object-contain bg-[var(--bg-input)]' : 'object-cover')}
 								/>
 								{!analyzing && (
 									<button
@@ -152,18 +144,8 @@ export function PhotoUploadSection({
 								)}
 							</div>
 						))}
-						{photos.length < MAX_AI_PHOTOS && (
-							<button
-								type="button"
-								onClick={() => fileInputRef.current?.click()}
-								className="aspect-square flex items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
-								aria-label="Add more photos"
-							>
-								<Plus className="h-5 w-5" />
-							</button>
-						)}
 					</div>
-					<div className="flex gap-2">
+					{photos.length < MAX_AI_PHOTOS && !analyzing && <div className="flex gap-2">
 						{onCameraClick && (
 							<button
 								type="button"
@@ -182,7 +164,7 @@ export function PhotoUploadSection({
 							<Image className="h-3.5 w-3.5" />
 							Add from gallery
 						</button>
-					</div>
+					</div>}
 				</div>
 			)}
 		</div>

@@ -14,6 +14,7 @@ vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ user: { id: 'u1', displayName: 'U', email: 'u@x', avatarUrl: null, createdAt: '', updatedAt: '' } }),
 }));
 vi.mock('@/features/locations/useLocations', () => ({
+  useLocationList: () => ({ locations: [] }),
   useActiveLocation: () => ({ id: 'loc-1', name: 'Home', term_bin: 'bin' }),
 }));
 

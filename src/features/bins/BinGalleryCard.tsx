@@ -20,13 +20,18 @@ export function BinGalleryCard({
   sort,
   filters,
   isVisible,
-}: BinCompactCardProps) {
+  compactOnMobile = false,
+}: BinCompactCardProps & { compactOnMobile?: boolean }) {
   const { theme } = useTheme();
   const Icon = resolveIcon(bin.icon);
   const [failed, setFailed] = useState<string>();
   const cover = bin.cover_photo_id;
   const fallback = getCardRenderProps(bin.color, '', theme);
   const queryActive = searchQuery.trim().length > 0;
+  const preview = !queryActive && isVisible?.('items') !== false
+    ? bin.items.slice(0, 3).map((item) => item.name).join(' · ')
+    : '';
+  const showPhoto = cover && cover !== failed;
   const matchingItems =
     queryActive && isVisible?.('items') !== false
       ? getMatchingItems(bin.items, searchQuery)
@@ -49,16 +54,22 @@ export function BinGalleryCard({
     >
       <button
         type="button"
-        className="w-full h-full flex flex-col text-left focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-[var(--accent)] select-none"
+        className={cn(
+          'w-full h-full flex text-left focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-[var(--accent)] select-none',
+          compactOnMobile ? 'items-center gap-3 p-2 sm:flex-col sm:gap-0 sm:p-0' : 'flex-col',
+        )}
         onClick={handleClick}
         aria-pressed={selectable ? selected : undefined}
         {...longPress}
       >
         <span
-          className="relative grid place-items-center w-full aspect-[4/3] overflow-hidden bg-[var(--bg-input)]"
+          className={cn(
+            'relative grid shrink-0 place-items-center overflow-hidden bg-[var(--accent)]/7',
+            compactOnMobile ? 'size-[72px] rounded-[var(--radius-sm)] sm:h-auto sm:w-full sm:aspect-[16/10] sm:rounded-none' : 'w-full aspect-[4/3]',
+          )}
           style={fallback.style}
         >
-          {cover && cover !== failed ? (
+          {showPhoto ? (
             <img
               src={getPhotoThumbUrl(cover)}
               loading="lazy"
@@ -68,8 +79,13 @@ export function BinGalleryCard({
               onError={() => setFailed(cover)}
               className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
             />
+          ) : preview ? (
+            <span className="flex min-w-0 flex-col items-center gap-2 px-3 text-center" style={{ color: fallback.primaryColor }}>
+              <Icon className={cn('size-7 opacity-80', !bin.color && 'text-[var(--accent)]')} strokeWidth={1.6} />
+              <span className={cn('line-clamp-2 text-[13px] leading-snug break-words', compactOnMobile && 'max-sm:hidden')}>{preview}</span>
+            </span>
           ) : (
-            <Icon className="size-12 opacity-70" style={{ color: fallback.primaryColor }} strokeWidth={1.4} />
+            <Icon className="size-10 opacity-70" style={{ color: fallback.primaryColor }} strokeWidth={1.4} />
           )}
           {Number(bin.photo_count) > 0 && (
             <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-1 text-[11px] text-white">
@@ -84,10 +100,13 @@ export function BinGalleryCard({
             </span>
           )}
         </span>
-        <span className="flex flex-col w-full flex-1 p-3 gap-1.5">
+        <span className={cn('flex min-w-0 flex-col w-full flex-1 p-3 gap-1.5', compactOnMobile && 'max-sm:p-0 max-sm:pr-1 max-sm:gap-1')}>
           <span className="font-semibold text-[15px] leading-snug line-clamp-2 break-words">
             <Highlight text={bin.name} query={searchQuery} />
           </span>
+          {compactOnMobile && preview && (
+            <span className="truncate text-[13px] text-[var(--text-secondary)] sm:hidden">{preview}</span>
+          )}
           {isVisible?.('area') !== false && bin.area_name && (
             <span className="flex items-center gap-1 text-[13px] text-[var(--text-secondary)]">
               <MapPin className="size-3.5 shrink-0" />
@@ -103,7 +122,7 @@ export function BinGalleryCard({
               className="text-[var(--text-secondary)]"
             />
           )}
-          <span className="mt-auto pt-1.5 flex flex-wrap items-center gap-1 text-xs text-[var(--text-secondary)]">
+          <span className={cn('mt-auto pt-1.5 flex flex-wrap items-center gap-1 text-xs text-[var(--text-secondary)]', compactOnMobile && 'max-sm:hidden')}>
             {isVisible?.('items') !== false && pluralize(bin.items.length, 'item')}
             <span className="ml-auto font-mono text-[11px] tracking-wide rounded px-1.5 py-0.5 bg-[var(--bg-input)]">
               {bin.short_code}

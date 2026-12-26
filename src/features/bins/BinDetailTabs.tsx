@@ -119,7 +119,7 @@ export function BinDetailTabs({
         role="tabpanel"
         id={`${tabsId}-panel-${tab}`}
         aria-labelledby={`${tabsId}-tab-${tab}`}
-        className="pt-4 motion-safe:animate-fade-in"
+        className="pt-2 motion-safe:animate-fade-in sm:pt-4"
       >
         {tab === 'contents' && (
           <BinDetailContentsTab

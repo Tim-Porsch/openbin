@@ -9,6 +9,7 @@ export interface DashboardSettings {
   showNeedsOrganizing: boolean;
   showSavedViews: boolean;
   showPinnedBins: boolean;
+  showRecentBins: boolean;
   showRecentlyScanned: boolean;
   showCheckouts: boolean;
   showActivity: boolean;
@@ -37,6 +38,7 @@ export function useDashboardSettings() {
     showNeedsOrganizing: preferences.dashboard_show_needs_organizing,
     showSavedViews: preferences.dashboard_show_saved_views,
     showPinnedBins: preferences.dashboard_show_pinned_bins,
+    showRecentBins: preferences.dashboard_show_recent_bins,
     showRecentlyScanned: preferences.dashboard_show_recently_scanned,
     showCheckouts: preferences.dashboard_show_checkouts,
     showActivity: preferences.dashboard_show_activity,
@@ -53,6 +55,7 @@ export function useDashboardSettings() {
     if (patch.showNeedsOrganizing !== undefined) dbPatch.dashboard_show_needs_organizing = patch.showNeedsOrganizing;
     if (patch.showSavedViews !== undefined) dbPatch.dashboard_show_saved_views = patch.showSavedViews;
     if (patch.showPinnedBins !== undefined) dbPatch.dashboard_show_pinned_bins = patch.showPinnedBins;
+    if (patch.showRecentBins !== undefined) dbPatch.dashboard_show_recent_bins = patch.showRecentBins;
     if (patch.showRecentlyScanned !== undefined) dbPatch.dashboard_show_recently_scanned = patch.showRecentlyScanned;
     if (patch.showCheckouts !== undefined) dbPatch.dashboard_show_checkouts = patch.showCheckouts;
     if (patch.showActivity !== undefined) dbPatch.dashboard_show_activity = patch.showActivity;
@@ -68,6 +71,7 @@ export function useDashboardSettings() {
       dashboard_show_needs_organizing: DEFAULT_PREFERENCES.dashboard_show_needs_organizing,
       dashboard_show_saved_views: DEFAULT_PREFERENCES.dashboard_show_saved_views,
       dashboard_show_pinned_bins: DEFAULT_PREFERENCES.dashboard_show_pinned_bins,
+      dashboard_show_recent_bins: DEFAULT_PREFERENCES.dashboard_show_recent_bins,
       dashboard_show_recently_scanned: DEFAULT_PREFERENCES.dashboard_show_recently_scanned,
       dashboard_show_checkouts: DEFAULT_PREFERENCES.dashboard_show_checkouts,
       dashboard_show_activity: DEFAULT_PREFERENCES.dashboard_show_activity,

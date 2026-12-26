@@ -8,6 +8,7 @@ export interface UserPreferences {
   dashboard_show_needs_organizing: boolean;
   dashboard_show_saved_views: boolean;
   dashboard_show_pinned_bins: boolean;
+  dashboard_show_recent_bins: boolean;
   dashboard_show_recently_scanned: boolean;
   dashboard_show_checkouts: boolean;
   dashboard_show_activity: boolean;
@@ -38,6 +39,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   dashboard_show_needs_organizing: true,
   dashboard_show_saved_views: true,
   dashboard_show_pinned_bins: true,
+  dashboard_show_recent_bins: true,
   dashboard_show_recently_scanned: true,
   dashboard_show_checkouts: true,
   dashboard_show_activity: true,

@@ -52,11 +52,11 @@ export function StatCard({
   const Wrapper = onClick ? 'button' : 'div';
   const isWarning = variant === 'warning';
   return (
-    <div className="flex-1">
+    <div className="min-w-0 flex-1">
       <Wrapper
         type={onClick ? 'button' : undefined}
         className={cn(
-          "w-full text-left rounded-[var(--radius-md)] px-4 py-3",
+          "flex h-full w-full flex-col items-center rounded-[var(--radius-md)] px-1 py-2.5 lg:items-start lg:px-4 lg:py-3",
           isWarning
             ? "bg-[var(--color-warning-soft)] hover:brightness-[0.97] transition-colors duration-150"
             : cn("bg-[var(--bg-input)]", onClick && "hover:bg-[var(--bg-active)] transition-colors duration-150"),
@@ -64,12 +64,12 @@ export function StatCard({
         {...(onClick ? { onClick } : {})}
       >
         <p className={cn(
-          "text-[28px] font-bold leading-tight tabular-nums",
+          "text-[21px] lg:text-[28px] font-bold leading-tight tabular-nums",
           isWarning ? "text-[var(--color-warning)]" : "text-[var(--text-primary)]",
         )}>
           {animatedValue}
         </p>
-        <p className="text-[13px] text-[var(--text-tertiary)] mt-0.5">{label}</p>
+        <p className="mt-1 max-w-full break-words text-xs leading-tight text-[var(--text-secondary)] lg:text-[13px]">{label}</p>
       </Wrapper>
     </div>
   );

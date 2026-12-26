@@ -14,6 +14,18 @@ vi.mock('@/features/ai/useAiStream', () => ({
   useAiStream: () => ({ stream: mocks.stream, clear: vi.fn(), cancel: mocks.cancel }),
 }));
 
+it('keeps full accessible names while showing compact mobile labels', () => {
+  const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
+  render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
+  const update = screen.getByRole('button', { name: 'Update inventory' });
+  const describe = screen.getByRole('button', { name: 'Describe changes' });
+  expect(update).toHaveTextContent('Photo update');
+  expect(update).toHaveTextContent('Update inventory');
+  expect(describe).toHaveTextContent('Describe');
+  expect(describe).toHaveTextContent('Describe changes');
+  expect(update.parentElement).toHaveClass('grid', 'grid-cols-2');
+});
+
 it('reviews only fresh photos and waits for explicit removal before saving', async () => {
   const bin = {
     id: 'a',
@@ -29,7 +41,7 @@ it('reviews only fresh photos and waits for explicit removal before saving', asy
       <InventoryUpdate bin={bin} photoIds={['old']} />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByText('Update inventory'));
+  fireEvent.click(screen.getByRole('button', { name: 'Update inventory' }));
   const files = [
     new File(['a'], 'one.jpg', { type: 'image/jpeg' }),
     new File(['b'], 'two.jpg', { type: 'image/jpeg' }),
@@ -86,7 +98,7 @@ it('focuses dictation, reviews only stated changes and preserves the photo set',
       <InventoryUpdate bin={bin} photoIds={['old']} />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   const field = await screen.findByRole('textbox');
   expect(document.activeElement).toBe(field);
   const description = 'Spachtelmasse aufgebraucht, zwei Rollen Klebeband dazu.';
@@ -110,7 +122,7 @@ it('combines a typed note and a photo, then allows a correction before saving', 
   const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
   mocks.stream.mockResolvedValue({ coverage: 'partial', observations: [] });
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   const description = 'Der Handschuh gehört nicht dazu.';
   fireEvent.change(await screen.findByRole('textbox'), { target: { value: description } });
   fireEvent.click(screen.getByText('Add photo'));
@@ -134,7 +146,7 @@ it('removes an individual photo at the cap, invalidates the old review and analy
   mocks.stream.mockResolvedValue({ observations: [] });
   const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   fireEvent.click(screen.getByText('Add photo'));
   const names = ['one.jpg', 'two.jpg', 'three.jpg', 'four.jpg', 'five.jpg'];
   fireEvent.change(document.querySelector('input[type=file]')!, {
@@ -171,7 +183,7 @@ it('ignores a stale AI result after a photo is removed while analyzing', async (
   );
   const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   fireEvent.click(screen.getByText('Add photo'));
   fireEvent.change(document.querySelector('input[type=file]')!, {
     target: {
@@ -203,7 +215,7 @@ it('confirms before dismissing an unsaved draft from Cancel, backdrop and Escape
   vi.stubGlobal('confirm', confirm);
   const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Added tape' } });
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(confirm).toHaveBeenCalledTimes(1);
@@ -230,7 +242,7 @@ it('corrects suggested quantities locally and never turns a cleared quantity int
     ],
   });
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'More tape and nails' } });
   fireEvent.click(screen.getByText('Review changes'));
   const tape = await screen.findByLabelText('Quantity for Tape');
@@ -257,7 +269,7 @@ it('retains a rejected removal when reviewing unchanged text again', async () =>
     observations: [{ index: 0, name: 'Tape', status: 'removed', quantity: null }],
   });
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Used tape' } });
   fireEvent.click(screen.getByText('Review changes'));
   fireEvent.click(await screen.findByRole('button', { name: 'Keep Tape' }));
@@ -280,7 +292,7 @@ it('recovers from concurrent changes with a fresh review and requires another ex
     .mockResolvedValueOnce({ results: [{ id: 'cover' }] })
     .mockResolvedValueOnce({ results: [] });
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Added tape' } });
   fireEvent.click(screen.getByText('Review changes'));
   fireEvent.click(await screen.findByText('Save inventory'));
@@ -304,7 +316,7 @@ it('does not prompt after a successful save', async () => {
   vi.stubGlobal('confirm', confirm);
   const bin = { id: 'a', name: 'Tools', location_id: 'loc', items: [] } as unknown as Bin;
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Added tape' } });
   fireEvent.click(screen.getByText('Review changes'));
   await screen.findByText('Save inventory');
@@ -329,7 +341,7 @@ it('explains photo and status impact even with no item changes and shows save er
     items: [{ id: 'p', name: 'Plaster', quantity: null }],
   } as Bin;
   render(<MemoryRouter><InventoryUpdate bin={bin} photoIds={[]} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Describe changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
   fireEvent.click(screen.getByText('Add photo'));
   fireEvent.change(document.querySelector('input[type=file]')!, {
     target: { files: [new File(['a'], 'one.jpg', { type: 'image/jpeg' })] },

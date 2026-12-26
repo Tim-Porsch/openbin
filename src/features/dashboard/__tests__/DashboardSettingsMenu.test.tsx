@@ -14,6 +14,7 @@ const baseSettings: DashboardSettings = {
   showNeedsOrganizing: false,
   showSavedViews: true,
   showPinnedBins: false,
+  showRecentBins: true,
   showRecentlyScanned: true,
   showCheckouts: false,
   showActivity: true,

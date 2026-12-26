@@ -1,4 +1,4 @@
-import { BarChart3, Bookmark, ChevronRight, Inbox, MapPin, Package, Pin, Plus, Printer, QrCode, ScanLine, Sparkles } from 'lucide-react';
+import { ArrowRight, BarChart3, Bookmark, Camera, ChevronRight, Clock, Inbox, MapPin, Package, Pin, Plus, Printer, QrCode, ScanLine, Sparkles } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { Tooltip } from '@/components/ui/tooltip';
 import { BinCard } from '@/features/bins/BinCard';
+import { BinGalleryCard } from '@/features/bins/BinGalleryCard';
 import { useBinCreateFromCapture } from '@/features/bins/useBinCreateFromCapture';
 import { buildViewSearchParams } from '@/features/bins/useBinSearchParams';
 import { useAllTags } from '@/features/bins/useBins';
@@ -50,11 +51,11 @@ export function DashboardPage() {
   const { activeLocationId } = useAuth();
   const { openScanDialog } = useScanDialog();
   const { aiEnabled, aiGated } = useAiEnabled();
-  const { isGated, isSelfHosted } = usePlan();
+  const { isGated, isSelfHosted, isLocked } = usePlan();
   const aiAvailable = aiEnabled && (isSelfHosted || !isGated('ai'));
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const { showToast } = useToast();
-  const { totalBins, totalItems, totalAreas, needsOrganizing, possiblyMissingCount, checkouts, checkoutCount, recentlyScanned, scanTimeMap, pinnedBins, isLoading } =
+  const { totalBins, totalItems, totalAreas, needsOrganizing, possiblyMissingCount, checkouts, checkoutCount, recentlyScanned, scanTimeMap, pinnedBins, recentBins, isLoading } =
     useDashboard();
   const { settings: dashSettings, updateSettings: updateDashSettings, resetSettings: resetDashSettings } = useDashboardSettings();
   const [search, setSearch] = useState('');
@@ -63,7 +64,8 @@ export function DashboardPage() {
     useBinCreateFromCapture();
 
   const { preferences } = useUserPreferences();
-  const { isAdmin, canWrite, canCreateBin } = usePermissions();
+  const { isAdmin, canWrite, canCreateBin: canCreate } = usePermissions();
+  const canCreateBin = canCreate && (isSelfHosted || !isLocked);
   const allTags = useAllTags();
   const bulk = useBulkDialogs();
   const { selectedIds, selectable, toggleSelect, clearSelection } = useBulkSelection({
@@ -98,6 +100,7 @@ export function DashboardPage() {
     (dashSettings.showNeedsOrganizing && needsOrganizing > 0) ||
     (dashSettings.showSavedViews && savedViews.length > 0) ||
     (dashSettings.showPinnedBins && pinnedBins.length > 0) ||
+    (dashSettings.showRecentBins && recentBins.length > 0) ||
     (dashSettings.showActivity && !!activeLocationId) ||
     dashSettings.showStats ||
     (dashSettings.showCheckouts && checkoutCount > 0) ||
@@ -140,19 +143,6 @@ export function DashboardPage() {
                 </Tooltip>
               )}
             </div>
-            {canCreateBin && (
-              <Tooltip content={`New ${t.bin}`} side="bottom">
-                <Button
-                  onClick={() => setCreateOpen(true)}
-                  size="icon"
-                  className="h-10 w-10 rounded-[var(--radius-sm)]"
-                  aria-label={`New ${t.bin}`}
-                  data-tour="new-bin-button"
-                >
-                  <Plus className="h-5 w-5" />
-                </Button>
-              </Tooltip>
-            )}
           </div>
         }
       />
@@ -160,24 +150,42 @@ export function DashboardPage() {
       {/* Search */}
       <form
         aria-label="Inventory search"
-        className="flex items-center gap-2"
+        className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
         onSubmit={(event) => {
           event.preventDefault();
           const query = search.trim();
           if (query) navigate(`/bins?q=${encodeURIComponent(query)}`);
         }}
       >
-        <SearchInput
-          data-shortcut-search
-          value={search}
-          enterKeyHint="search"
-          onChange={(e) => setSearch(e.target.value)}
-          onClear={search ? () => setSearch('') : undefined}
-          placeholder={`Search ${t.bins} and items...`}
-          aria-label={`Search ${t.bins} and items`}
-          containerClassName="flex-1"
-        />
-        <Button type="submit" className="min-h-11" disabled={!search.trim()}>Search</Button>
+        <div className="relative min-w-0 flex-1">
+          <SearchInput
+            data-shortcut-search
+            value={search}
+            enterKeyHint="search"
+            onChange={(e) => setSearch(e.target.value)}
+            onClear={search ? () => setSearch('') : undefined}
+            placeholder={`Search ${t.bins} and items…`}
+            aria-label={`Search ${t.bins} and items`}
+            className="text-base"
+            containerClassName={cn('min-h-12 rounded-[var(--radius-md)]', search.trim() && 'pr-14')}
+          />
+          {search.trim() && (
+            <Button type="submit" size="icon" className="absolute right-0.5 top-1/2 -translate-y-1/2" aria-label="Search">
+              <ArrowRight className="size-5" />
+            </Button>
+          )}
+        </div>
+        {canCreateBin && (
+          <div className="grid grid-cols-2 gap-2.5 sm:flex">
+            <Button type="button" className="h-12 gap-2 px-3" onClick={() => navigate('/capture')}>
+              <Camera className="size-5" /> Take photo
+            </Button>
+            <Button type="button" className="h-12 min-w-0 gap-2 px-3" variant="outline"
+              onClick={() => setCreateOpen(true)} data-tour="new-bin-button">
+              <Plus className="size-5 shrink-0" /><span className="truncate">New {t.bin}</span>
+            </Button>
+          </div>
+        )}
       </form>
 
       <Crossfade
@@ -214,12 +222,12 @@ export function DashboardPage() {
         )}
 
         {/*
-          Mobile order: 1 overview · 2 saved · 3 pinned · 4 checkouts · 5 activity · 6 recent scans.
+          On mobile show saved searches and bin shortcuts before statistics and activity.
           (Needs-organizing banner sits above the grid and always renders first when present.)
           Wrappers use `display: contents` on mobile so sections participate directly in the outer grid;
           on `lg:` they become real 2:1 columns with natural DOM order restored.
         */}
-        <div className={cn('grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start', selectable && 'pb-16')} data-tour="dashboard-overview">
+        <div className={cn('grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-start', selectable && 'pb-16')} data-tour="dashboard-overview">
           <div className="contents lg:col-span-2 lg:flex lg:flex-col lg:gap-4 lg:min-w-0">
             {dashSettings.showSavedViews && savedViews.length > 0 && (
               <section aria-labelledby="dash-saved-views" className="flex flex-col gap-2 order-2 lg:order-none min-w-0">
@@ -261,6 +269,20 @@ export function DashboardPage() {
               </section>
             )}
 
+            {dashSettings.showRecentBins && recentBins.length > 0 && !selectable && (
+              <section aria-labelledby="dash-recent" className="order-3 min-w-0 space-y-2 lg:order-none">
+                <SectionHeader
+                  id="dash-recent" icon={Clock} title="Recently updated"
+                  action={{ label: `All ${t.Bins}`, onClick: () => navigate('/bins') }}
+                />
+                <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+                  {recentBins.map((bin, index) => (
+                    <BinGalleryCard key={bin.id} bin={bin} index={index} compactOnMobile />
+                  ))}
+                </div>
+              </section>
+            )}
+
             {dashSettings.showActivity && isAdmin && (
               <div className="order-5 lg:order-none min-w-0">
                 <DashboardActivityFeed showTimestamps={dashSettings.showTimestamps} />
@@ -270,11 +292,11 @@ export function DashboardPage() {
 
           <div className="contents lg:flex lg:flex-col lg:gap-4 lg:min-w-0">
             {dashSettings.showStats && (
-              <section aria-labelledby="dash-stats" className="flex flex-col gap-2 order-1 lg:order-none min-w-0">
+              <section aria-labelledby="dash-stats" className="flex flex-col gap-2 order-4 lg:order-none min-w-0">
                 <SectionHeader id="dash-stats" icon={BarChart3} title="Overview" />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-2 lg:gap-3">
                   <StatCard
-                    label={`Total ${t.Bins}`}
+                    label={t.Bins}
                     value={totalBins}
                     onClick={() => navigate('/bins')}
                   />
@@ -372,6 +394,7 @@ export function DashboardPage() {
                 { key: 'showNeedsOrganizing' as const, label: 'Needs Organizing' },
                 { key: 'showSavedViews' as const, label: 'Saved searches' },
                 { key: 'showPinnedBins' as const, label: `Pinned ${t.Bins}` },
+                { key: 'showRecentBins' as const, label: 'Recently updated' },
                 { key: 'showRecentlyScanned' as const, label: 'Recent scans' },
                 { key: 'showCheckouts' as const, label: 'Checked out' },
                 { key: 'showActivity' as const, label: 'Activity' },
