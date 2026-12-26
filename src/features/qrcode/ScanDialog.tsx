@@ -1,5 +1,5 @@
 import { AlertCircle, Lock, Plus, RotateCcw, ScanLine, Search, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,18 +11,30 @@ import { lookupBinByCodeSafe } from '@/features/bins/useBins';
 import { recordScan } from '@/features/dashboard/scanHistory';
 import { recordBinUsage } from '@/features/usage/recordBinUsage';
 import { ApiError, apiFetch } from '@/lib/api';
-import {compactQrPattern} from '@/lib/constants';
+import { compactQrPattern } from '@/lib/constants';
 import { BIN_URL_REGEX } from '@/lib/qr';
 import { useTerminology } from '@/lib/terminology';
 import { haptic } from '@/lib/utils';
+import type { Bin } from '@/types';
 import { QrScanner } from './QrScanner';
+
+export interface ScanDestinationMode {
+  /** Only bins belonging to this location are accepted. */
+  locationId: string | null;
+  /** Called with a validated, accessible destination bin. Never navigates or submits. */
+  onSelect: (bin: Bin) => void;
+}
 
 interface ScanDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Optional scoped mode: pick a bin instead of opening it. */
+  destination?: ScanDestinationMode;
+  /** Render inline inside an existing dialog instead of creating a nested modal. */
+  inline?: boolean;
 }
 
-export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
+export function ScanDialog({ open, onOpenChange, destination, inline }: ScanDialogProps) {
   const t = useTerminology();
   const navigate = useNavigate();
   const [error, setError] = useState<string>('');
@@ -32,9 +44,10 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
   const [manualCode, setManualCode] = useState('');
   const [manualError, setManualError] = useState('');
   const [manualLoading, setManualLoading] = useState(false);
-  const [scanErrorType, setScanErrorType] = useState<'deleted' | 'forbidden' | 'unavailable' | null>(null);
+  const lookup = useRef(0);
+  const [scanErrorType, setScanErrorType] = useState<'deleted' | 'forbidden' | 'unavailable' | 'wrong-location' | null>(null);
 
-  // Reset all state when dialog opens
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a location switch invalidates pending destinations
   useEffect(() => {
     if (open) {
       setError('');
@@ -45,16 +58,40 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
       setScanning(true);
       setScanErrorType(null);
     }
-  }, [open]);
+    // Discard pending QR and manual lookups on dismissal, unmount or a location switch.
+    return () => { lookup.current += 1; };
+  }, [open, destination?.locationId]);
+
+  const selectDestinationBin = useCallback(
+    (bin: Bin) => {
+      if (!destination) return;
+      if (!bin.location_id || !destination.locationId || bin.location_id !== destination.locationId) {
+        setError('');
+        setUnknownId(null);
+        setScanErrorType('wrong-location');
+        return;
+      }
+      haptic();
+      destination.onSelect(bin);
+      onOpenChange(false);
+    },
+    [destination, onOpenChange],
+  );
 
   async function handleManualLookup() {
     const code = manualCode.trim().toUpperCase();
-    if (!code) return;
+    if (!code || manualLoading) return;
+    const request = ++lookup.current;
     setManualError('');
     setManualLoading(true);
     try {
       const result = await lookupBinByCodeSafe(code);
+      if (request !== lookup.current) return;
       if (result.status === 'found' && result.bin) {
+        if (destination) {
+          selectDestinationBin(result.bin);
+          return;
+        }
         haptic();
         recordScan(result.bin.id);
         recordBinUsage(result.bin.id, 'manual');
@@ -72,35 +109,48 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
       }
       setManualError(`No ${t.bin} found with that code`);
     } catch {
-      setManualError(`No ${t.bin} found with that code`);
+      if (request === lookup.current) setManualError(`No ${t.bin} found with that code`);
     } finally {
-      setManualLoading(false);
+      if (request === lookup.current) setManualLoading(false);
     }
   }
 
   const handleScan = useCallback(
     async (decodedText: string) => {
+      const request = ++lookup.current;
+      setManualLoading(false);
       const match = decodedText.match(BIN_URL_REGEX);
-      const token=decodedText.match(compactQrPattern)?.[1];
-      if (match||token) {
-        let binId = match?.[1]??'';
-        haptic();
+      const token = decodedText.match(compactQrPattern)?.[1];
+      if (match || token) {
+        let binId = match?.[1] ?? '';
+        if (!destination) haptic();
         setScanning(false);
         try {
-          if(token)binId=(await apiFetch<{id:string}>(`/api/bins/qr/${token}`)).id;
-          else await apiFetch(`/api/bins/${binId}`);
+          if (token) {
+            binId = (await apiFetch<{ id: string }>(`/api/bins/qr/${token}`)).id;
+            if (request !== lookup.current) return;
+            if (!binId) throw new Error('Invalid QR link');
+          }
+          const bin = !token || destination ? await apiFetch<Bin>(`/api/bins/${binId}`) : null;
+          if (request !== lookup.current) return;
+          if (destination) {
+            if (!bin?.id) throw new Error('Invalid destination');
+            selectDestinationBin(bin);
+            return;
+          }
           recordScan(binId);
           recordBinUsage(binId, 'scan');
           onOpenChange(false);
           navigate(`/bin/${binId}`);
         } catch (err: unknown) {
+          if (request !== lookup.current) return;
           const status = err instanceof ApiError ? err.status : undefined;
           if (status === 410) {
             setScanErrorType('deleted');
           } else if (status === 403) {
             setScanErrorType('forbidden');
           } else {
-            if(token){
+            if (token || (destination && status !== 404)) {
               setScanErrorType('unavailable');
               setError('Check your connection and access to this bin.');
             }
@@ -112,178 +162,260 @@ export function ScanDialog({ open, onOpenChange }: ScanDialogProps) {
         setError(decodedText);
       }
     },
-    [navigate, onOpenChange],
+    [destination, navigate, onOpenChange, selectDestinationBin],
   );
 
   function handleRetry() {
+    lookup.current += 1;
+    setManualLoading(false);
     setError('');
     setUnknownId(null);
     setScanErrorType(null);
     setScanning(true);
   }
 
+  const body = (
+    <>
+      {inline ? (
+        <div className="flex flex-col space-y-1 text-left mb-4">
+          <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+            {destination ? `Scan destination ${t.bin}` : 'Scan QR Code'}
+          </h3>
+          {destination && (
+            <p className="text-[13px] text-[var(--text-tertiary)]">
+              Point your camera at a {t.bin} QR code in this location.
+            </p>
+          )}
+        </div>
+      ) : (
+        <DialogHeader>
+          <DialogTitle>{destination ? `Scan destination ${t.Bin}` : 'Scan QR Code'}</DialogTitle>
+        </DialogHeader>
+      )}
+
+      {error ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="flex flex-col items-center gap-5 text-center">
+              <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--destructive)] bg-opacity-10 flex items-center justify-center">
+                <AlertCircle className="h-7 w-7 text-[var(--destructive)]" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[17px] font-semibold text-[var(--text-primary)]">
+                  {scanErrorType === 'unavailable'
+                    ? (destination ? 'Could not check this label' : 'Could not open this label')
+                    : `Not a ${t.Bin} QR Code`}
+                </p>
+                <p className="text-[13px] text-[var(--text-tertiary)] break-all max-w-xs mx-auto leading-relaxed">{error}</p>
+              </div>
+              <Button variant="outline" onClick={handleRetry} className="mt-1">
+                <RotateCcw className="h-4 w-4 mr-1.5" />
+                Scan Again
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : scanErrorType === 'deleted' ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="flex flex-col items-center gap-5 text-center">
+              <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--destructive)] bg-opacity-10 flex items-center justify-center">
+                <Trash2 className="h-7 w-7 text-[var(--destructive)]" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[17px] font-semibold text-[var(--text-primary)]">This {t.bin} was deleted</p>
+                <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
+                  {destination
+                    ? `Choose another ${t.bin} in this location.`
+                    : 'It may be restorable from the trash.'}
+                </p>
+              </div>
+              <div className="flex gap-2.5 mt-1">
+                <Button variant="outline" onClick={handleRetry}>
+                  <RotateCcw className="h-4 w-4 mr-1.5" />
+                  Scan Again
+                </Button>
+                {!destination && (
+                  <Button onClick={() => { onOpenChange(false); navigate('/trash'); }}>
+                    <Trash2 className="h-4 w-4 mr-1.5" />
+                    View Trash
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : scanErrorType === 'forbidden' ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="flex flex-col items-center gap-5 text-center">
+              <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--accent)] bg-opacity-10 flex items-center justify-center">
+                <Lock className="h-7 w-7 text-[var(--accent)]" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[17px] font-semibold text-[var(--text-primary)]">
+                  {destination
+                    ? `You don't have access to this ${t.bin}`
+                    : `This ${t.bin} belongs to another location`}
+                </p>
+                <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
+                  {destination
+                    ? `Choose a ${t.bin} you can access in this location.`
+                    : `You need to join the location that owns this ${t.bin} to view it.`}
+                </p>
+              </div>
+              <Button variant="outline" onClick={handleRetry} className="mt-1">
+                <RotateCcw className="h-4 w-4 mr-1.5" />
+                Scan Again
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : scanErrorType === 'wrong-location' ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="flex flex-col items-center gap-5 text-center">
+              <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--accent)] bg-opacity-10 flex items-center justify-center">
+                <Lock className="h-7 w-7 text-[var(--accent)]" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[17px] font-semibold text-[var(--text-primary)]">
+                  This {t.bin} is in another location
+                </p>
+                <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
+                  Choose a {t.bin} in the same location as this item.
+                </p>
+              </div>
+              <Button variant="outline" onClick={handleRetry} className="mt-1">
+                <RotateCcw className="h-4 w-4 mr-1.5" />
+                Scan Again
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : unknownId ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="flex flex-col items-center gap-5 text-center">
+              <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--accent)] bg-opacity-10 flex items-center justify-center">
+                <ScanLine className="h-7 w-7 text-[var(--accent)]" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[17px] font-semibold text-[var(--text-primary)]">{t.Bin} Not Found</p>
+                <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
+                  {destination
+                    ? `This QR code doesn't match a ${t.bin} in this location.`
+                    : `This QR code points to a ${t.bin} that doesn't exist yet.`}
+                </p>
+              </div>
+              <div className="flex gap-2.5 mt-1">
+                <Button variant="outline" onClick={handleRetry}>
+                  <RotateCcw className="h-4 w-4 mr-1.5" />
+                  Scan Again
+                </Button>
+                {!destination && (
+                  <Button onClick={() => setCreateOpen(true)}>
+                    <Plus className="h-4 w-4 mr-1.5" />
+                    Create {t.Bin}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <CardContent className="py-5">
+            {open && <QrScanner paused={!scanning || manualLoading} onScanSuccess={handleScan} />}
+            {scanning && (
+              <p className="mt-5 text-center text-[13px] text-[var(--text-tertiary)]">
+                Point your camera at {destination ? 'the destination' : 'a'} {t.bin} QR code
+              </p>
+            )}
+            {!scanning && (
+              <div className="flex items-center justify-center py-8 text-[var(--text-tertiary)]">
+                {destination ? 'Checking...' : 'Redirecting...'}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Manual lookup by short code */}
+      <div className="mt-4">
+        <Label className="text-[15px] font-semibold text-[var(--text-primary)] mb-3 block">
+          Manual Lookup
+        </Label>
+        <div className="flex gap-2">
+          <Input
+            value={manualCode}
+            onChange={(e) => {
+              setManualCode(e.target.value.toUpperCase());
+              setManualError('');
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleManualLookup();
+              }
+            }}
+            placeholder={`Enter ${t.bin} code`}
+            maxLength={6}
+            disabled={manualLoading}
+            className="flex-1 font-mono uppercase tracking-widest"
+          />
+          <Button
+            onClick={handleManualLookup}
+            disabled={!manualCode.trim() || manualLoading}
+            className="rounded-[var(--radius-md)] shrink-0"
+          >
+            <Search className="h-4 w-4 mr-1.5" />
+            Look Up
+          </Button>
+        </div>
+        {manualError && (
+          <p className="mt-2 text-[13px] text-[var(--destructive)]">{manualError}</p>
+        )}
+      </div>
+    </>
+  );
+
+  if (inline) {
+    return (
+      <>
+        <div className="rounded-[var(--radius-md)] border border-[var(--border-flat)] bg-[var(--bg-input)]/40 p-3">
+          {body}
+        </div>
+        {!destination && (
+          <BinCreateDialog
+            open={createOpen}
+            onOpenChange={(o) => {
+              setCreateOpen(o);
+              if (!o) handleRetry();
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Scan QR Code</DialogTitle>
-          </DialogHeader>
-
-          {error ? (
-            <Card>
-              <CardContent className="py-8">
-                <div className="flex flex-col items-center gap-5 text-center">
-                  <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--destructive)] bg-opacity-10 flex items-center justify-center">
-                    <AlertCircle className="h-7 w-7 text-[var(--destructive)]" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="text-[17px] font-semibold text-[var(--text-primary)]">{scanErrorType==='unavailable'?'Could not open this label':`Not a ${t.Bin} QR Code`}</p>
-                    <p className="text-[13px] text-[var(--text-tertiary)] break-all max-w-xs mx-auto leading-relaxed">{error}</p>
-                  </div>
-                  <Button variant="outline" onClick={handleRetry} className="mt-1">
-                    <RotateCcw className="h-4 w-4 mr-1.5" />
-                    Scan Again
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ) : scanErrorType === 'deleted' ? (
-            <Card>
-              <CardContent className="py-8">
-                <div className="flex flex-col items-center gap-5 text-center">
-                  <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--destructive)] bg-opacity-10 flex items-center justify-center">
-                    <Trash2 className="h-7 w-7 text-[var(--destructive)]" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="text-[17px] font-semibold text-[var(--text-primary)]">This {t.bin} was deleted</p>
-                    <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
-                      It may be restorable from the trash.
-                    </p>
-                  </div>
-                  <div className="flex gap-2.5 mt-1">
-                    <Button variant="outline" onClick={handleRetry}>
-                      <RotateCcw className="h-4 w-4 mr-1.5" />
-                      Scan Again
-                    </Button>
-                    <Button onClick={() => { onOpenChange(false); navigate('/trash'); }}>
-                      <Trash2 className="h-4 w-4 mr-1.5" />
-                      View Trash
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ) : scanErrorType === 'forbidden' ? (
-            <Card>
-              <CardContent className="py-8">
-                <div className="flex flex-col items-center gap-5 text-center">
-                  <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--accent)] bg-opacity-10 flex items-center justify-center">
-                    <Lock className="h-7 w-7 text-[var(--accent)]" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="text-[17px] font-semibold text-[var(--text-primary)]">This {t.bin} belongs to another location</p>
-                    <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
-                      You need to join the location that owns this {t.bin} to view it.
-                    </p>
-                  </div>
-                  <Button variant="outline" onClick={handleRetry} className="mt-1">
-                    <RotateCcw className="h-4 w-4 mr-1.5" />
-                    Scan Again
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ) : unknownId ? (
-            <Card>
-              <CardContent className="py-8">
-                <div className="flex flex-col items-center gap-5 text-center">
-                  <div className="h-14 w-14 rounded-[var(--radius-xl)] bg-[var(--accent)] bg-opacity-10 flex items-center justify-center">
-                    <ScanLine className="h-7 w-7 text-[var(--accent)]" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="text-[17px] font-semibold text-[var(--text-primary)]">{t.Bin} Not Found</p>
-                    <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed">
-                      This QR code points to a {t.bin} that doesn't exist yet.
-                    </p>
-                  </div>
-                  <div className="flex gap-2.5 mt-1">
-                    <Button variant="outline" onClick={handleRetry}>
-                      <RotateCcw className="h-4 w-4 mr-1.5" />
-                      Scan Again
-                    </Button>
-                    <Button onClick={() => setCreateOpen(true)}>
-                      <Plus className="h-4 w-4 mr-1.5" />
-                      Create {t.Bin}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="overflow-hidden">
-              <CardContent className="py-5">
-                {open && <QrScanner paused={!scanning} onScanSuccess={handleScan} />}
-                {scanning && (
-                  <p className="mt-5 text-center text-[13px] text-[var(--text-tertiary)]">
-                    Point your camera at a {t.bin} QR code
-                  </p>
-                )}
-                {!scanning && (
-                  <div className="flex items-center justify-center py-8 text-[var(--text-tertiary)]">
-                    Redirecting...
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Manual lookup by short code */}
-          <div className="mt-4">
-            <Label className="text-[15px] font-semibold text-[var(--text-primary)] mb-3 block">
-              Manual Lookup
-            </Label>
-            <div className="flex gap-2">
-              <Input
-                value={manualCode}
-                onChange={(e) => {
-                  setManualCode(e.target.value.toUpperCase());
-                  setManualError('');
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleManualLookup();
-                  }
-                }}
-                placeholder={`Enter ${t.bin} code`}
-                maxLength={6}
-                disabled={manualLoading}
-                className="flex-1 font-mono uppercase tracking-widest"
-              />
-              <Button
-                onClick={handleManualLookup}
-                disabled={!manualCode.trim() || manualLoading}
-                className="rounded-[var(--radius-md)] shrink-0"
-              >
-                <Search className="h-4 w-4 mr-1.5" />
-                Look Up
-              </Button>
-            </div>
-            {manualError && (
-              <p className="mt-2 text-[13px] text-[var(--destructive)]">{manualError}</p>
-            )}
-          </div>
+          {body}
         </DialogContent>
       </Dialog>
 
-      <BinCreateDialog
-        open={createOpen}
-        onOpenChange={(o) => {
-          setCreateOpen(o);
-          if (!o) handleRetry();
-        }}
-      />
+      {!destination && (
+        <BinCreateDialog
+          open={createOpen}
+          onOpenChange={(o) => {
+            setCreateOpen(o);
+            if (!o) handleRetry();
+          }}
+        />
+      )}
 
     </>
   );

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
@@ -24,6 +24,10 @@ vi.mock('@/features/bins/useBins', () => ({
 
 vi.mock('@/features/dashboard/scanHistory', () => ({
   recordScan: vi.fn(),
+}));
+
+vi.mock('@/features/usage/recordBinUsage', () => ({
+  recordBinUsage: vi.fn(),
 }));
 
 vi.mock('@/lib/terminology', () => ({
@@ -61,11 +65,15 @@ vi.mock('@/features/qrcode/QrScanner', () => ({
 }));
 
 import { lookupBinByCodeSafe } from '@/features/bins/useBins';
+import { recordScan } from '@/features/dashboard/scanHistory';
+import { recordBinUsage } from '@/features/usage/recordBinUsage';
 import { ApiError, apiFetch } from '@/lib/api';
 import { ScanDialog } from '../ScanDialog';
 
 const mockApiFetch = vi.mocked(apiFetch);
 const mockLookup = vi.mocked(lookupBinByCodeSafe);
+const mockRecordScan = vi.mocked(recordScan);
+const mockRecordBinUsage = vi.mocked(recordBinUsage);
 
 const MockApiError = ApiError as unknown as new (status: number, message: string) => Error & { status: number };
 
@@ -180,5 +188,117 @@ describe('ScanDialog', () => {
     await waitFor(() => {
       expect(screen.getByText('No bin found with that code')).toBeTruthy();
     });
+  });
+});
+
+describe('ScanDialog destination mode', () => {
+  function renderDestination(locationId: string | null, onSelect = vi.fn(), onOpenChange = vi.fn()) {
+    let path = '';
+    function LocationProbe() {
+      path = useLocation().pathname;
+      return null;
+    }
+    const result = render(
+      <MemoryRouter initialEntries={['/checkouts']}>
+        <ScanDialog
+          open
+          onOpenChange={onOpenChange}
+          destination={{ locationId, onSelect }}
+        />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    return { ...result, onSelect, onOpenChange, getPath: () => path };
+  }
+
+  it('selects a same-location destination without navigating, recording, or closing caller', async () => {
+    const bin = {
+      id: 'ABC123',
+      name: 'Alternate Bin',
+      location_id: 'loc-1',
+      short_code: 'ABC123',
+      area_id: null,
+      area_name: '',
+      items: [],
+      notes: '',
+      tags: [],
+      icon: '',
+      color: '',
+      card_style: '',
+      created_by: 'u1',
+      created_by_name: 'Alice',
+      visibility: 'location',
+      custom_fields: {},
+      created_at: '',
+      updated_at: '',
+    };
+    mockApiFetch.mockResolvedValue(bin);
+    const { onSelect, onOpenChange, getPath } = renderDestination('loc-1');
+
+    fireEvent.click(screen.getByTestId('scan-valid'));
+
+    await waitFor(() => expect(onSelect).toHaveBeenCalledWith(bin));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/bins/ABC123');
+    expect(mockRecordScan).not.toHaveBeenCalled();
+    expect(mockRecordBinUsage).not.toHaveBeenCalled();
+    expect(getPath()).toBe('/checkouts');
+  });
+
+  it('shows an error for a bin from another location without selecting it', async () => {
+    mockApiFetch.mockResolvedValue({
+      id: 'ABC123',
+      name: 'Other Location Bin',
+      location_id: 'loc-2',
+    });
+    const { onSelect, onOpenChange } = renderDestination('loc-1');
+
+    fireEvent.click(screen.getByTestId('scan-valid'));
+
+    await waitFor(() => expect(screen.getByText('This bin is in another location')).toBeTruthy());
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(mockRecordScan).not.toHaveBeenCalled();
+  });
+
+  it('validates manual code lookups against the destination location', async () => {
+    mockLookup.mockResolvedValue({
+      bin: { id: 'OTHER', name: 'Other', location_id: 'loc-2' } as Awaited<ReturnType<typeof lookupBinByCodeSafe>>['bin'],
+      status: 'found',
+    });
+    const { onSelect, onOpenChange } = renderDestination('loc-1');
+
+    fireEvent.change(screen.getByPlaceholderText('Enter bin code'), { target: { value: 'OTHER1' } });
+    fireEvent.click(screen.getByText('Look Up'));
+
+    await waitFor(() => expect(screen.getByText('This bin is in another location')).toBeTruthy());
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('hides normal navigation actions for destination errors', async () => {
+    mockApiFetch.mockRejectedValue(new MockApiError(410, 'Gone'));
+    renderDestination('loc-1');
+
+    fireEvent.click(screen.getByTestId('scan-valid'));
+
+    await waitFor(() => expect(screen.getByText(/was deleted/)).toBeTruthy());
+    expect(screen.queryByText('View Trash')).toBeNull();
+    expect(screen.queryByText('Create Bin')).toBeNull();
+  });
+
+  it('can resolve a compact label then validate its location', async () => {
+    mockApiFetch
+      .mockResolvedValueOnce({ id: 'real-bin' })
+      .mockResolvedValueOnce({ id: 'real-bin', name: 'Alt', location_id: 'loc-2' });
+    const { onSelect, onOpenChange } = renderDestination('loc-1');
+
+    fireEvent.click(screen.getByText('Old domain'));
+
+    await waitFor(() => expect(screen.getByText('This bin is in another location')).toBeTruthy());
+    expect(mockApiFetch).toHaveBeenNthCalledWith(1, '/api/bins/qr/7KF9MX2BWP');
+    expect(mockApiFetch).toHaveBeenNthCalledWith(2, '/api/bins/real-bin');
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

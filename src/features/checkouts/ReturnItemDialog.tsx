@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { ScanLine } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { BinPickerList } from '@/components/ui/bin-picker-list';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,6 +11,9 @@ import {
 } from '@/components/ui/dialog';
 import { RadioOption } from '@/components/ui/radio-option';
 import { useToast } from '@/components/ui/toast';
+import { ScanDialog } from '@/features/qrcode/ScanDialog';
+import { useAuth } from '@/lib/auth';
+import type { Bin } from '@/types';
 import { returnItem } from './useCheckouts';
 
 interface ReturnItemDialogProps {
@@ -22,9 +26,12 @@ interface ReturnItemDialogProps {
 }
 
 export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, originBinName }: ReturnItemDialogProps) {
+  const { activeLocationId } = useAuth();
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'origin' | 'different'>('origin');
   const [targetId, setTargetId] = useState<string | null>(null);
+  const [scannedTargetName, setScannedTargetName] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
   const [search, setSearch] = useState('');
   const { showToast } = useToast();
 
@@ -32,10 +39,30 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
     if (!next) {
       setMode('origin');
       setTargetId(null);
+      setScannedTargetName(null);
+      setScanOpen(false);
       setSearch('');
     }
     onOpenChange(next);
   }
+
+  const handleScannedDestination = useCallback((bin: Bin) => {
+    if (bin.id === binId) {
+      setMode('origin');
+      setTargetId(null);
+      setScannedTargetName(null);
+    } else {
+      setMode('different');
+      setTargetId(bin.id);
+      setScannedTargetName([bin.name, bin.area_name, bin.short_code].filter(Boolean).join(' · '));
+    }
+    setScanOpen(false);
+  }, [binId]);
+
+  const scanDestination = useMemo(
+    () => ({ locationId: activeLocationId, onSelect: handleScannedDestination }),
+    [activeLocationId, handleScannedDestination],
+  );
 
   async function handleReturn() {
     setLoading(true);
@@ -51,7 +78,7 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
     }
   }
 
-  const canSubmit = mode === 'origin' || targetId != null;
+  const canSubmit = !scanOpen && (mode === 'origin' || targetId != null);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -63,7 +90,7 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
         <div className="flex flex-col gap-2">
           <RadioOption
             selected={mode === 'origin'}
-            onClick={() => { setMode('origin'); setTargetId(null); }}
+            onClick={() => { setMode('origin'); setTargetId(null); setScannedTargetName(null); setScanOpen(false); }}
             label="Original bin"
             description={originBinName}
           />
@@ -75,11 +102,39 @@ export function ReturnItemDialog({ open, onOpenChange, itemName, binId, itemId, 
         </div>
 
         {mode === 'different' && (
-          <div className="mt-3 animate-fade-in">
+          <div className="mt-3 animate-fade-in flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setScanOpen((v) => !v)}
+                aria-expanded={scanOpen}
+              >
+                <ScanLine className="h-4 w-4 mr-1.5" />
+                {scanOpen ? 'Stop scanning' : 'Scan destination bin QR'}
+              </Button>
+            </div>
+
+            {scanOpen && (
+              <ScanDialog
+                inline
+                open={open}
+                onOpenChange={(next) => { if (!next) setScanOpen(false); }}
+                destination={scanDestination}
+              />
+            )}
+
+            {scannedTargetName && (
+              <output className="block break-words text-[13px] text-[var(--text-primary)]">
+                Scanned destination: <span className="font-medium">{scannedTargetName}</span>
+              </output>
+            )}
+
             <BinPickerList
               excludeBinId={binId}
               selectedBinId={targetId}
-              onSelect={setTargetId}
+              onSelect={(id) => { setTargetId(id); setScannedTargetName(null); setScanOpen(false); }}
               search={search}
               onSearchChange={setSearch}
               paused={!open}
