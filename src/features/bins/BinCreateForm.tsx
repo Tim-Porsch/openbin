@@ -10,7 +10,7 @@ import { useAiSettings } from '@/features/ai/useAiSettings';
 import { useAreaList } from '@/features/areas/useAreas';
 import { setCapturedReturnTarget } from '@/features/capture/capturedPhotos';
 import { useAiEnabled } from '@/lib/aiToggle';
-import { aiItemsToBinItems, binItemsToPayload } from '@/lib/itemQuantities';
+import { aiItemsToBinItems, binItemsToPayload, parseItemQuantity } from '@/lib/itemQuantities';
 import { useTerminology } from '@/lib/terminology';
 import { cn, sectionHeader, stickyDialogFooter } from '@/lib/utils';
 import type { BinItem, BinVisibility } from '@/types';
@@ -51,6 +51,7 @@ interface BinCreateFormProps {
   submitting?: boolean;
   submitLabel?: string;
   showCancel?: boolean;
+  standalonePage?: boolean;
   onCancel?: () => void;
   prefillName?: string;
   allTags?: string[];
@@ -71,6 +72,7 @@ export function BinCreateForm({
   submitting,
   submitLabel,
   showCancel,
+  standalonePage,
   onCancel,
   prefillName,
   allTags,
@@ -116,6 +118,8 @@ export function BinCreateForm({
   const [nameError, setNameError] = useState<string | null>(null);
   // Plain text passed to AI as items/notes context; kept after AI fills so it can be refined and re-run.
   const [aiInputText, setAiInputText] = useState('');
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const [textFeedback, setTextFeedback] = useState('');
   const [aiTextError, setAiTextError] = useState<string | null>(null);
   // Text that was sent with the in-flight AI request, and text from the last successful result.
   const pendingAiTextRef = useRef('');
@@ -151,6 +155,7 @@ export function BinCreateForm({
       const filled = new Set<AiFillField>();
       if (result.name) {
         setName(result.name);
+        setNameError(null);
         filled.add('name');
       }
       if (result.items?.length) {
@@ -233,12 +238,50 @@ export function BinCreateForm({
     onNavigateAiSetup: handleAiSetupNeeded,
   });
 
+  const busy = analyzing || deferredAiFill.confirmPhase === 'locking' || submitting;
+  const lines = aiInputText.split('\n').map((line) => line.trim()).filter(Boolean);
+
+  function applyText(target: 'items' | 'notes') {
+    if (busy || !lines.length) return;
+    if (target === 'items') {
+      const parsed = lines.map(parseItemQuantity);
+      if (items.length + parsed.length > 500) {
+        setAiTextError('A bin can hold up to 500 items. Add fewer lines.');
+        return;
+      }
+      if (parsed.some((item) => !item.name || item.name.length > 500 || (item.quantity ?? 0) > 999999)) {
+        setAiTextError('Check each line: use a name up to 500 characters and a quantity up to 999999.');
+        return;
+      }
+      setItems([...items, ...aiItemsToBinItems(parsed)]);
+      // An earlier AI snapshot cannot undo manual additions safely.
+      if (aiFill.filled.has('items')) aiFill.undo('items');
+      setTextFeedback(`Added ${parsed.length} ${parsed.length === 1 ? 'item' : 'items'} to the list below.`);
+    } else {
+      const updated = [notes.trimEnd(), aiInputText.trim()].filter(Boolean).join('\n');
+      if (updated.length > 10000) {
+        setAiTextError('Combined notes exceed 10,000 characters. Shorten the text first.');
+        return;
+      }
+      setNotes(updated);
+      setMoreOptionsOpen(true);
+      setTextFeedback('Added to Notes under More options.');
+    }
+    appliedAiTextRef.current = '';
+    setAiInputText('');
+    setAiTextError(null);
+    textRef.current?.focus();
+  }
+
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting) return;
+    if (busy) return;
     const pendingAiText = aiInputText.trim();
     if (pendingAiText && pendingAiText !== appliedAiTextRef.current) {
-      setAiTextError('Tap Populate using AI to apply your text, or clear the field before creating.');
+      setAiTextError(aiReady && photos.length
+        ? 'Tap Populate using AI to apply your text, add it as items, or move it to Notes.'
+        : 'Add your text as items or move it to Notes before creating.');
+      textRef.current?.focus();
       return;
     }
     setAiTextError(null);
@@ -303,28 +346,44 @@ export function BinCreateForm({
           <PhotoUploadSection {...photoUploadProps} />
 
           <div className="space-y-1.5">
-            <label htmlFor="bin-ai-text" className={sectionHeader}>Items or notes for AI (optional)</label>
+            <label htmlFor="bin-ai-text" className={sectionHeader}>Items or notes (optional)</label>
             <Textarea
+              ref={textRef}
               id="bin-ai-text"
+              aria-describedby={aiTextError ? 'bin-text-error' : 'bin-text-help'}
               value={aiInputText}
               onChange={(e) => {
                 setAiInputText(e.target.value);
                 setAiTextError(null);
+                setTextFeedback('');
               }}
-              placeholder="Type what's in the bin — list items, add notes, or use keyboard dictation"
+              placeholder={'2x Hammers\nMeasuring tape'}
               maxLength={5000}
               rows={3}
               aria-invalid={!!aiTextError}
               className={cn('min-h-[80px] py-2.5 text-[15px] leading-relaxed', aiTextError && 'border-[var(--destructive)] focus-visible:ring-[var(--destructive)]')}
             />
-            <p className="text-[12px] text-[var(--text-tertiary)] leading-snug">
-              Sent to the AI when you tap Populate using AI. Name and items are filled from the result.
+            <p id="bin-text-help" className="text-[12px] text-[var(--text-tertiary)] leading-snug">
+              One item per line, or write a note. {aiReady && (photos.length
+                ? 'Text is sent to the AI when you tap Populate using AI.'
+                : 'Add a photo to use AI.')}
             </p>
             {aiTextError && (
-              <p role="alert" className="text-[12px] text-[var(--destructive)]">
+              <p id="bin-text-error" role="alert" className="text-[12px] text-[var(--destructive)]">
                 {aiTextError}
               </p>
             )}
+            {lines.length > 0 && aiInputText.trim() !== appliedAiTextRef.current && (
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" disabled={busy} onClick={() => applyText('items')}>
+                  Add {lines.length} {lines.length === 1 ? 'item' : 'items'}
+                </Button>
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => applyText('notes')}>
+                  Move to Notes
+                </Button>
+              </div>
+            )}
+            {textFeedback && <output className="block text-sm text-[var(--text-secondary)]">{textFeedback}</output>}
           </div>
 
           <BinAiFillSection
@@ -387,7 +446,6 @@ export function BinCreateForm({
 
           {/* Items */}
           <div
-            key={aiFill.keyFor('items')}
             className={cn('space-y-2', aiFill.filled.has('items') && 'ai-field-fill')}
             style={aiFill.styleFor('items', 1)}
           >
@@ -471,20 +529,22 @@ export function BinCreateForm({
 
       {/* Footer */}
       {isFull ? (
-        <div className={cn('flex gap-2 justify-end', stickyDialogFooter)}>
+        <div className={cn('flex gap-2 justify-end', standalonePage
+          ? 'sticky bottom-[calc(var(--bottom-bar-height)+var(--safe-bottom))] lg:bottom-0 -mx-4 px-4 py-3 bg-[var(--bg-flat-heavy)] border-t border-[var(--border-subtle)]'
+          : stickyDialogFooter)}>
           {showCancel && (
             <Button type="button" variant="ghost" onClick={onCancel}>
               Cancel
             </Button>
           )}
-          <Button type="submit" disabled={!name.trim() || submitting}>
+          <Button type="submit" disabled={!name.trim() || busy}>
             {submitting ? 'Creating...' : (submitLabel ?? 'Create')}
           </Button>
         </div>
       ) : (
         <Button
           type="submit"
-          disabled={!name.trim() || submitting}
+          disabled={!name.trim() || busy}
           className="w-full rounded-[var(--radius-md)] h-11 text-[15px]"
         >
           {submitting ? 'Creating...' : (submitLabel ?? `Create ${t.Bin}`)}

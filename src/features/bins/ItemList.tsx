@@ -25,6 +25,7 @@ import { useItemPagination } from './useItemPagination';
 const FILTER_THRESHOLD = 15;
 
 interface ItemListProps {
+  initialFilter?: string;
   items: BinItem[];
   binId?: string;
   readOnly?: boolean;
@@ -40,13 +41,13 @@ interface ItemListProps {
   emptyMessage?: string;
 }
 
-export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, checkouts = [], onItemsChange, headerExtra, footerSlot, emptyMessage }: ItemListProps) {
+export function ItemList({ items, binId, initialFilter = '', readOnly, hideWhenEmpty, hideHeader, checkouts = [], onItemsChange, headerExtra, footerSlot, emptyMessage }: ItemListProps) {
   const [sortColumn, setSortColumn] = useState<SortColumn>('');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const { showToast, updateToast } = useToast();
   const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set());
   const pendingDeletesRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const deleteBatchRef = useRef<{ toastId: number; ids: Set<string> } | null>(null);
+  const deleteBatchRef = useRef<{ toastId: number; removed: Map<string, { item: BinItem; index: number }> } | null>(null);
 
   const checkoutMap = useMemo(() => {
     const map = new Map<string, ItemCheckout>();
@@ -84,8 +85,8 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
     [effectiveItems, pendingDeleteIds],
   );
 
-  const [filterQuery, setFilterQuery] = useState('');
-  const showFilter = displayItems.length > FILTER_THRESHOLD;
+  const [filterQuery, setFilterQuery] = useState(initialFilter);
+  const showFilter = displayItems.length > FILTER_THRESHOLD || !!initialFilter;
 
   useEffect(() => {
     if (!showFilter) setFilterQuery('');
@@ -170,6 +171,10 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
 
   function handleDelete(itemId: string) {
     if (pendingDeleteIds.has(itemId)) return;
+    const index = effectiveItems.findIndex((item) => item.id === itemId);
+    if (index < 0) return;
+    // A draft can be submitted during the undo window. Keep its actual payload in sync.
+    onItemsChange?.(effectiveItems.filter((item) => item.id !== itemId));
     // Snapshot at click time: if the item has an active checkout, the server's
     // FK CASCADE will remove the checkout row along with the item — we need to
     // nudge CHECKOUTS subscribers so the "N out" count refreshes.
@@ -180,14 +185,14 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
       pendingDeletesRef.current.delete(itemId);
       const batch = deleteBatchRef.current;
       if (batch) {
-        batch.ids.delete(itemId);
-        if (batch.ids.size === 0) deleteBatchRef.current = null;
+        batch.removed.delete(itemId);
+        if (batch.removed.size === 0) deleteBatchRef.current = null;
       }
-      const next = itemsRef.current.filter((i) => i.id !== itemId);
       if (onItemsChangeRef.current) {
-        onItemsChangeRef.current(next);
+        setPendingDeleteIds((prev) => { const next = new Set(prev); next.delete(itemId); return next; });
         return;
       }
+      const next = itemsRef.current.filter((i) => i.id !== itemId);
       setLocalItems(next);
       if (binId) {
         removeItemFromBin(binId, itemId, { quiet: true })
@@ -206,12 +211,20 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
     // Coalesce into the active batch (if any) so rapid deletes share one toast
     // with a single Undo. The batch lives as long as any pending delete in it.
     const isNewBatch = !deleteBatchRef.current;
-    const batch = deleteBatchRef.current ?? { toastId: 0, ids: new Set<string>() };
+    const batch = deleteBatchRef.current ?? { toastId: 0, removed: new Map<string, { item: BinItem; index: number }>() };
     if (isNewBatch) deleteBatchRef.current = batch;
-    batch.ids.add(itemId);
+    batch.removed.set(itemId, { item: effectiveItems[index], index });
 
     const undo = () => {
-      const ids = Array.from(batch.ids);
+      if (deleteBatchRef.current !== batch) return;
+      const ids = Array.from(batch.removed.keys());
+      if (onItemsChangeRef.current) {
+        const restored = [...itemsRef.current];
+        for (const entry of [...batch.removed.values()].reverse()) {
+          if (!restored.some((item) => item.id === entry.item.id)) restored.splice(entry.index, 0, entry.item);
+        }
+        onItemsChangeRef.current(restored);
+      }
       for (const id of ids) {
         const pending = pendingDeletesRef.current.get(id);
         if (pending != null) {
@@ -219,7 +232,7 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
           pendingDeletesRef.current.delete(id);
         }
       }
-      batch.ids.clear();
+      batch.removed.clear();
       if (deleteBatchRef.current === batch) deleteBatchRef.current = null;
       setPendingDeleteIds((prev) => {
         const next = new Set(prev);
@@ -228,13 +241,10 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
       });
     };
 
-    const count = batch.ids.size;
+    const count = batch.removed.size;
     const addToList = () => {
       if (!binId) return;
-      const ids = Array.from(batch.ids);
-      const names = ids
-        .map((itemId) => itemsRef.current.find((i) => i.id === itemId)?.name)
-        .filter((n): n is string => !!n);
+      const names = Array.from(batch.removed.values(), ({ item }) => item.name);
       if (names.length === 0) return;
       void addItemsToShoppingList(binId, names)
         .then((entries) => {
@@ -257,7 +267,7 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
       message: count === 1 ? 'Item removed' : `${count} items removed`,
       duration: 5500,
       action: { label: 'Undo', onClick: undo },
-      secondaryAction: { label: count === 1 ? 'Add to list' : 'Add all to list', onClick: addToList },
+      secondaryAction: binId ? { label: count === 1 ? 'Add to list' : 'Add all to list', onClick: addToList } : undefined,
     };
     if (isNewBatch) {
       batch.toastId = showToast(payload);
@@ -295,14 +305,13 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
       clearTimeout(reorder.current);
 
       const entries = [...pending.current.entries()];
+      deleteBatchRef.current = null;
       pending.current.clear();
       if (entries.length === 0) return;
       for (const [, timerId] of entries) clearTimeout(timerId);
 
       const ids = new Set(entries.map(([id]) => id));
-      if (onItemsChangeRef.current) {
-        onItemsChangeRef.current(itemsRef.current.filter((i) => !ids.has(i.id)));
-      } else if (binId) {
+      if (!onItemsChangeRef.current && binId) {
         for (const id of ids) {
           removeItemFromBin(binId, id, { quiet: true }).catch(() => {});
         }
@@ -372,7 +381,16 @@ export function ItemList({ items, binId, readOnly, hideWhenEmpty, hideHeader, ch
             onChange={(e) => setFilterQuery(e.target.value)}
             onClear={filterQuery ? () => setFilterQuery('') : undefined}
             placeholder="Filter items..."
+            aria-label="Filter items"
           />
+          {filterQuery && hideHeader && (
+            <div className="row-spread text-sm text-[var(--text-secondary)]">
+              <output>{headerCount}</output>
+              <button type="button" className="min-h-11 font-medium text-[var(--accent)]" onClick={() => setFilterQuery('')}>
+                Show all items
+              </button>
+            </div>
+          )}
         </div>
       )}
 

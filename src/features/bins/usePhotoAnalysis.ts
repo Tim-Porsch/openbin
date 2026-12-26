@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_AI_PHOTOS } from '@/features/ai/aiConstants';
 import type { AnalyzeStreamMode } from '@/features/ai/analyzeLabel';
 import { useAiStream } from '@/features/ai/useAiStream';
@@ -17,6 +17,13 @@ interface UsePhotoAnalysisOptions {
   onAiSetupNeeded?: () => void;
 }
 
+interface PhotoEntry {
+  file: File;
+  previewUrl: string;
+}
+
+type AnalysisMode = 'analyze' | 'reanalyze';
+
 export function usePhotoAnalysis({
   locationId,
   aiConfigured,
@@ -24,13 +31,20 @@ export function usePhotoAnalysis({
   onAiSetupNeeded,
 }: UsePhotoAnalysisOptions) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [photos, setPhotos] = useState<File[]>([]);
-  const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
+  const [entries, setEntries] = useState<PhotoEntry[]>([]);
+  const entriesRef = useRef<PhotoEntry[]>([]);
+  const photos = useMemo(() => entries.map((entry) => entry.file), [entries]);
+  const photoPreviews = useMemo(() => entries.map((entry) => entry.previewUrl), [entries]);
+
+  const requestIdRef = useRef(0);
+  const pendingRef = useRef(false);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressionError, setCompressionError] = useState<string | null>(null);
 
   const analyze = useAiStream<AiSuggestions>('/api/ai/analyze-image/stream', 'Failed to analyze photos');
   const reanalyze = useAiStream<AiSuggestions>('/api/ai/reanalyze-image/stream', 'Failed to reanalyze photos');
-  const analyzing = analyze.isStreaming || reanalyze.isStreaming;
-  const analyzeError = analyze.error ?? reanalyze.error;
+  const analyzing = analyze.isStreaming || reanalyze.isStreaming || isCompressing;
+  const analyzeError = compressionError ?? analyze.error ?? reanalyze.error;
   const analyzeMode: AnalyzeStreamMode = reanalyze.isStreaming
     ? 'reanalyze'
     : analyze.isStreaming
@@ -39,78 +53,139 @@ export function usePhotoAnalysis({
   const analyzePartialText = reanalyze.isStreaming
     ? reanalyze.partialText
     : analyze.partialText;
-  const cancelAnalyze = useCallback(() => {
+
+  const commitEntries = useCallback((next: PhotoEntry[]) => {
+    entriesRef.current = next;
+    setEntries(next);
+  }, []);
+
+  const invalidateAnalysis = useCallback(() => {
+    requestIdRef.current += 1;
+    pendingRef.current = false;
+    setIsCompressing(false);
+    setCompressionError(null);
     analyze.cancel();
     reanalyze.cancel();
-  }, [analyze.cancel, reanalyze.cancel]);
+    analyze.clear();
+    reanalyze.clear();
+  }, [analyze.cancel, analyze.clear, reanalyze.cancel, reanalyze.clear]);
 
   useEffect(() => {
+    // StrictMode can replay mount effects after the capture flow has already seeded files.
+    if (entriesRef.current.length) {
+      commitEntries(entriesRef.current.map(({ file }) => ({ file, previewUrl: URL.createObjectURL(file) })));
+    }
     return () => {
-      for (const url of photoPreviews) URL.revokeObjectURL(url);
+      requestIdRef.current += 1;
+      for (const entry of entriesRef.current) URL.revokeObjectURL(entry.previewUrl);
     };
-  }, [photoPreviews]);
+  }, [commitEntries]);
 
   function handlePhotoSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    const newFiles = Array.from(files).slice(0, MAX_AI_PHOTOS - photos.length);
-    if (newFiles.length === 0) return;
-    const newPreviews = newFiles.map((f) => URL.createObjectURL(f));
-    setPhotos((prev) => [...prev, ...newFiles]);
-    setPhotoPreviews((prev) => [...prev, ...newPreviews]);
-    analyze.clear();
-    reanalyze.clear();
+    addPhotosFromFiles(Array.from(files));
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
   function handleRemovePhoto(index: number) {
-    URL.revokeObjectURL(photoPreviews[index]);
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
-    setPhotoPreviews((prev) => prev.filter((_, i) => i !== index));
-    analyze.clear();
-    reanalyze.clear();
+    const current = entriesRef.current;
+    const removed = current[index];
+    if (!removed) return;
+    URL.revokeObjectURL(removed.previewUrl);
+    commitEntries(current.filter((_, i) => i !== index));
+    invalidateAnalysis();
   }
 
-  const addPhotosFromFiles = useCallback((files: File[]) => {
-    setPhotos((prev) => {
-      const remaining = MAX_AI_PHOTOS - prev.length;
-      if (remaining <= 0) return prev;
-      const newFiles = files.slice(0, remaining);
-      const newPreviews = newFiles.map((f) => URL.createObjectURL(f));
-      setPhotoPreviews((prevPreviews) => [...prevPreviews, ...newPreviews]);
-      return [...prev, ...newFiles];
-    });
-  }, []);
+  const addPhotosFromFiles = useCallback(
+    (files: File[]) => {
+      const current = entriesRef.current;
+      const remaining = MAX_AI_PHOTOS - current.length;
+      if (remaining <= 0 || files.length === 0) return;
+      const newEntries = files
+        .slice(0, remaining)
+        .map((file) => ({ file, previewUrl: URL.createObjectURL(file) }));
+      if (newEntries.length === 0) return;
+      commitEntries([...current, ...newEntries]);
+      invalidateAnalysis();
+    },
+    [commitEntries, invalidateAnalysis],
+  );
 
   const clearPhotos = useCallback(() => {
-    setPhotos([]);
-    setPhotoPreviews([]);
-    analyze.clear();
-    reanalyze.clear();
-  }, [analyze.clear, reanalyze.clear]);
+    for (const entry of entriesRef.current) URL.revokeObjectURL(entry.previewUrl);
+    commitEntries([]);
+    invalidateAnalysis();
+  }, [commitEntries, invalidateAnalysis]);
 
-  async function handleAnalyze(context?: PhotoAnalysisContext) {
-    if (photos.length === 0) return;
+  async function runAnalysis(
+    mode: AnalysisMode,
+    previousResult: AiSuggestions | undefined,
+    context?: PhotoAnalysisContext,
+  ) {
+    const files = entriesRef.current.map((entry) => entry.file);
+    if (files.length === 0) return;
     if (!aiConfigured) {
       onAiSetupNeeded?.();
       return;
     }
-    reanalyze.clear();
-    const compressed = await compressPhotosForAi(photos);
-    const result = await analyze.stream(buildAiPhotoFormData({ photos: compressed, locationId, ...context }));
+    if (pendingRef.current) return;
+
+    pendingRef.current = true;
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    setIsCompressing(true);
+    setCompressionError(null);
+    if (mode === 'analyze') {
+      reanalyze.clear();
+    } else {
+      analyze.clear();
+    }
+
+    let compressed: File[];
+    try {
+      compressed = await compressPhotosForAi(files);
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      pendingRef.current = false;
+      setIsCompressing(false);
+      setCompressionError(
+        err instanceof Error && err.message ? err.message : 'Failed to prepare photos',
+      );
+      return;
+    }
+
+    if (requestId !== requestIdRef.current) return;
+
+    setIsCompressing(false);
+    const formData = buildAiPhotoFormData({
+      photos: compressed,
+      locationId,
+      ...(previousResult ? { previousResult } : {}),
+      ...context,
+    });
+
+    let result: AiSuggestions | null = null;
+    try {
+      result =
+        mode === 'analyze'
+          ? await analyze.stream(formData)
+          : await reanalyze.stream(formData);
+    } catch {
+      // Stream errors are surfaced by useAiStream.
+    }
+
+    if (requestId !== requestIdRef.current) return;
+    pendingRef.current = false;
     if (result) onApplyDirect?.(result);
+  }
+
+  async function handleAnalyze(context?: PhotoAnalysisContext) {
+    await runAnalysis('analyze', undefined, context);
   }
 
   async function handleReanalyze(previousResult: AiSuggestions, context?: PhotoAnalysisContext) {
-    if (photos.length === 0) return;
-    if (!aiConfigured) {
-      onAiSetupNeeded?.();
-      return;
-    }
-    analyze.clear();
-    const compressed = await compressPhotosForAi(photos);
-    const result = await reanalyze.stream(buildAiPhotoFormData({ photos: compressed, locationId, previousResult, ...context }));
-    if (result) onApplyDirect?.(result);
+    await runAnalysis('reanalyze', previousResult, context);
   }
 
   return {
@@ -121,7 +196,7 @@ export function usePhotoAnalysis({
     analyzeError,
     analyzeMode,
     analyzePartialText,
-    cancelAnalyze,
+    cancelAnalyze: invalidateAnalysis,
     handlePhotoSelect,
     handleRemovePhoto,
     handleAnalyze,

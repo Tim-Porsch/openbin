@@ -184,6 +184,7 @@ export function AppLayout() {
   }, []);
 
   const showTourBanner =
+    location.pathname !== '/new-bin' &&
     preferences.onboarding_completed &&
     !onboarding.isOnboarding &&
     !(preferences.tours_seen ?? []).includes(HIGHLIGHTS_TOUR) &&

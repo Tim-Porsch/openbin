@@ -89,6 +89,7 @@ export function NewBinPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
       <BinCreateForm
+        standalonePage
         mode="full"
         locationId={activeLocation.id}
         onSubmit={handleSubmit}

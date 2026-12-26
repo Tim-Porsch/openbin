@@ -63,8 +63,7 @@ describe('ItemList with onItemsChange (form mode)', () => {
     fireEvent.click(actionButtons[0]); // open menu for Hammer
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
 
-    // After undo delay, onItemsChange should be called
-    vi.advanceTimersByTime(6000);
+    // A form can be submitted before the undo timer expires.
     expect(onItemsChange).toHaveBeenCalledWith([
       { id: '2', name: 'Nails', quantity: null },
       { id: '3', name: 'Screwdriver', quantity: 1 },
@@ -381,6 +380,17 @@ describe('ItemList pagination', () => {
     expect(screen.getByText('Item 1')).toBeInTheDocument();
   });
 
+  it('shows matches even in a small bin opened from search and can reveal the rest', () => {
+    render(<ItemList items={[
+      { id: 'a', name: 'Tape', quantity: null },
+      { id: 'b', name: 'Claw hammer', quantity: 2 },
+    ]} initialFilter="Hammer" hideHeader readOnly />);
+    expect(screen.getByText('Claw hammer')).toBeInTheDocument();
+    expect(screen.queryByText('Tape')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all items' }));
+    expect(screen.getByText('Tape')).toBeInTheDocument();
+  });
+
   it('typing in the filter resets to page 1 and paginates matches', () => {
     render(<ItemList items={makeItems(30)} readOnly />);
     fireEvent.click(screen.getByLabelText('Page 2'));
@@ -464,8 +474,7 @@ describe('ItemList batched delete undo', () => {
       vi.advanceTimersByTime(6000);
     });
 
-    // No deletes committed — all three were cancelled by the batch undo.
-    expect(onItemsChange).not.toHaveBeenCalled();
+    expect(onItemsChange).toHaveBeenLastCalledWith(items);
   });
 });
 
