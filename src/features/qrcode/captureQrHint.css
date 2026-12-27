@@ -1,0 +1,48 @@
+.capture-qr-hint {
+  transition: opacity 160ms ease-out;
+}
+
+.capture-qr-hint__corners {
+  fill: none;
+  stroke: #67ffd2;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 3px #000);
+  animation: capture-qr-acquired 480ms ease-out;
+}
+
+.capture-qr-hint__corner {
+  transition: transform 110ms ease-out;
+}
+
+.capture-qr-hint__label-position {
+  left: clamp(min(5rem, 50%), var(--qr-label-x), max(calc(100% - 5rem), 50%));
+  top: calc(var(--qr-label-y) + 8px);
+  transform: translateX(-50%);
+  transition: top 110ms ease-out, left 110ms ease-out;
+}
+
+.capture-qr-hint__label-position[data-above='true'] {
+  top: calc(var(--qr-label-y) - 8px);
+  transform: translate(-50%, -100%);
+}
+
+@keyframes capture-qr-acquired {
+  from {
+    stroke: #fff;
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capture-qr-hint,
+  .capture-qr-hint__corner,
+  .capture-qr-hint__label-position {
+    transition: none;
+  }
+
+  .capture-qr-hint__corners {
+    animation: none;
+  }
+}

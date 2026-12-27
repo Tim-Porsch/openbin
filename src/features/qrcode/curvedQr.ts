@@ -5,6 +5,15 @@ import { type Quad, readCylinder } from './cylinder';
 const detector = new Detector();
 const decoder = new Decoder();
 
+export interface LocatedQr {
+  text: string;
+  corners: Quad;
+}
+
+export function withinFrame(corners: Quad, { width, height }: ImageData) {
+  return corners.every(({ x, y }) => x >= 0 && x <= width && y >= 0 && y <= height);
+}
+
 // Find the connected black rings even when the three corners have very
 // different apparent sizes. Check the full 7x7 finder pattern before use.
 function findRings(image: BitMatrix) {
@@ -152,7 +161,9 @@ function unwrap(image: BitMatrix, left: Quad, right: Quad, bottom: Quad) {
   return null;
 }
 
-export function decodeDifficultFrame(frame: ImageData) {
+export function decodeDifficultFrame(frame: ImageData): string | null;
+export function decodeDifficultFrame(frame: ImageData, locate: true): LocatedQr | null;
+export function decodeDifficultFrame(frame: ImageData, locate?: true): string | LocatedQr | null {
   const pixels = grayscale(frame);
   const image = binarize(pixels, frame.width, frame.height);
   const labels = detector.detect(image);
@@ -160,9 +171,22 @@ export function decodeDifficultFrame(frame: ImageData) {
     // False tells the detector to try another alignment after a failed decode.
     const label = labels.next(false);
     if (label.done) break;
-    const result = readGrid(label.value.matrix);
-    if (result) return result;
+    const detected = label.value;
+    const text = readGrid(detected.matrix);
+    if (!text) continue;
+    if (!locate) return text;
+    const size = detected.size;
+    function corner(x: number, y: number) {
+      // The detector returns a Point with private fields, so copy its coordinates
+      // into a plain object for the worker's structured clone.
+      const point = detected.mapping(x, y);
+      return { x: point.x, y: point.y };
+    }
+    const corners: Quad = [corner(0, 0), corner(size, 0), corner(size, size), corner(0, size)];
+    if (withinFrame(corners, frame)) return { text, corners };
   }
+  // The curved readers recover text but do not expose a measured fourth corner.
+  if (locate) return null;
   const rings = findRings(image);
   let triples = 0;
   for (const left of rings)

@@ -3,6 +3,39 @@ import qrcode from 'qrcode-generator';
 import { expect, it } from 'vitest';
 import { decodeDifficultFrame } from '../curvedQr';
 
+it('projects the planar fallback corners into the original frame', () => {
+  const payload = 'openbin://bin/ABC123';
+  const qr = qrcode(3, 'Q');
+  qr.addData(payload);
+  qr.make();
+  const width = 320;
+  const height = 240;
+  const left = 55;
+  const top = 35;
+  const side = qr.getModuleCount() * 5;
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      if (!qr.isDark(Math.floor(y / 5), Math.floor(x / 5))) continue;
+      const offset = ((y + top) * width + x + left) * 4;
+      data.fill(0, offset, offset + 3);
+    }
+  }
+  const result = structuredClone(decodeDifficultFrame({ data, width, height } as ImageData, true));
+  expect(result?.text).toBe(payload);
+  expect(result?.corners).toHaveLength(4);
+  const edges = [
+    { x: left, y: top },
+    { x: left + side, y: top },
+    { x: left + side, y: top + side },
+    { x: left, y: top + side },
+  ];
+  result?.corners.forEach(({ x, y }, i) => {
+    expect(Math.abs(x - edges[i].x)).toBeLessThan(1);
+    expect(Math.abs(y - edges[i].y)).toBeLessThan(1);
+  });
+});
+
 // Generate a bent label without embedding a user's photo, address or bin ID.
 it.each([
   'openbin://bin/ABC123',
@@ -25,7 +58,9 @@ it.each([
     }
   }
   expect(jsQR(data, width, height)).toBeNull();
-  expect(decodeDifficultFrame({ width, height, data } as ImageData)).toBe(payload);
+  const frame = { data, width, height } as ImageData;
+  expect(decodeDifficultFrame(frame)).toBe(payload);
+  expect(decodeDifficultFrame(frame, true)).toBeNull();
 });
 
 // Render by intersecting camera rays with a cylinder, independently of

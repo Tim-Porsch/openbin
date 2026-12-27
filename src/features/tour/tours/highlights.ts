@@ -43,9 +43,8 @@ const steps: TourStep[] = [
     placement: 'bottom',
     title: 'Scannen oder suchen',
     body: (ctx) => ctx.isMobile && ctx.canWrite
-      ? 'Fotografiere eine neue Kiste oder richte die Kamera auf ein Etikett und tippe auf den QR-Hinweis.'
-      :
-      `Richte deine Kamera auf ein Etikett, um direkt zu dieser ${ctx.terminology.bin} zu springen, oder tippe den 6-stelligen Code ein.`,
+      ? `Fotografiere eine neue ${ctx.terminology.bin} oder tippe direkt auf den markierten QR-Code im Kamerabild.`
+      : `Richte deine Kamera auf ein Etikett, um direkt zu dieser ${ctx.terminology.bin} zu springen, oder tippe den 6-stelligen Code ein.`,
     route: '/',
     mobilePlacement: 'bottom',
   },

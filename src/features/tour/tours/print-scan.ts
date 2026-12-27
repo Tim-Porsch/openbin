@@ -39,7 +39,9 @@ const steps: TourStep[] = [
     selector: scanButtonSelector,
     placement: 'bottom',
     title: 'Gedrucktes Etikett scannen',
-    body: 'Richte deine Kamera auf ein gedrucktes Etikett, um zur Kiste zu springen – ohne Tippen.',
+    body: (ctx) => ctx.isMobile && ctx.canWrite
+      ? `Richte die Kamera auf das Etikett und tippe auf den markierten QR-Code, um die ${ctx.terminology.bin} zu öffnen.`
+      : `Richte deine Kamera auf ein gedrucktes Etikett, um die ${ctx.terminology.bin} zu öffnen.`,
     route: '/',
     mobilePlacement: 'bottom',
     buttonLabel: 'Verstanden',

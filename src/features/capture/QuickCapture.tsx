@@ -184,7 +184,7 @@ export function QuickCapture() {
   );
 
   return (
-    <div className="dark fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-[var(--text-primary)]">
+    <div className="dark fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-[var(--text-primary)] [&:has(.capture-qr-hint)_.camera-instruction]:opacity-0">
       {/* Always rendered so videoRef is available when startCamera fires. */}
       <video
         ref={videoRef}
@@ -211,7 +211,7 @@ export function QuickCapture() {
       ) : (
         <>
           <header
-            className="relative z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/45 to-transparent px-3 py-2"
+            className="pointer-events-none relative z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/45 to-transparent px-3 py-2 [&_button]:pointer-events-auto"
             style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0.5rem))' }}
           >
             <button
@@ -386,7 +386,7 @@ export function QuickCapture() {
 
               {isStreaming && (
                 <div
-                  className="animate-fade-in relative z-20 mt-auto bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 pt-10"
+                  className="animate-fade-in pointer-events-none relative z-20 mt-auto bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 pt-10 [&_button]:pointer-events-auto"
                   style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))' }}
                 >
                   {pendingCaptures > 0 && (
@@ -397,7 +397,7 @@ export function QuickCapture() {
 
                   {photos.length === 0 && (
                     <div className="mb-4 flex flex-col items-center gap-2">
-                      {!description.trim() && <p className="rounded-full bg-black/55 px-3 py-1 text-xs text-white">Foto aufnehmen oder QR-Code anvisieren</p>}
+                      {!description.trim() && <p className="camera-instruction rounded-full bg-black/55 px-3 py-1 text-xs text-white motion-safe:transition-opacity">Foto aufnehmen oder QR-Code antippen</p>}
                       <button
                         type="button"
                         onClick={handleBatch}

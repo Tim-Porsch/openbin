@@ -1,17 +1,25 @@
-import { AlertCircle, Loader2, QrCode, X } from 'lucide-react';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { AlertCircle, Loader2, QrCode } from 'lucide-react';
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, apiFetch } from '@/lib/api';
 import { compactQrPattern } from '@/lib/constants';
 import { BIN_URL_REGEX } from '@/lib/qr';
-import { cn, focusRing, haptic } from '@/lib/utils';
+import { cn, haptic } from '@/lib/utils';
+import { projectQrCorners, type QrPoint, qrCornerPath } from './captureQrGeometry';
 import { scanFrame } from './scanFrame';
+import './captureQrHint.css';
 
 // Keep passive scanning light: at most ~3 decoded frames per second.
 const SCAN_INTERVAL_MS = 1000 / 3;
-const HINT_DURATION_MS = 3000;
+// Full-frame and center passes can detect different codes. Allow one missed pass.
+const LOST_AFTER_MS = 800;
+const FADE_MS = 160;
+const ERROR_DURATION_MS = 3000;
+const CORNER_NAMES = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
 
 type QrTarget = { kind: 'bin'; binId: string } | { kind: 'token'; token: string };
+type QrGeometry = NonNullable<ReturnType<typeof projectQrCorners>>;
+type LocatedQr = { text: string; corners: QrPoint[] };
 
 export interface CaptureQrHintProps {
   videoRef: RefObject<HTMLVideoElement>;
@@ -41,19 +49,15 @@ function openErrorText(err: unknown): string {
 
 /**
  * Passively watches the already-running capture camera for an OpenBin QR code.
- * It never navigates on its own; a detected label becomes a tappable hint that
- * expires so the camera can keep scanning for another label.
+ * The marker follows a visible code; opening its bin always requires a tap.
  */
 export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
   const navigate = useNavigate();
-  const [target, setTarget] = useState<QrTarget | null>(null);
+  const [hint, setHint] = useState<{ target: QrTarget; geometry: QrGeometry; fading: boolean } | null>(null);
   const [opening, setOpening] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ message: string; geometry: QrGeometry } | null>(null);
   const requestRef = useRef(0);
-  const openingRef = useRef(false);
-  const targetRef = useRef<QrTarget | null>(null);
-  const dismissedRef = useRef<string | null>(null);
-  const targetKey = target ? qrTargetKey(target) : null;
+  const openingRef = useRef<string | null>(null);
 
   // Invalidate pending lookups when the component goes away.
   useEffect(() => {
@@ -66,26 +70,17 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
   useEffect(() => {
     if (enabled) return;
     requestRef.current += 1;
-    openingRef.current = false;
-    targetRef.current = null;
-    dismissedRef.current = null;
-    setTarget(null);
+    openingRef.current = null;
+    setHint(null);
     setOpening(false);
-    setError('');
+    setError(null);
   }, [enabled]);
 
-  // Hide a detected label automatically so stale hints never linger.
   useEffect(() => {
-    if (!targetKey) return;
-    const timeout = window.setTimeout(() => {
-      if (opening) return;
-      dismissedRef.current = targetKey;
-      targetRef.current = null;
-      setTarget(null);
-      setError('');
-    }, HINT_DURATION_MS);
+    if (!error) return;
+    const timeout = window.setTimeout(() => setError(null), ERROR_DURATION_MS);
     return () => window.clearTimeout(timeout);
-  }, [targetKey, opening]);
+  }, [error]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -100,8 +95,13 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
     let stopped = false;
     let worker: Worker | undefined;
     let timer: number | undefined;
+    let lossTimer: number | undefined;
     let pass = 0;
     let started = 0;
+    let lastTarget: string | null = null;
+    let pending:
+      | { frame: ReturnType<typeof scanFrame>; width: number; height: number }
+      | undefined;
 
     try {
       worker = new Worker(new URL('./qr.worker.ts', import.meta.url), { type: 'module' });
@@ -111,13 +111,27 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
 
     function stop() {
       stopped = true;
-      if (timer !== undefined) {
-        window.clearTimeout(timer);
-        timer = undefined;
-      }
+      window.clearTimeout(timer);
+      window.clearTimeout(lossTimer);
+      observer?.disconnect();
+      video?.removeEventListener('resize', clearHint);
       worker?.terminate();
       worker = undefined;
     }
+
+    function clearHint() {
+      window.clearTimeout(lossTimer);
+      setHint(null);
+    }
+
+    let previewRect = video.getBoundingClientRect();
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+      const rect = video.getBoundingClientRect();
+      if (rect.width !== previewRect.width || rect.height !== previewRect.height) clearHint();
+      previewRect = rect;
+    });
+    observer?.observe(video);
+    video.addEventListener('resize', clearHint);
 
     function schedule(delay: number) {
       if (stopped) return;
@@ -128,65 +142,82 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
       timer = undefined;
       if (stopped) return;
       const preview = videoRef.current;
-      if (!preview || preview.readyState < 2 || !preview.videoWidth || !preview.videoHeight) {
+      const width = preview?.videoWidth ?? 0;
+      const height = preview?.videoHeight ?? 0;
+      if (!preview || preview.readyState < 2 || !width || !height) {
         schedule(SCAN_INTERVAL_MS);
         return;
       }
       try {
         started = performance.now();
-        const frame = scanFrame(preview.videoWidth, preview.videoHeight, pass === 1);
+        const frame = scanFrame(width, height, pass === 1);
         pass = (pass + 1) % 2;
         if (canvas.width !== frame.outputWidth) canvas.width = frame.outputWidth;
         if (canvas.height !== frame.outputHeight) canvas.height = frame.outputHeight;
         context.drawImage(preview, frame.x, frame.y, frame.w, frame.h, 0, 0, canvas.width, canvas.height);
         const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-        worker?.postMessage(pixels, [pixels.data.buffer]);
+        pending = { frame, width, height };
+        worker?.postMessage({ frame: pixels, locate: true }, [pixels.data.buffer]);
       } catch {
-        stop();
+        fail();
       }
     }
 
-    worker.onmessage = ({ data }: MessageEvent<string | null>) => {
-      if (stopped) return;
-      if (typeof data === 'string') {
-        const parsed = parseOpenBinQr(data);
-        if (parsed) {
-          const key = qrTargetKey(parsed);
-          if (!openingRef.current && dismissedRef.current !== key) {
-            dismissedRef.current = null;
-            if (!targetRef.current || qrTargetKey(targetRef.current) !== key) {
-              targetRef.current = parsed;
-              setTarget(parsed);
-              setError('');
-            }
-          }
-        } else {
-          dismissedRef.current = null;
-        }
-      } else {
-        dismissedRef.current = null;
-      }
+    function fail() {
+      clearHint();
+      stop();
+    }
+
+    worker.onmessage = ({ data }: MessageEvent<LocatedQr | null>) => {
+      if (stopped || !pending) return;
+      const { frame, width, height } = pending;
+      pending = undefined;
       schedule(Math.max(0, SCAN_INTERVAL_MS - (performance.now() - started)));
+      const target = typeof data?.text === 'string' ? parseOpenBinQr(data.text) : null;
+      if (!target || !data || !Array.isArray(data.corners)) return;
+      const key = qrTargetKey(target);
+      if (openingRef.current && openingRef.current !== key) return;
+
+      const preview = videoRef.current;
+      if (!preview || preview.videoWidth !== width || preview.videoHeight !== height) return;
+      const rect = preview.getBoundingClientRect();
+      const geometry = projectQrCorners(data.corners, frame, width, height, rect.width, rect.height);
+      if (!geometry) {
+        clearHint();
+        return;
+      }
+
+      if (key !== lastTarget) {
+        lastTarget = key;
+        setError(null);
+        haptic(8);
+      }
+      setHint({ target, geometry, fading: false });
+      window.clearTimeout(lossTimer);
+      lossTimer = window.setTimeout(() => {
+        setHint((current) => current && { ...current, fading: true });
+        lossTimer = window.setTimeout(() => setHint(null), FADE_MS);
+      }, LOST_AFTER_MS);
     };
-    worker.onerror = () => stop();
+    worker.onerror = fail;
 
     scan();
     return stop;
   }, [enabled, videoRef]);
 
   async function openTarget() {
-    if (!target || openingRef.current) return;
+    if (!hint || hint.fading || openingRef.current) return;
+    const { target, geometry } = hint;
 
     if (target.kind === 'bin') {
-      haptic();
       navigate(`/bin/${encodeURIComponent(target.binId)}`, { replace: true });
       return;
     }
 
     const request = ++requestRef.current;
-    openingRef.current = true;
+    openingRef.current = qrTargetKey(target);
     setOpening(true);
-    setError('');
+    setError(null);
     try {
       const resolved = await apiFetch<{ id: string }>(
         `/api/bins/qr/${encodeURIComponent(target.token)}`,
@@ -196,70 +227,86 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
       if (typeof binId !== 'string' || !/^[\w-]{4,36}$/.test(binId)) {
         throw new Error('Ungültiger QR-Link');
       }
-      haptic();
       navigate(`/bin/${encodeURIComponent(binId)}`, { replace: true });
     } catch (err) {
       if (request !== requestRef.current) return;
-      setError(openErrorText(err));
+      setError({ message: openErrorText(err), geometry });
     } finally {
       if (request === requestRef.current) {
-        openingRef.current = false;
+        openingRef.current = null;
         setOpening(false);
       }
     }
   }
 
-  function dismissHint() {
-    if (target) dismissedRef.current = qrTargetKey(target);
-    requestRef.current += 1;
-    openingRef.current = false;
-    targetRef.current = null;
-    setTarget(null);
-    setOpening(false);
-    setError('');
-  }
-
-  if (!enabled || !target) return null;
+  if (!enabled || (!hint && !error)) return null;
 
   const Icon = error ? AlertCircle : opening ? Loader2 : QrCode;
-  const label = error
-    ? `${error} – erneut tippen`
-    : opening
-      ? 'Kiste wird geöffnet…'
-      : 'QR-Code erkannt – tippen zum Öffnen';
+  const label = opening ? 'Kiste wird geöffnet…' : 'Kiste öffnen';
+  const geometry = hint?.geometry ?? error?.geometry;
+  const labelStyle = {
+    '--qr-label-x': `${geometry?.labelX}px`,
+    '--qr-label-y': `${geometry?.labelY}px`,
+  } as CSSProperties;
 
   return (
-    <div className="absolute left-1/2 top-[100px] z-20 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-start gap-1.5">
-      <button
-        type="button"
-        onClick={openTarget}
-        disabled={opening}
-        aria-busy={opening}
-        className={cn(
-          focusRing,
-          'flex min-w-0 flex-1 items-start gap-2 rounded-2xl bg-black/75 px-3.5 py-2 text-left text-[13px]',
-          'font-medium leading-snug text-white shadow-lg backdrop-blur whitespace-normal break-words',
-          'focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-[0.98] disabled:opacity-80',
+    <div className="pointer-events-none absolute inset-0 z-10">
+      {hint && (
+        <button
+          type="button"
+          onClick={openTarget}
+          disabled={opening || hint.fading}
+          aria-busy={opening}
+          aria-hidden={hint.fading || undefined}
+          className={cn('capture-qr-hint group pointer-events-none absolute inset-0 outline-none', hint.fading && 'opacity-0')}
+        >
+          <svg aria-hidden="true" className="absolute inset-0 h-full w-full">
+            <polygon
+              points={hint.geometry.points.map(({ x, y }) => `${x},${y}`).join(' ')}
+              fill="transparent"
+              className={!hint.fading && !opening ? 'pointer-events-auto' : undefined}
+            />
+            <g key={qrTargetKey(hint.target)} className="capture-qr-hint__corners">
+              {CORNER_NAMES.map((name, index) => {
+                const points = hint.geometry.points;
+                const point = points[index];
+                return (
+                  <path
+                    key={name}
+                    className="capture-qr-hint__corner"
+                    style={{ transform: `translate(${point.x}px, ${point.y}px)` }}
+                    d={qrCornerPath(point, points[(index + 3) % 4], points[(index + 1) % 4])}
+                  />
+                );
+              })}
+            </g>
+          </svg>
+          <span
+            data-above={hint.geometry.labelAbove}
+            style={labelStyle}
+            className={cn(
+              'capture-qr-hint__label-position absolute flex min-h-8 w-max max-w-40 flex-col items-center justify-center rounded-2xl bg-black/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-lg',
+              'group-focus-visible:ring-2 group-focus-visible:ring-white',
+              !hint.fading && !opening && 'pointer-events-auto',
+            )}
+          >
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              <Icon className={cn('size-3.5 shrink-0', opening && 'motion-safe:animate-spin')} aria-hidden="true" />
+              {label}
+            </span>
+            {!hint.fading && error && <output>{error.message} – erneut tippen</output>}
+          </span>
+        </button>
+      )}
+      {(!hint || hint.fading) && error && (
+        <output
+          data-above={error.geometry.labelAbove}
+          style={labelStyle}
+          className="capture-qr-hint__label-position absolute w-max max-w-40 rounded-2xl bg-black/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-lg"
+        >
+          {error.message}
+        </output>
         )}
-      >
-        <Icon
-          className={cn('mt-0.5 h-4 w-4 shrink-0', opening && !error && 'animate-spin')}
-          aria-hidden="true"
-        />
-        <span className="min-w-0 break-words">{label}</span>
-      </button>
-      <button
-        type="button"
-        onClick={dismissHint}
-        aria-label="Hinweis schließen"
-        className={cn(
-          focusRing,
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/75 text-white shadow-lg backdrop-blur',
-          'focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-[0.95]',
-        )}
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
     </div>
   );
 }

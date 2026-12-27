@@ -12,17 +12,26 @@ vi.mock('@/lib/api', () => ({
     }
   },
 }));
+vi.mock('@/lib/utils', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/utils')>(),
+  haptic: vi.fn(),
+}));
 
 import { ApiError, apiFetch } from '@/lib/api';
+import { haptic } from '@/lib/utils';
 import { CaptureQrHint } from '../CaptureQrHint';
 
 const mockApiFetch = vi.mocked(apiFetch);
 
-type MessageHandler = ((event: MessageEvent<string | null>) => void) | null;
+function square(x: number, y: number, side: number) {
+  return [{ x, y }, { x: x + side, y }, { x: x + side, y: y + side }, { x, y: y + side }];
+}
+
+type WorkerResult = { text: string; corners: ReturnType<typeof square> } | null;
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
-  onmessage: MessageHandler = null;
+  onmessage: ((event: MessageEvent<WorkerResult>) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
   postMessage = vi.fn();
   terminate = vi.fn();
@@ -34,7 +43,8 @@ class FakeWorker {
     FakeWorker.instances.push(this);
   }
 
-  emit(data: string | null) {
+  emit(text: string | null, corners = square(160, 160, 80)) {
+    const data = text === null ? null : { text, corners };
     this.onmessage?.(new MessageEvent('message', { data }));
   }
 }
@@ -51,13 +61,25 @@ const getImageData = vi.fn(
 const canvasContext = { drawImage, getImageData } as unknown as CanvasRenderingContext2D;
 const originalGetContext = HTMLCanvasElement.prototype.getContext;
 
-function makeVideo(overrides: Partial<HTMLVideoElement> = {}): HTMLVideoElement {
-  return {
-    readyState: 2,
-    videoWidth: 640,
-    videoHeight: 480,
-    ...overrides,
-  } as unknown as HTMLVideoElement;
+function makeVideo(videoWidth = 640, videoHeight = 480, width = videoWidth, height = videoHeight) {
+  const video = document.createElement('video');
+  Object.defineProperties(video, {
+    readyState: { value: 2 },
+    videoWidth: { value: videoWidth },
+    videoHeight: { value: videoHeight },
+  });
+  vi.spyOn(video, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width, height));
+  return video;
+}
+
+function polygon(button: HTMLElement) {
+  const element = button.querySelector('polygon');
+  if (!element) throw new Error('Missing QR hit area');
+  return element;
+}
+
+function projectedPoints(button: HTMLElement) {
+  return polygon(button).getAttribute('points')?.split(/[ ,]/).map(Number);
 }
 
 function Probe() {
@@ -112,6 +134,8 @@ describe('CaptureQrHint', () => {
     expect(FakeWorker.instances).toHaveLength(1);
     const worker = FakeWorker.instances[0];
     expect(worker.postMessage).toHaveBeenCalledTimes(1);
+    const pixels = getImageData.mock.results[0].value;
+    expect(worker.postMessage).toHaveBeenCalledWith({ frame: pixels, locate: true }, [pixels.data.buffer]);
     expect(drawImage).toHaveBeenCalledTimes(1);
 
     act(() => worker.emit('https://example.com/random'));
@@ -124,7 +148,7 @@ describe('CaptureQrHint', () => {
     expect(drawImage).toHaveBeenCalledTimes(2);
 
     act(() => worker.emit('https://app.openbin.app/#/bin/ABC12345'));
-    expect(screen.getByRole('button', { name: /QR-Code erkannt/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kiste öffnen' })).toBeTruthy();
     expect(screen.getByTestId('probe').textContent).toBe('/capture|POP');
     expect(worker.terminate).not.toHaveBeenCalled();
     unmount();
@@ -135,12 +159,15 @@ describe('CaptureQrHint', () => {
     renderHint();
 
     act(() => FakeWorker.instances[0].emit('openbin://bin/ABC12345'));
-    const hint = screen.getByRole('button', { name: /QR-Code erkannt/ });
+    const hint = screen.getByRole('button', { name: 'Kiste öffnen' });
     expect(screen.getByTestId('probe').textContent).toBe('/capture|POP');
 
-    fireEvent.click(hint);
+    expect(hint.classList.contains('pointer-events-none')).toBe(true);
+    expect(polygon(hint).classList.contains('pointer-events-auto')).toBe(true);
+    fireEvent.click(polygon(hint));
     expect(screen.getByTestId('probe').textContent).toBe('/bin/ABC12345|REPLACE');
     expect(mockApiFetch).not.toHaveBeenCalled();
+    expect(haptic).toHaveBeenCalledTimes(1);
   });
 
   it('resolves a compact token QR on tap and replaces the route', async () => {
@@ -149,7 +176,7 @@ describe('CaptureQrHint', () => {
     renderHint();
 
     act(() => FakeWorker.instances[0].emit('HTTPS://OLD.EXAMPLE/OpenBin/Q/7KF9MX2BWP'));
-    fireEvent.click(screen.getByRole('button', { name: /QR-Code erkannt/ }));
+    fireEvent.click(screen.getByText('Kiste öffnen'));
 
     await waitFor(() => {
       expect(screen.getByTestId('probe').textContent).toBe('/bin/bin-12345|REPLACE');
@@ -165,7 +192,7 @@ describe('CaptureQrHint', () => {
     renderHint();
 
     act(() => FakeWorker.instances[0].emit('https://app.openbin.app/Q/7KF9MX2BWP?from=print#label'));
-    fireEvent.click(screen.getByRole('button', { name: /QR-Code erkannt/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kiste öffnen' }));
 
     await waitFor(() => {
       expect(screen.getByText(/Diese Kiste wurde gelöscht/)).toBeTruthy();
@@ -178,70 +205,76 @@ describe('CaptureQrHint', () => {
     });
   });
 
-  it('auto-dismisses a stale hint after ~3s and keeps scanning another QR', () => {
+  it('keeps the same hint across missed passes, then fades it when the code is lost', () => {
     vi.useFakeTimers();
     vi.stubGlobal('Worker', FakeWorker);
     const { unmount } = renderHint();
     const worker = FakeWorker.instances[0];
 
     act(() => worker.emit('openbin://bin/FIRST123'));
-    expect(screen.getByRole('button', { name: /QR-Code erkannt/ })).toBeTruthy();
-
-    act(() => vi.advanceTimersByTime(1000));
-    // Seeing the same QR again must not keep the hint alive forever.
+    const hint = screen.getByRole('button', { name: 'Kiste öffnen' });
+    act(() => vi.advanceTimersByTime(334));
+    act(() => worker.emit(null));
+    act(() => vi.advanceTimersByTime(334));
+    expect(screen.getByRole('button', { name: 'Kiste öffnen' })).toBe(hint);
     act(() => worker.emit('openbin://bin/FIRST123'));
-    act(() => vi.advanceTimersByTime(1000));
-    expect(screen.getByRole('button', { name: /QR-Code erkannt/ })).toBeTruthy();
-    act(() => vi.advanceTimersByTime(1100));
-    expect(screen.queryByRole('button', { name: /QR-Code erkannt/ })).toBeNull();
+    expect(haptic).toHaveBeenCalledTimes(1);
+    act(() => vi.advanceTimersByTime(800));
+    expect(hint.classList.contains('opacity-0')).toBe(true);
+    expect(screen.queryByRole('button')).toBeNull();
+    act(() => vi.advanceTimersByTime(160));
+    expect(hint.isConnected).toBe(false);
 
     act(() => worker.emit('openbin://bin/SECOND12'));
-    fireEvent.click(screen.getByRole('button', { name: /QR-Code erkannt/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kiste öffnen' }));
     expect(screen.getByTestId('probe').textContent).toBe('/bin/SECOND12|REPLACE');
     unmount();
   });
 
   it('updates the hint when another QR appears without closing capture', () => {
+    vi.useFakeTimers();
     vi.stubGlobal('Worker', FakeWorker);
     renderHint();
     const worker = FakeWorker.instances[0];
 
     act(() => worker.emit('openbin://bin/FIRST123'));
-    expect(screen.getByRole('button', { name: /QR-Code erkannt/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kiste öffnen' })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(334));
     act(() => worker.emit('openbin://bin/SECOND12'));
-    fireEvent.click(screen.getByRole('button', { name: /QR-Code erkannt/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kiste öffnen' }));
     expect(screen.getByTestId('probe').textContent).toBe('/bin/SECOND12|REPLACE');
   });
 
-  it('dismisses the hint manually and can detect another QR', () => {
+  it('projects both scan crops into the portrait preview and follows a moving code', () => {
+    vi.useFakeTimers();
     vi.stubGlobal('Worker', FakeWorker);
-    renderHint();
+    renderHint({ video: makeVideo(1920, 1080, 360, 640) });
     const worker = FakeWorker.instances[0];
 
-    act(() => worker.emit('openbin://bin/FIRST123'));
-    fireEvent.click(screen.getByRole('button', { name: 'Hinweis schließen' }));
-    expect(screen.queryByRole('button', { name: /QR-Code erkannt/ })).toBeNull();
+    act(() => worker.emit('openbin://bin/FIRST123', square(600, 320, 80)));
+    const hint = screen.getByRole('button', { name: 'Kiste öffnen' });
+    const fullPoints = projectedPoints(hint);
+    expect(fullPoints?.[0]).toBeCloseTo(144.44);
+    expect(fullPoints?.[1]).toBeCloseTo(284.44);
 
-    // The dismissed QR stays hidden while the camera is still pointed at it.
-    act(() => worker.emit('openbin://bin/FIRST123'));
-    expect(screen.queryByRole('button', { name: /QR-Code erkannt/ })).toBeNull();
+    act(() => vi.advanceTimersByTime(334));
+    act(() => worker.emit('openbin://bin/FIRST123', square(300, 300, 120)));
+    expect(projectedPoints(hint)).toEqual(fullPoints);
 
-    act(() => worker.emit('openbin://bin/SECOND12'));
-    fireEvent.click(screen.getByRole('button', { name: /QR-Code erkannt/ }));
-    expect(screen.getByTestId('probe').textContent).toBe('/bin/SECOND12|REPLACE');
+    act(() => vi.advanceTimersByTime(334));
+    act(() => worker.emit('openbin://bin/FIRST123', square(640, 320, 80)));
+    expect(projectedPoints(hint)?.[0]).toBeCloseTo(180);
+    expect(hint.querySelectorAll('.capture-qr-hint__corner')).toHaveLength(4);
+    expect(haptic).toHaveBeenCalledTimes(1);
   });
 
-  it('uses w-max with wrapping so long labels fit on a 320px screen', () => {
+  it('does not highlight a code cut off by the object-cover crop', () => {
     vi.stubGlobal('Worker', FakeWorker);
-    renderHint();
+    renderHint({ video: makeVideo(1920, 1080, 360, 640) });
 
-    act(() => FakeWorker.instances[0].emit('openbin://bin/ABC12345'));
-    const hint = screen.getByRole('button', { name: /QR-Code erkannt/ });
-    expect(hint.parentElement?.className).toContain('w-max');
-    expect(hint.parentElement?.className).toContain('max-w-[calc(100vw-2rem)]');
-    expect(hint.className).toContain('whitespace-normal');
-    expect(hint.className).toContain('break-words');
-    expect(hint.className).not.toContain('truncate');
+    act(() => FakeWorker.instances[0].emit('openbin://bin/ABC12345', square(400, 320, 80)));
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(haptic).not.toHaveBeenCalled();
   });
 
   it('terminates the worker and clears pending scans on unmount', () => {
@@ -264,7 +297,7 @@ describe('CaptureQrHint', () => {
     const { rerender, videoRef } = renderHint({ video });
 
     act(() => FakeWorker.instances[0].emit('https://app.openbin.app/bin/ABC12345'));
-    expect(screen.getByRole('button', { name: /QR-Code erkannt/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kiste öffnen' })).toBeTruthy();
 
     rerender(
       <MemoryRouter initialEntries={['/capture']}>
