@@ -1,4 +1,4 @@
-import { cn, focusRing } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 interface ShutterButtonProps {
   disabled?: boolean;
@@ -18,17 +18,21 @@ export function ShutterButton({ disabled, onClick, showAccentRing, dataTour }: S
       data-tour={dataTour}
       aria-label="Foto aufnehmen"
       className={cn(
-        focusRing,
-        'h-[54px] w-[54px] rounded-[50%] border-[3px] border-white flex items-center justify-center active:scale-95 transition-transform relative disabled:opacity-40 focus-visible:ring-offset-2 focus-visible:ring-offset-black',
+        'group relative flex h-24 w-24 shrink-0 touch-manipulation select-none items-center justify-center rounded-full p-0 disabled:opacity-40',
+        'focus-visible:outline-none',
       )}
     >
-      <div className="h-[42px] w-[42px] rounded-[50%] bg-white" />
-      {showAccentRing && (
-        <div
-          aria-hidden="true"
-          className="absolute -inset-1 rounded-[50%] ring-[3px] ring-[var(--accent)]"
-        />
-      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-[3px] border-white transition-transform group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-[var(--accent)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-black',
+        )}
+      >
+        <span className="h-[54px] w-[54px] rounded-full bg-white" />
+        {showAccentRing && (
+          <span className="absolute -inset-1 rounded-full ring-[3px] ring-[var(--accent)]" />
+        )}
+      </span>
     </button>
   );
 }

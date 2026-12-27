@@ -1,4 +1,5 @@
 import { ArrowLeft, Camera, Images, Sparkles, X } from 'lucide-react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { AreaPicker } from '@/features/areas/AreaPicker';
 import { PhotoDescription } from '@/features/photos/PhotoDescription';
@@ -7,6 +8,8 @@ import { cn, focusRing, pluralize } from '@/lib/utils';
 import type { Area } from '@/types';
 import { CapturedPhotoStrip } from './CapturedPhotoStrip';
 import type { CapturedPhoto } from './useCapture';
+import { useRevealFocusedField, useVisualViewportFrame } from './useCaptureViewport';
+import './captureFinishView.css';
 
 interface CaptureFinishViewProps {
   photos: CapturedPhoto[];
@@ -70,8 +73,16 @@ export function CaptureFinishView({
   onDeletePhoto,
 }: CaptureFinishViewProps) {
   const t = useTerminology();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  useVisualViewportFrame(rootRef);
+  useRevealFocusedField(scrollerRef);
+
   return (
-    <div className="camera-review relative z-20 flex min-h-0 flex-1 flex-col bg-[#0e0e11]">
+    <div
+      ref={rootRef}
+      className="capture-finish camera-review z-20 flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0e0e11]"
+    >
       <header
         className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2"
         style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0.5rem))' }}
@@ -116,10 +127,10 @@ export function CaptureFinishView({
       </header>
 
       <div
-        className="min-h-0 flex-1 overflow-y-auto px-3 pt-2"
-        style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))' }}
+        ref={scrollerRef}
+        className="capture-finish__scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-2"
       >
-        <div className="mx-auto w-full max-w-xl space-y-2.5">
+        <div className="capture-finish__controls mx-auto mt-auto w-full max-w-xl shrink-0 space-y-2.5">
           <CapturedPhotoStrip
             photos={photos}
             size="lg"

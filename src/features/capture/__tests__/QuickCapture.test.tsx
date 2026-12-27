@@ -220,6 +220,7 @@ beforeEach(() => {
 
   setCameraAvailable(true);
   localStorage.clear();
+  window.history.replaceState(null, '', '/');
   takeCapturedPhotos();
   setCapturedReturnTarget(null);
   Object.defineProperty(window, 'confirm', {
@@ -233,24 +234,21 @@ beforeEach(() => {
 });
 
 describe('QuickCapture live multi-photo camera', () => {
-  it('starts the camera and renders close, gallery, manual create, batch, and shutter', () => {
+  it('starts the camera and renders close, gallery, manual create, and shutter', () => {
     render(<QuickCapture />);
 
     expect(mocks.hook.startCamera).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Schließen' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Fotogalerie öffnen' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Manuell erstellen' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Mehrere Kisten' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mehrere Kisten' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /fertig$/ })).toBeNull();
     expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('true');
   });
 
-  it('sends batch and manual create through their replace routes', () => {
+  it('sends manual create through its replace route without a legacy multi-bin entry', () => {
     render(<QuickCapture />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mehrere Kisten' }));
-    expect(mocks.navigate).toHaveBeenCalledWith('/capture?batch=1', { replace: true });
 
     fireEvent.click(screen.getByRole('button', { name: 'Manuell erstellen' }));
     expect(mocks.navigate).toHaveBeenCalledWith('/new-bin', { replace: true });
@@ -303,10 +301,11 @@ describe('QuickCapture live multi-photo camera', () => {
     expect(mocks.hook.stopCamera).not.toHaveBeenCalled();
   });
 
-  it('keeps Mehrere Kisten available when no photos are collected', () => {
+  it('keeps the live camera entry focused when no photos are collected', () => {
     setPhotos([]);
     render(<QuickCapture />);
-    expect(screen.getByRole('button', { name: 'Mehrere Kisten' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mehrere Kisten' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
     expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('true');
   });
 
@@ -601,7 +600,7 @@ describe('QuickCapture completion view', () => {
     expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
     expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('false');
     vi.mocked(window.confirm).mockReturnValue(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Mehrere Kisten' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
     expect(window.confirm).toHaveBeenCalledWith('Beschreibung verwerfen?');
     expect(mocks.navigate).not.toHaveBeenCalled();
 
@@ -1021,5 +1020,232 @@ describe('QuickCapture area selection', () => {
     const createOption = await screen.findByRole('button', { name: 'Bereich erstellen…' });
     fireEvent.mouseDown(createOption);
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Bereich erstellen' })).toBeTruthy());
+  });
+});
+
+function pressBack() {
+  act(() => {
+    window.history.back();
+  });
+}
+
+function mockWindowViewport(innerHeight: number, visualViewportHeight: number) {
+  const originalInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+  const originalVisualViewport = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: innerHeight });
+  Object.defineProperty(window, 'visualViewport', {
+    configurable: true,
+    value: {
+      height: visualViewportHeight,
+      width: 390,
+      offsetTop: 0,
+      offsetLeft: 0,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    },
+  });
+  return () => {
+    if (originalInnerHeight) Object.defineProperty(window, 'innerHeight', originalInnerHeight);
+    else Reflect.deleteProperty(window, 'innerHeight');
+    if (originalVisualViewport) {
+      Object.defineProperty(window, 'visualViewport', originalVisualViewport);
+    } else {
+      Reflect.deleteProperty(window, 'visualViewport');
+    }
+  };
+}
+
+describe('QuickCapture Android/browser back layers', () => {
+  beforeEach(() => {
+    mocks.areas = [makeArea('a1', 'Garage')];
+  });
+
+  it('closes area creation, picker, finish, and dirty live one layer per back press', async () => {
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
+      target: { value: 'Kabel unterm Regal' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kein Bereich' }));
+    const createOption = await screen.findByRole('button', { name: 'Bereich erstellen…' });
+    fireEvent.mouseDown(createOption);
+    await waitFor(() =>
+      expect(screen.getByRole('dialog', { name: 'Bereich erstellen' })).toBeTruthy(),
+    );
+
+    // Create area -> back returns to the open area selection.
+    pressBack();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Bereich erstellen' })).toBeNull(),
+    );
+    expect(await screen.findByRole('button', { name: 'Bereich erstellen…' })).toBeTruthy();
+
+    // Area selection -> back closes only the picker.
+    pressBack();
+    expect(screen.queryByRole('button', { name: 'Bereich erstellen…' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' })).toBeTruthy();
+
+    // Finish -> back returns to live with data preserved.
+    pressBack();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto 1 ansehen' })).toBeTruthy();
+
+    // Dirty live -> confirm; cancel preserves data and re-arms back.
+    vi.mocked(window.confirm).mockReturnValue(false);
+    pressBack();
+    expect(window.confirm).toHaveBeenCalledWith('1 Foto verwerfen?');
+    expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+
+    openFinish(1);
+    expect(
+      (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
+        .value,
+    ).toBe('Kabel unterm Regal');
+
+    // Finish -> live, then confirm discard leaves.
+    pressBack();
+    vi.mocked(window.confirm).mockReturnValue(true);
+    pressBack();
+    expect(mocks.navigate).toHaveBeenCalledWith(-1);
+  });
+
+  it('returns from the photo viewer to the view that opened it', () => {
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
+    render(<QuickCapture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 ansehen' }));
+    expect(screen.getByRole('dialog', { name: 'Foto 1 von 2' })).toBeTruthy();
+    pressBack();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: '2 Fotos fertig' })).toBeTruthy();
+
+    openFinish(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 2 ansehen' }));
+    expect(screen.getByRole('dialog', { name: 'Foto 2 von 2' })).toBeTruthy();
+    pressBack();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' })).toBeTruthy();
+  });
+
+  it('dismisses a focused text input before closing the layer on back', () => {
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+    const textarea = screen.getByRole('textbox', {
+      name: 'Inhalt beschreiben (optional)',
+    }) as HTMLTextAreaElement;
+    textarea.focus();
+    fireEvent.change(textarea, { target: { value: 'Nicht verlieren' } });
+    expect(document.activeElement).toBe(textarea);
+
+    pressBack();
+    expect(document.activeElement).not.toBe(textarea);
+    expect(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' })).toBeTruthy();
+    expect(textarea.value).toBe('Nicht verlieren');
+
+    pressBack();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
+  });
+
+  it('consumes back for blur only when the soft keyboard is visibly open', () => {
+    const restoreViewport = mockWindowViewport(800, 500);
+    try {
+      setPhotos([makePhoto('p1')]);
+      render(<QuickCapture />);
+      openFinish(1);
+      const textarea = screen.getByRole('textbox', {
+        name: 'Inhalt beschreiben (optional)',
+      }) as HTMLTextAreaElement;
+      textarea.focus();
+      fireEvent.change(textarea, { target: { value: 'Mit offener Tastatur' } });
+
+      pressBack();
+      expect(document.activeElement).not.toBe(textarea);
+      expect(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' })).toBeTruthy();
+      expect(textarea.value).toBe('Mit offener Tastatur');
+
+      // Once the keyboard is closed, focus alone no longer blocks finish -> live.
+      Object.defineProperty(window, 'visualViewport', {
+        configurable: true,
+        value: { ...window.visualViewport, height: 800 },
+      });
+      pressBack();
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
+    } finally {
+      restoreViewport();
+    }
+  });
+
+  it('does not let focus alone block back when the keyboard is already closed', () => {
+    const restoreViewport = mockWindowViewport(800, 800);
+    try {
+      setPhotos([makePhoto('p1')]);
+      render(<QuickCapture />);
+      openFinish(1);
+      const textarea = screen.getByRole('textbox', {
+        name: 'Inhalt beschreiben (optional)',
+      }) as HTMLTextAreaElement;
+      textarea.focus();
+      fireEvent.change(textarea, { target: { value: 'Mit geschlossener Tastatur' } });
+      expect(document.activeElement).toBe(textarea);
+
+      pressBack();
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
+
+      openFinish(1);
+      expect(
+        (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
+          .value,
+      ).toBe('Mit geschlossener Tastatur');
+    } finally {
+      restoreViewport();
+    }
+  });
+
+  it('removes the back guard after Save & Next and re-arms it for the next capture', () => {
+    setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern und nächste Kiste' }));
+    act(() => {
+      mocks.onComplete?.({ id: 'bin-1', name: 'Kiste', icon: '', color: '' });
+    });
+    rerender(<QuickCapture />);
+
+    expect(window.history.state?.__openbinQuickCaptureGuard).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+
+    setPhotos([makePhoto('p2')]);
+    rerender(<QuickCapture />);
+    expect(window.history.state?.__openbinQuickCaptureGuard).toBeDefined();
+  });
+
+  it('cleans the history guard before leaving through X and Weitere Optionen', () => {
+    setPhotos([makePhoto('p1')]);
+    const { unmount } = render(<QuickCapture />);
+    openFinish(1);
+    expect(window.history.state?.__openbinQuickCaptureGuard).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Optionen' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/new-bin', {
+      replace: true,
+      state: { captureDescription: '' },
+    });
+    expect(window.history.state?.__openbinQuickCaptureGuard).toBeUndefined();
+    unmount();
+
+    mocks.navigate.mockClear();
+    render(<QuickCapture />);
+    expect(window.history.state?.__openbinQuickCaptureGuard).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
+    expect(mocks.navigate).toHaveBeenCalledWith(-1);
+    expect(window.history.state?.__openbinQuickCaptureGuard).toBeUndefined();
   });
 });

@@ -1,4 +1,4 @@
-import { Check, Images, Layers, SquarePen, SwitchCamera, X } from 'lucide-react';
+import { Check, Images, SquarePen, SwitchCamera, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MAX_AI_PHOTOS, settingsSupportsTranscription } from '@/features/ai/aiConstants';
@@ -22,6 +22,7 @@ import { buildQuickCaptureFormData, toCaptureFiles } from './quickCapture';
 import { ShutterButton } from './ShutterButton';
 import { useCaptureGrouping } from './useCaptureGrouping';
 import { useQuickCaptureArea } from './useQuickCaptureArea';
+import { CaptureBackContext, useQuickCaptureBack } from './useQuickCaptureBack';
 
 type QuickCaptureView = 'camera' | 'finish';
 
@@ -67,6 +68,22 @@ export function QuickCapture() {
   const saveNextRef = useRef(false);
   const savedAreaRef = useRef<string | null>(null);
 
+  const confirmDiscard = useCallback(() => {
+    if (photos.length > 0) {
+      return window.confirm(`${pluralize(photos.length, 'Foto', 'Fotos')} verwerfen?`);
+    }
+    if (description.trim()) {
+      return window.confirm('Beschreibung verwerfen?');
+    }
+    return true;
+  }, [description, photos.length]);
+
+  const { registerLayer, leaveBack, leaveReplace } = useQuickCaptureBack({
+    dirty: photos.length > 0 || !!description.trim(),
+    confirmDiscard,
+    navigate,
+  });
+
   const { submit, loading, recovery } = useCreateBin(activeLocation?.id ?? null, ({ id }) => {
     // Persist only after the server accepted the bin and its photos/analysis
     // were queued, scoped to this user and active location.
@@ -81,7 +98,7 @@ export function QuickCapture() {
       setView('camera');
       return;
     }
-    navigate(`/bin/${id}`, { replace: true });
+    leaveReplace(`/bin/${id}`);
   });
 
   const hasCamera = !!navigator.mediaDevices?.getUserMedia;
@@ -120,32 +137,17 @@ export function QuickCapture() {
     !areasLoading &&
     !!activeLocation?.id;
 
-  const confirmDiscard = useCallback(() => {
-    if (photos.length > 0) {
-      return window.confirm(`${pluralize(photos.length, 'Foto', 'Fotos')} verwerfen?`);
-    }
-    if (description.trim()) {
-      return window.confirm('Beschreibung verwerfen?');
-    }
-    return true;
-  }, [description, photos.length]);
-
   const handleClose = useCallback(() => {
     if (loading) return;
     if (!confirmDiscard()) return;
-    navigate(-1);
-  }, [confirmDiscard, loading, navigate]);
+    leaveBack();
+  }, [confirmDiscard, leaveBack, loading]);
 
   const handleManualCreate = useCallback(() => {
     if (loading) return;
     if (!confirmDiscard()) return;
-    navigate('/new-bin', { replace: true });
-  }, [confirmDiscard, loading, navigate]);
-
-  const handleBatch = useCallback(() => {
-    if (photos.length > 0 || loading || !confirmDiscard()) return;
-    navigate('/capture?batch=1', { replace: true });
-  }, [loading, navigate, photos.length, confirmDiscard]);
+    leaveReplace('/new-bin');
+  }, [confirmDiscard, leaveReplace, loading]);
 
   const handleGallery = useCallback(() => {
     if (remaining <= 0 || busy) return;
@@ -192,18 +194,30 @@ export function QuickCapture() {
     [busy, pendingCaptures, removePhoto],
   );
 
+  const backToCameraRef = useRef(handleBackToCamera);
+  backToCameraRef.current = handleBackToCamera;
+  const finishBackActive = view === 'finish' && !recovery;
+  const viewerBackActive = !!viewingPhoto && !recovery;
+  useEffect(() => {
+    if (!finishBackActive) return;
+    return registerLayer(() => backToCameraRef.current());
+  }, [finishBackActive, registerLayer]);
+  useEffect(() => {
+    if (!viewerBackActive) return;
+    return registerLayer(() => setViewingPhotoId(null));
+  }, [registerLayer, viewerBackActive]);
+
   const handleMoreOptions = useCallback(() => {
     if (busy || areasLoading || photos.length === 0) return;
     setCapturedPhotos(toCaptureFiles(photos));
     setCapturedReturnTarget('bin-create');
-    navigate('/new-bin', {
-      replace: true,
+    leaveReplace('/new-bin', {
       state: {
         captureDescription: description,
         ...(areaId && { captureAreaId: areaId }),
       },
     });
-  }, [areaId, areasLoading, busy, description, navigate, photos]);
+  }, [areaId, areasLoading, busy, description, leaveReplace, photos]);
 
   const handleSave = useCallback(
     (andNext = false) => {
@@ -233,6 +247,7 @@ export function QuickCapture() {
     isStreaming && photos.length === 0 && !description.trim() && !pendingCaptures && !viewingPhotoId;
 
   return (
+    <CaptureBackContext.Provider value={registerLayer}>
     <div className="dark fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-[var(--text-primary)] [&:has(.capture-qr-hint)_.camera-instruction]:opacity-0">
       {/* Always rendered so videoRef is available when startCamera fires. */}
       <video
@@ -354,25 +369,11 @@ export function QuickCapture() {
                 </output>
               )}
 
-              {photos.length === 0 && (
+              {photos.length === 0 && !description.trim() && (
                 <div className="mb-3 flex flex-col items-center gap-2">
-                  {!description.trim() && (
-                    <p className="camera-instruction rounded-full bg-black/55 px-3 py-1 text-xs text-white motion-safe:transition-opacity">
-                      Foto aufnehmen oder QR-Code antippen
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleBatch}
-                    disabled={loading}
-                    className={cn(
-                      focusRing,
-                      'flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-black/45 px-4 text-[13px] font-medium text-white/90 backdrop-blur-sm transition-colors hover:bg-black/60 hover:text-white focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-40',
-                    )}
-                  >
-                    <Layers className="h-4 w-4" aria-hidden="true" />
-                    Mehrere Kisten
-                  </button>
+                  <p className="camera-instruction rounded-full bg-black/55 px-3 py-1 text-xs text-white motion-safe:transition-opacity">
+                    Foto aufnehmen oder QR-Code antippen
+                  </p>
                 </div>
               )}
 
@@ -443,5 +444,6 @@ export function QuickCapture() {
         />
       )}
     </div>
+    </CaptureBackContext.Provider>
   );
 }

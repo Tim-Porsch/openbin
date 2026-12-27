@@ -17,25 +17,48 @@
 }
 
 .capture-qr-hint__label-position {
-  /* Keep the tap target above the shutter row, gap and multi-bin button. */
-  --qr-controls-top: calc(100% - 54px - 1rem - 2.75rem - 8px - max(1rem, env(safe-area-inset-bottom, 0px)));
+  /* Reserve the shutter's 96px touch target row, a small gap and the bottom
+     safe area. The label is also capped to the space between header and
+     controls so it can never cover either on small screens. */
+  --qr-controls-top: calc(100% - 96px - 0.5rem - max(1rem, env(safe-area-inset-bottom, 0px)));
   --qr-header-bottom: calc(60px + max(.5rem, env(safe-area-inset-top, 0px)));
+  --qr-label-top: max(
+    var(--qr-header-bottom),
+    min(calc(var(--qr-label-y) + 8px), calc(var(--qr-controls-top) - 2rem))
+  );
+  --qr-label-max-height: max(0px, calc(var(--qr-controls-top) - var(--qr-label-top)));
   left: clamp(min(5rem, 50%), var(--qr-label-x), max(calc(100% - 5rem), 50%));
-  top: clamp(var(--qr-header-bottom), calc(var(--qr-label-y) + 8px), calc(var(--qr-controls-top) - 2rem));
+  top: var(--qr-label-top);
+  max-height: var(--qr-label-max-height);
+  min-height: min(2rem, var(--qr-label-max-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transform: translateX(-50%);
   transition: top 110ms ease-out, left 110ms ease-out;
 }
 
 .capture-qr-hint__label-position[data-above='true'] {
-  top: clamp(calc(var(--qr-header-bottom) + 2rem), calc(var(--qr-label-y) - 8px), var(--qr-controls-top));
+  --qr-label-bottom: clamp(
+    calc(var(--qr-header-bottom) + 2rem),
+    calc(var(--qr-label-y) - 8px),
+    var(--qr-controls-top)
+  );
+  --qr-label-max-height: calc(var(--qr-label-bottom) - var(--qr-header-bottom));
+  top: var(--qr-label-bottom);
+  max-height: var(--qr-label-max-height);
+  min-height: min(2rem, var(--qr-label-max-height));
   transform: translate(-50%, -100%);
 }
 
 /* Curved labels can be decoded without a reliable outline. Keep this tap
    target clear of the header and the camera controls. */
 .capture-qr-hint__label-position[data-fallback='true'] {
+  --qr-label-fallback-top: calc(var(--qr-header-bottom) + 8px);
+  --qr-label-max-height: max(0px, calc(var(--qr-controls-top) - var(--qr-label-fallback-top)));
   left: 50%;
-  top: calc(max(.5rem, env(safe-area-inset-top, .5rem)) + 64px);
+  top: var(--qr-label-fallback-top);
+  max-height: var(--qr-label-max-height);
+  min-height: min(2rem, var(--qr-label-max-height));
   transform: translateX(-50%);
 }
 

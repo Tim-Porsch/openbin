@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogPortal } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useCaptureBackLayer } from '@/features/capture/useQuickCaptureBack';
 import { useTerminology } from '@/lib/terminology';
 import { cn } from '@/lib/utils';
 import type { Area } from '@/types';
@@ -44,6 +45,17 @@ export function AreaPicker({
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+  const createdInDialogRef = useRef(false);
+
+  const handleCreateOpenChange = (nextOpen: boolean) => {
+    setCreateOpen(nextOpen);
+    if (!nextOpen) {
+      if (!createdInDialogRef.current) setOpen(true);
+      createdInDialogRef.current = false;
+    }
+  };
+  useCaptureBackLayer(open, () => setOpen(false));
+  useCaptureBackLayer(createOpen, () => handleCreateOpenChange(false));
 
   const selectedArea = areas.find((a) => a.id === value);
   const flatAreas = useMemo(() => flattenAreaTree(buildAreaTree(areas)), [areas]);
@@ -111,6 +123,7 @@ export function AreaPicker({
     if (disabled) {
       setOpen(false);
       setCreateOpen(false);
+      createdInDialogRef.current = false;
     }
   }, [disabled]);
 
@@ -241,7 +254,12 @@ export function AreaPicker({
           <div className="shrink-0 border-t border-[var(--border-subtle)]">
             <button
               type="button"
-              onMouseDown={(e) => { e.preventDefault(); setCreateOpen(true); setOpen(false); }}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                createdInDialogRef.current = false;
+                setCreateOpen(true);
+                setOpen(false);
+              }}
               className={cn(
                 dropdownRow, 'py-2',
                 highlightIndex === itemCount - 1
@@ -259,10 +277,11 @@ export function AreaPicker({
 
       <CreateAreaDialog
         open={createOpen}
-        onOpenChange={setCreateOpen}
+        onOpenChange={handleCreateOpenChange}
         locationId={locationId ?? null}
         areas={areas}
         onCreated={(area) => {
+          createdInDialogRef.current = true;
           onAreaCreated?.(area);
           onChange(area.id);
         }}

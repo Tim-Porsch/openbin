@@ -14,8 +14,9 @@ export function CapturePage() {
   if (!binId && (searchParams.has('quick') || searchParams.has('batch'))) {
     if (isLoading || planLoading) return null;
     if (!canCreateBin || (!isSelfHosted && isLocked)) return <Navigate to="/scan" replace />;
-    if (searchParams.has('quick')) return <QuickCapture />;
+    if (!searchParams.has('quick')) return <Navigate to="/capture?quick=1" replace />;
+    return <QuickCapture />;
   }
-  if (!binId) return <CapturePageBulkGroup batch={searchParams.has('batch')} />;
+  if (!binId) return <CapturePageBulkGroup />;
   return <CaptureSingleBinPage binId={binId} />;
 }
