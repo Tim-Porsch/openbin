@@ -17,14 +17,17 @@
 }
 
 .capture-qr-hint__label-position {
+  /* Keep the tap target above the shutter row, gap and multi-bin button. */
+  --qr-controls-top: calc(100% - 54px - 1rem - 2.75rem - 8px - max(1rem, env(safe-area-inset-bottom, 0px)));
+  --qr-header-bottom: calc(60px + max(.5rem, env(safe-area-inset-top, 0px)));
   left: clamp(min(5rem, 50%), var(--qr-label-x), max(calc(100% - 5rem), 50%));
-  top: calc(var(--qr-label-y) + 8px);
+  top: clamp(var(--qr-header-bottom), calc(var(--qr-label-y) + 8px), calc(var(--qr-controls-top) - 2rem));
   transform: translateX(-50%);
   transition: top 110ms ease-out, left 110ms ease-out;
 }
 
 .capture-qr-hint__label-position[data-above='true'] {
-  top: calc(var(--qr-label-y) - 8px);
+  top: clamp(calc(var(--qr-header-bottom) + 2rem), calc(var(--qr-label-y) - 8px), var(--qr-controls-top));
   transform: translate(-50%, -100%);
 }
 

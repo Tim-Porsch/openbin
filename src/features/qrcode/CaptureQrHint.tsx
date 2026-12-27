@@ -47,6 +47,10 @@ function openErrorText(err: unknown): string {
   return 'Etikett konnte nicht geöffnet werden';
 }
 
+function labelPosition({ labelX, labelY }: QrGeometry): CSSProperties {
+  return { '--qr-label-x': `${labelX}px`, '--qr-label-y': `${labelY}px` } as CSSProperties;
+}
+
 /**
  * Passively watches the already-running capture camera for an OpenBin QR code.
  * The marker follows a visible code; opening its bin always requires a tap.
@@ -126,6 +130,7 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
 
     let previewRect = video.getBoundingClientRect();
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+      if (stopped) return;
       const rect = video.getBoundingClientRect();
       if (rect.width !== previewRect.width || rect.height !== previewRect.height) clearHint();
       previewRect = rect;
@@ -243,11 +248,6 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
 
   const Icon = error ? AlertCircle : opening ? Loader2 : QrCode;
   const label = opening ? 'Kiste wird geöffnet…' : 'Kiste öffnen';
-  const geometry = hint?.geometry ?? error?.geometry;
-  const labelStyle = {
-    '--qr-label-x': `${geometry?.labelX}px`,
-    '--qr-label-y': `${geometry?.labelY}px`,
-  } as CSSProperties;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10">
@@ -283,7 +283,7 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
           </svg>
           <span
             data-above={hint.geometry.labelAbove}
-            style={labelStyle}
+            style={labelPosition(hint.geometry)}
             className={cn(
               'capture-qr-hint__label-position absolute flex min-h-8 w-max max-w-40 flex-col items-center justify-center rounded-2xl bg-black/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-lg',
               'group-focus-visible:ring-2 group-focus-visible:ring-white',
@@ -301,12 +301,12 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
       {(!hint || hint.fading) && error && (
         <output
           data-above={error.geometry.labelAbove}
-          style={labelStyle}
+          style={labelPosition(error.geometry)}
           className="capture-qr-hint__label-position absolute w-max max-w-40 rounded-2xl bg-black/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-lg"
         >
           {error.message}
         </output>
-        )}
+      )}
     </div>
   );
 }

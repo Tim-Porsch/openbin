@@ -291,13 +291,19 @@ describe('CaptureQrHint', () => {
     expect(worker.postMessage).toHaveBeenCalledTimes(1);
   });
 
-  it('clears a detected hint when disabled again', () => {
+  it('clears the hint and ignores a pending token lookup when disabled again', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     const video = makeVideo();
     const { rerender, videoRef } = renderHint({ video });
+    let resolveLookup: (value: { id: string }) => void = () => {};
+    mockApiFetch.mockReturnValueOnce(new Promise((resolve) => {
+      resolveLookup = resolve;
+    }));
 
-    act(() => FakeWorker.instances[0].emit('https://app.openbin.app/bin/ABC12345'));
-    expect(screen.getByRole('button', { name: 'Kiste öffnen' })).toBeTruthy();
+    const worker = FakeWorker.instances[0];
+    act(() => worker.emit('https://app.openbin.app/Q/7KF9MX2BWP'));
+    fireEvent.click(screen.getByRole('button', { name: 'Kiste öffnen' }));
+    expect(screen.getByRole('button', { name: 'Kiste wird geöffnet…' })).toBeTruthy();
 
     rerender(
       <MemoryRouter initialEntries={['/capture']}>
@@ -306,5 +312,8 @@ describe('CaptureQrHint', () => {
       </MemoryRouter>,
     );
     expect(screen.queryByRole('button')).toBeNull();
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+    await act(async () => resolveLookup({ id: 'bin-12345' }));
+    expect(screen.getByTestId('probe').textContent).toBe('/capture|POP');
   });
 });
