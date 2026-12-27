@@ -60,6 +60,7 @@ export function useCaptureGrouping(binId?: string) {
     flipCamera: baseCapture.flipCamera,
     cleanup: baseCapture.cleanup,
     removePhoto: baseCapture.removePhoto,
+    clearPhotos: baseCapture.clearPhotos,
     capture,
     currentGroup,
     nextGroup,

@@ -8,6 +8,8 @@ interface CameraStartScreenProps {
   error: string | null;
   onStart: () => void;
   onCancel: () => void;
+  /** Overrides the secondary action label ("Zurück" / "Abbrechen") when collected photos give it a different meaning. */
+  cancelLabel?: string;
   /** Slot rendered below the start button on the ready branch (e.g. TourLauncher). */
   readyExtras?: ReactNode;
 }
@@ -18,8 +20,11 @@ export function CameraStartScreen({
   error,
   onStart,
   onCancel,
+  cancelLabel,
   readyExtras,
 }: CameraStartScreenProps) {
+  const backLabel = cancelLabel ?? 'Zurück';
+  const cancelStartLabel = cancelLabel ?? 'Abbrechen';
   return (
     <div className="absolute inset-0 z-20 bg-[var(--bg-base)] flex flex-col items-center justify-center gap-5 px-6">
       {!hasCamera ? (
@@ -32,7 +37,7 @@ export function CameraStartScreen({
             Dein Browser unterstützt keinen Kamerazugriff. Stelle sicher, dass du HTTPS verwendest.
           </p>
           <Button variant="outline" onClick={onCancel}>
-            Zurück
+            {backLabel}
           </Button>
         </>
       ) : error ? (
@@ -43,7 +48,7 @@ export function CameraStartScreen({
           </p>
           <div className="flex gap-3">
             <Button variant="outline" onClick={onCancel}>
-              Zurück
+              {backLabel}
             </Button>
             <Button onClick={onStart}>Erneut versuchen</Button>
           </div>
@@ -51,7 +56,7 @@ export function CameraStartScreen({
       ) : starting ? (
         <>
           <output>Kamera wird gestartet…</output>
-          <Button variant="outline" onClick={onCancel}>Abbrechen</Button>
+          <Button variant="outline" onClick={onCancel}>{cancelStartLabel}</Button>
         </>
       ) : (
         <>
@@ -64,7 +69,7 @@ export function CameraStartScreen({
           </p>
           <div className="flex gap-3">
             <Button variant="outline" onClick={onCancel}>
-              Abbrechen
+              {cancelStartLabel}
             </Button>
             <Button onClick={onStart}>Kamera starten</Button>
           </div>

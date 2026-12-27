@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getCapturedReturnTarget,
@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => {
     capture: ReturnType<typeof vi.fn>;
     importFiles: ReturnType<typeof vi.fn>;
     removePhoto: ReturnType<typeof vi.fn>;
+    clearPhotos: ReturnType<typeof vi.fn>;
   } = {
     videoRef: { current: null },
     pendingCaptures: 0,
@@ -48,6 +49,7 @@ const mocks = vi.hoisted(() => {
     capture: vi.fn(),
     importFiles: vi.fn(),
     removePhoto: vi.fn(),
+    clearPhotos: vi.fn(),
   };
 
   hook.importFiles.mockImplementation((files: File[]) => {
@@ -61,6 +63,9 @@ const mocks = vi.hoisted(() => {
   });
   hook.removePhoto.mockImplementation((id: string) => {
     hook.photos = hook.photos.filter((photo) => photo.id !== id);
+  });
+  hook.clearPhotos.mockImplementation(() => {
+    hook.photos = [];
   });
 
   return {
@@ -147,6 +152,12 @@ function setPhotos(photos: MockPhoto[]) {
   mocks.hook.photos = photos;
 }
 
+function openFinish(count: number) {
+  fireEvent.click(
+    screen.getByRole('button', { name: `${count} ${count === 1 ? 'Foto' : 'Fotos'} fertig` }),
+  );
+}
+
 function setCameraAvailable(available: boolean) {
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
@@ -171,11 +182,13 @@ beforeEach(() => {
   mocks.hook.error = null;
   mocks.hook.photos = [];
   mocks.hook.startCamera.mockClear();
+  mocks.hook.stopCamera.mockClear();
   mocks.hook.flipCamera.mockClear();
   mocks.hook.cleanup.mockClear();
   mocks.hook.capture.mockClear();
   mocks.hook.importFiles.mockClear();
   mocks.hook.removePhoto.mockClear();
+  mocks.hook.clearPhotos.mockClear();
 
   setCameraAvailable(true);
   takeCapturedPhotos();
@@ -190,7 +203,7 @@ beforeEach(() => {
   });
 });
 
-describe('QuickCapture camera', () => {
+describe('QuickCapture live multi-photo camera', () => {
   it('starts the camera and renders close, gallery, manual create, batch, and shutter', () => {
     render(<QuickCapture />);
 
@@ -200,6 +213,7 @@ describe('QuickCapture camera', () => {
     expect(screen.getByRole('button', { name: 'Manuell erstellen' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Mehrere Kisten' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /fertig$/ })).toBeNull();
     expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('true');
   });
 
@@ -214,24 +228,227 @@ describe('QuickCapture camera', () => {
     expect(window.confirm).not.toHaveBeenCalled();
   });
 
-  it('captures from the shutter and flips the camera', () => {
-    render(<QuickCapture />);
+  it('stays on the live camera immediately after the shutter and shows collected previews', () => {
+    const { rerender } = render(<QuickCapture />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Foto aufnehmen' }));
     expect(mocks.hook.capture).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    expect(mocks.hook.stopCamera).not.toHaveBeenCalled();
+
+    setPhotos([makePhoto('p1')]);
+    rerender(<QuickCapture />);
+    expect(screen.getByRole('button', { name: 'Foto 1 ansehen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mehrere Kisten' })).toBeNull();
+    expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeEnabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Kamera wechseln' }));
     expect(mocks.hook.flipCamera).toHaveBeenCalledTimes(1);
   });
 
-  it('imports gallery photos into the current capture', () => {
+  it('shows the check mark with the collected count', () => {
+    setPhotos([makePhoto('p1'), makePhoto('p2'), makePhoto('p3')]);
+    render(<QuickCapture />);
+
+    const finish = screen.getByRole('button', { name: '3 Fotos fertig' });
+    expect(within(finish).getByText('3')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto 3 ansehen' })).toBeTruthy();
+  });
+
+  it('keeps capturing live after a shutter tick updates the photo list', () => {
+    const { rerender } = render(<QuickCapture />);
+    const shutter = screen.getByRole('button', { name: 'Foto aufnehmen' });
+    fireEvent.click(shutter);
+    setPhotos([makePhoto('p1')]);
+    rerender(<QuickCapture />);
+    fireEvent.click(screen.getByRole('button', { name: 'Foto aufnehmen' }));
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
+    rerender(<QuickCapture />);
+
+    expect(mocks.hook.capture).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: '2 Fotos fertig' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto 2 ansehen' })).toBeTruthy();
+    expect(mocks.hook.stopCamera).not.toHaveBeenCalled();
+  });
+
+  it('keeps Mehrere Kisten available when no photos are collected', () => {
+    setPhotos([]);
+    render(<QuickCapture />);
+    expect(screen.getByRole('button', { name: 'Mehrere Kisten' })).toBeTruthy();
+    expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('true');
+  });
+
+  it('opens the finish view directly after gallery import without a camera and keeps back sensible', () => {
+    setCameraAvailable(false);
+    mocks.hook.isStreaming = false;
     const { container } = render(<QuickCapture />);
     const file = new File(['gallery'], 'gallery.jpg', { type: 'image/jpeg' });
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
 
+    expect(screen.getByText('Kamera nicht verfügbar')).toBeTruthy();
     fireEvent.change(input, { target: { files: [file] } });
 
     expect(mocks.hook.importFiles).toHaveBeenCalledWith([file]);
+    expect(
+      screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zur Kamera' }));
+    expect(screen.getByText('Kamera nicht verfügbar')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(
+      screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto 1 ansehen' })).toBeTruthy();
+  });
+
+  it('opens the finish view directly after gallery import when camera permission is denied', () => {
+    mocks.hook.isStreaming = false;
+    mocks.hook.error =
+      'Kamerazugriff verweigert. Erlaube den Kamerazugriff in deinen Browsereinstellungen und versuche es erneut.';
+    const { container } = render(<QuickCapture />);
+    const files = [
+      new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
+      new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
+    ];
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    expect(screen.getByText(mocks.hook.error)).toBeTruthy();
+    fireEvent.change(input, { target: { files } });
+
+    expect(screen.getByText('2 Fotos')).toBeTruthy();
+    expect(
+      screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weiteres Foto' }));
+    expect(screen.getByText(mocks.hook.error)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Erneut versuchen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(screen.getByText('2 Fotos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto 2 ansehen' })).toBeTruthy();
+  });
+
+  it('opens the finish view directly after gallery import while the stream is still starting', () => {
+    mocks.hook.isStreaming = false;
+    const { container } = render(<QuickCapture />);
+    const file = new File(['gallery'], 'gallery.jpg', { type: 'image/jpeg' });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    expect(screen.getByText('Kamera wird gestartet…')).toBeTruthy();
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(
+      screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }),
+    ).toBeTruthy();
+    expect(screen.queryByText('Kamera wird gestartet…')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zur Kamera' }));
+    expect(screen.getByText('Kamera wird gestartet…')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Zurück' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(screen.getByText('1 Foto')).toBeTruthy();
+  });
+
+  it('imports multiple gallery photos into the camera without leaving it', () => {
+    const { container } = render(<QuickCapture />);
+    const first = new File(['a'], 'a.jpg', { type: 'image/jpeg' });
+    const second = new File(['b'], 'b.jpg', { type: 'image/jpeg' });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    expect(input.multiple).toBe(true);
+    fireEvent.change(input, { target: { files: [first, second] } });
+
+    expect(mocks.hook.importFiles).toHaveBeenCalledWith([first, second]);
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('rejects gallery selections above the remaining photo limit', () => {
+    setPhotos([makePhoto('p1'), makePhoto('p2'), makePhoto('p3'), makePhoto('p4')]);
+    const { container } = render(<QuickCapture />);
+    const files = [
+      new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
+      new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
+    ];
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { files } });
+
+    expect(mocks.hook.importFiles).not.toHaveBeenCalled();
+    expect(window.alert).toHaveBeenCalledWith(
+      'Wähle bis zu 1 weitere Fotos für diese Kiste aus.',
+    );
+  });
+
+  it('disables shutter and gallery at the per-bin limit but keeps finishing available', () => {
+    setPhotos(['p1', 'p2', 'p3', 'p4', 'p5'].map(makePhoto));
+    render(<QuickCapture />);
+
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Fotogalerie öffnen' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '5 Fotos fertig' })).toBeEnabled();
+  });
+
+  it('waits for a pending capture before finishing or deleting', () => {
+    setPhotos([makePhoto('p1')]);
+    mocks.hook.pendingCaptures = 1;
+    render(<QuickCapture />);
+
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Foto 1 löschen' })).toBeDisabled();
+    expect(screen.getByText('Foto wird aufgenommen…')).toBeTruthy();
+  });
+
+  it('opens a viewer from a preview with delete and back without losing captures', () => {
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
+    const { rerender } = render(<QuickCapture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 ansehen' }));
+    expect(screen.getByRole('dialog', { name: 'Foto 1 von 2' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
+      'blob:p1',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nächstes Foto' }));
+    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
+      'blob:p2',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Foto löschen' }));
+    expect(mocks.hook.removePhoto).toHaveBeenCalledWith('p2');
+
+    setPhotos([makePhoto('p1')]);
+    rerender(<QuickCapture />);
+    expect(screen.getByRole('dialog', { name: 'Foto 1 von 1' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
+      'blob:p1',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
+    expect(mocks.hook.startCamera).toHaveBeenCalled();
+  });
+
+  it('deletes a preview directly from the strip', () => {
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
+    render(<QuickCapture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 löschen' }));
+
+    expect(mocks.hook.removePhoto).toHaveBeenCalledWith('p1');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('cleans up the camera stream on unmount', () => {
@@ -265,84 +482,143 @@ describe('QuickCapture camera', () => {
   });
 });
 
-describe('QuickCapture review', () => {
-  it('shows the large captured photo, description editor, and disables QR hint', () => {
-    setPhotos([makePhoto('p1')]);
+describe('QuickCapture completion view', () => {
+  it('opens from the check mark with photos, add-more, description, and save actions', () => {
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
     render(<QuickCapture />);
 
-    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' })).toBeTruthy();
+    openFinish(2);
+
+    expect(mocks.hook.stopCamera).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Zurück zur Kamera' })).toBeTruthy();
+    expect(screen.getByText('2 Fotos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto 1 ansehen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto 1 löschen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Weiteres Foto' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Weitere Optionen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Speichern und nächste Kiste' })).toBeTruthy();
     expect(
       screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Speichern' })).toBeTruthy();
-    expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('false');
+    expect(screen.queryByTestId('qr-hint')).toBeNull();
   });
 
-  it('moves to review after a capture while keeping typed text across add/delete', () => {
-    const { rerender } = render(<QuickCapture />);
-
+  it('returns to the live camera with all photos and typed text preserved', () => {
     setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
+      target: { value: 'Kabel unterm Regal' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zur Kamera' }));
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto 1 ansehen' })).toBeTruthy();
+    expect(mocks.hook.startCamera).toHaveBeenCalledTimes(2);
+
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
     rerender(<QuickCapture />);
+    openFinish(2);
+    expect(
+      (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
+        .value,
+    ).toBe('Kabel unterm Regal');
+    expect(screen.getByText('2 Fotos')).toBeTruthy();
+  });
+
+  it('returns to the camera from Weiteres Foto and keeps text across add/delete', () => {
+    setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+
     const textarea = screen.getByRole('textbox', {
       name: 'Inhalt beschreiben (optional)',
     }) as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'Kabel unterm Regal' } });
 
-    // Add another photo: return to camera, then capture a second photo.
     fireEvent.click(screen.getByRole('button', { name: 'Weiteres Foto' }));
     expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '1 Foto ansehen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '1 Foto fertig' })).toBeTruthy();
 
     setPhotos([makePhoto('p1'), makePhoto('p2')]);
     rerender(<QuickCapture />);
+    openFinish(2);
     expect(
       (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
         .value,
     ).toBe('Kabel unterm Regal');
-    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
-      'blob:p2',
-    );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Foto löschen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 2 löschen' }));
     expect(mocks.hook.removePhoto).toHaveBeenCalledWith('p2');
-    rerender(<QuickCapture />);
-    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
-      'blob:p1',
-    );
-    expect(
-      (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
-        .value,
-    ).toBe('Kabel unterm Regal');
   });
 
   it('returns to camera when the last photo is deleted and preserves text for the next shot', () => {
     setPhotos([makePhoto('p1')]);
     const { rerender } = render(<QuickCapture />);
+    openFinish(1);
     fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
       target: { value: 'Nicht verlieren' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Foto löschen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 löschen' }));
+    expect(mocks.hook.removePhoto).toHaveBeenCalledWith('p1');
+    setPhotos([]);
     rerender(<QuickCapture />);
+
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('false');
     vi.mocked(window.confirm).mockReturnValue(false);
     fireEvent.click(screen.getByRole('button', { name: 'Mehrere Kisten' }));
     expect(window.confirm).toHaveBeenCalledWith('Beschreibung verwerfen?');
     expect(mocks.navigate).not.toHaveBeenCalled();
-    expect(mocks.qrHint.enabled).toBe(false);
 
     setPhotos([makePhoto('p2')]);
     rerender(<QuickCapture />);
+    openFinish(1);
     expect(
       (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
         .value,
     ).toBe('Nicht verlieren');
   });
 
+  it('can add gallery photos from the completion view without leaving it', () => {
+    setPhotos([makePhoto('p1')]);
+    const { container } = render(<QuickCapture />);
+    openFinish(1);
+    const first = new File(['a'], 'a.jpg', { type: 'image/jpeg' });
+    const second = new File(['b'], 'b.jpg', { type: 'image/jpeg' });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { files: [first, second] } });
+
+    expect(mocks.hook.importFiles).toHaveBeenCalledWith([first, second]);
+    expect(screen.getByRole('button', { name: 'Zurück zur Kamera' })).toBeTruthy();
+  });
+
+  it('opens the viewer from the completion view and returns without losing photos', () => {
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
+    render(<QuickCapture />);
+    openFinish(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 2 ansehen' }));
+    expect(screen.getByRole('dialog', { name: 'Foto 2 von 2' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
+      'blob:p2',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+
+    expect(screen.getByText('2 Fotos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeTruthy();
+  });
+
   it('saves a snapshot with notes and no AI when AI is not configured', () => {
     setPhotos([makePhoto('p1')]);
     render(<QuickCapture />);
+    openFinish(1);
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
       target: { value: '  Router unterm Regal  ' },
@@ -372,6 +648,7 @@ describe('QuickCapture review', () => {
     mocks.recordingSupported = true;
     setPhotos([makePhoto('p1')]);
     render(<QuickCapture />);
+    openFinish(1);
 
     expect(screen.getByText(/Name und Inhalt im Hintergrund/)).toBeTruthy();
     expect(screen.getByText(/an die KI gesendet/)).toBeTruthy();
@@ -399,6 +676,7 @@ describe('QuickCapture review', () => {
     mocks.demoMode = true;
     setPhotos([makePhoto('p1')]);
     render(<QuickCapture />);
+    openFinish(1);
 
     expect(screen.getByText(/keine KI verwendet/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sprachbeschreibung aufnehmen' })).toBeNull();
@@ -406,7 +684,7 @@ describe('QuickCapture review', () => {
     expect(mocks.submit.mock.calls[0][0].background).toBeUndefined();
   });
 
-  it('shows recovery actions instead of the review form after a partial save', () => {
+  it('shows recovery actions instead of the finish form after a partial save', () => {
     mocks.recovery = (
       <div>
         <p>Kiste gespeichert, aber 1 Foto konnte nicht hochgeladen werden.</p>
@@ -424,6 +702,7 @@ describe('QuickCapture review', () => {
   it('hands off photos and description to the full form', () => {
     setPhotos([makePhoto('p1'), makePhoto('p2')]);
     render(<QuickCapture />);
+    openFinish(2);
     fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
       target: { value: 'Beschreibung fürs Formular' },
     });
@@ -444,6 +723,7 @@ describe('QuickCapture review', () => {
   it('navigates to the created bin after save completes', () => {
     setPhotos([makePhoto('p1')]);
     render(<QuickCapture />);
+    openFinish(1);
 
     act(() => {
       mocks.onComplete?.({ id: 'bin-42', name: 'Kiste', icon: '', color: '' });
@@ -452,14 +732,49 @@ describe('QuickCapture review', () => {
     expect(mocks.navigate).toHaveBeenCalledWith('/bin/bin-42', { replace: true });
   });
 
-  it('disables saving while create is in flight', () => {
-    mocks.loading = true;
+  it('clears the session and stays on the camera after Speichern und nächste Kiste', () => {
     setPhotos([makePhoto('p1')]);
-    render(<QuickCapture />);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
+      target: { value: 'Erste Kiste' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern und nächste Kiste' }));
+    expect(mocks.submit).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      mocks.onComplete?.({ id: 'bin-1', name: 'Kiste', icon: '', color: '' });
+    });
+    rerender(<QuickCapture />);
+
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(mocks.hook.clearPhotos).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '1 Foto fertig' })).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    setPhotos([makePhoto('p2')]);
+    rerender(<QuickCapture />);
+    openFinish(1);
+    expect(
+      (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
+        .value,
+    ).toBe('');
+  });
+
+  it('disables saving while create is in flight', () => {
+    setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+    mocks.loading = true;
+    rerender(<QuickCapture />);
 
     expect(screen.getByRole('button', { name: 'Wird gespeichert…' }).hasAttribute('disabled')).toBe(
       true,
     );
+    expect(screen.getByRole('button', { name: 'Speichern und nächste Kiste' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Zurück zur Kamera' })).toBeDisabled();
     expect(mocks.onComplete).not.toBeNull();
   });
 });

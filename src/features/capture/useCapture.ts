@@ -225,6 +225,13 @@ export function useCapture(binId?: string) {
     [updatePhotos],
   );
 
+  const clearPhotos = useCallback(() => {
+    updatePhotos((prev) => {
+      for (const photo of prev) URL.revokeObjectURL(photo.thumbnailUrl);
+      return [];
+    });
+  }, [updatePhotos]);
+
   return {
     videoRef,
     pendingCaptures,
@@ -238,6 +245,7 @@ export function useCapture(binId?: string) {
     retryUpload,
     appendImportedPhoto,
     removePhoto,
+    clearPhotos,
     cleanup,
   };
 }

@@ -12,6 +12,9 @@ const mockAppendImported = vi.fn((blob: Blob, groupId?: number) => {
 const mockRemovePhoto = vi.fn((id: string) => {
   mockPhotos = mockPhotos.filter((p) => p.id !== id);
 });
+const mockClearPhotos = vi.fn(() => {
+  mockPhotos = [];
+});
 
 vi.mock('../useCapture', () => ({
   useCapture: () => ({
@@ -27,6 +30,7 @@ vi.mock('../useCapture', () => ({
     retryUpload: vi.fn(),
     appendImportedPhoto: mockAppendImported,
     removePhoto: mockRemovePhoto,
+    clearPhotos: mockClearPhotos,
     cleanup: vi.fn(),
   }),
 }));
@@ -36,6 +40,7 @@ beforeEach(() => {
   mockCapture.mockClear();
   mockAppendImported.mockClear();
   mockRemovePhoto.mockClear();
+  mockClearPhotos.mockClear();
 });
 
 describe('useCaptureGrouping', () => {
@@ -166,5 +171,20 @@ describe('useCaptureGrouping removePhoto', () => {
       result.current.removePhoto('p1');
     });
     expect(mockRemovePhoto).toHaveBeenCalledWith('p1');
+  });
+
+  it('forwards clearPhotos to useCapture and empties the groups', () => {
+    mockPhotos = [
+      { id: 'p1', groupId: 0, status: 'uploaded', blob: new Blob(), thumbnailUrl: 'blob:p1' },
+    ];
+    const { result, rerender } = renderHook(() => useCaptureGrouping());
+    rerender();
+    expect(result.current.groups).toHaveLength(1);
+    act(() => {
+      result.current.clearPhotos();
+    });
+    expect(mockClearPhotos).toHaveBeenCalledTimes(1);
+    rerender();
+    expect(result.current.groups).toHaveLength(0);
   });
 });
