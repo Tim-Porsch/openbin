@@ -12,7 +12,7 @@ export interface LocatedQr {
   approximate?: true;
 }
 
-export function withinFrame(corners: Quad, { width, height }: ImageData) {
+export function withinFrame(corners: Quad, { width, height }: Pick<ImageData, 'width' | 'height'>) {
   return corners.every(({ x, y }) => x >= 0 && x <= width && y >= 0 && y <= height);
 }
 
@@ -207,7 +207,40 @@ export function decodeDifficultFrame(frame: ImageData, locate?: true): string | 
     const corners: Quad = [corner(0, 0), corner(size, 0), corner(size, size), corner(0, size)];
     if (withinFrame(corners, frame)) return { text, corners };
   }
-  const rings = findRings(image);
+  let rings = findRings(image);
+  if (rings.length < 2) return null;
+  // The cylinder solver assumes upright labels. Rotate only likely candidates
+  // and transform their corners back into the worker's original coordinates.
+  let gray: Uint8Array = pixels;
+  let matrix = image;
+  for (let turn = 0; turn < 4; turn++) {
+    const result = readUpright(matrix, gray, rings);
+    if (result) {
+      if (!locate) return result.text;
+      if (result.corners) {
+        for (const point of result.corners) {
+          for (let i = turn; i > 0; i--) {
+            const height = i % 2 ? frame.height : frame.width;
+            [point.x, point.y] = [point.y, height - 1 - point.x];
+          }
+        }
+      }
+      return result;
+    }
+    if (turn === 3) break;
+    const { width, height } = matrix;
+    const rotated = new Uint8Array(gray.length);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) rotated[x * height + height - 1 - y] = gray[y * width + x];
+    gray = rotated;
+    matrix = binarize(gray, height, width);
+    rings = findRings(matrix);
+  }
+  return null;
+}
+
+function readUpright(image: BitMatrix, pixels: Uint8Array, rings: Quad[]): LocatedQr | null {
+  const { width, height } = image;
   let triples = 0;
   for (const left of rings)
     for (const right of rings)
@@ -219,14 +252,13 @@ export function decodeDifficultFrame(frame: ImageData, locate?: true): string | 
         if (b.x - a.x < Math.abs(b.y - a.y) || d.y - a.y < Math.abs(d.x - a.x)) continue;
         const result =
           readCylinder(
-            { pixels, width: frame.width, height: frame.height },
+            { pixels, width, height },
             [left, right, bottom],
             readGrid,
           ) ?? unwrap(image, left, right, bottom);
         if (result) {
-          if (!locate) return result;
           const corners = estimateCurvedCorners(left, right, bottom);
-          return corners && withinFrame(corners, frame)
+          return corners && withinFrame(corners, image)
             ? { text: result, corners, approximate: true }
             : { text: result, approximate: true };
         }

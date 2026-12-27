@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import express, { Router } from 'express';
 import { query } from '../../db.js';
 import { asyncHandler } from '../../lib/asyncHandler.js';
@@ -22,8 +23,6 @@ import {
   fetchTrashedBins,
   loadBinPhotosBase64,
   MAX_EXPORT_BINS,
-  MAX_EXPORT_PHOTOS_PER_BIN,
-  MAX_EXPORT_TOTAL_PHOTOS,
 } from '../../lib/exportHelpers.js';
 import { NotFoundError, ValidationError } from '../../lib/httpErrors.js';
 import { buildDryRunPreview, executeFullImportTransaction } from '../../lib/importTransaction.js';
@@ -68,35 +67,33 @@ router.get('/locations/:id/export', requireLocationMember(), requireExportAccess
   res.setHeader('Content-Disposition', `attachment; filename="openbin-export-${locationId}.json"`);
 
   // Write opening fields
+  const cancelled = new AbortController();
+  res.once('close', () => cancelled.abort());
   res.write(`{"version":2,"exportedAt":${JSON.stringify(new Date().toISOString())},"locationName":${JSON.stringify(locationName)}`);
   if (locationSettings) {
     res.write(`,"locationSettings":${JSON.stringify(locationSettings)}`);
   }
-
-  // Track total photos across all bins to enforce global cap
-  let totalPhotosStreamed = 0;
 
   // Stream bins array one entry at a time so only one bin's photos are buffered
   async function streamBins(key: string, rows: typeof bins, opts?: { includeTrashed: boolean }) {
     res.write(`,"${key}":[`);
     for (let i = 0; i < rows.length; i++) {
       if (i > 0) res.write(',');
-      const entry = buildExportBinEntry(rows[i], fieldIdToName, areaPathMap, opts);
-      if (totalPhotosStreamed < MAX_EXPORT_TOTAL_PHOTOS) {
-        let photos = await loadBinPhotosBase64(rows[i].id);
-        if (photos.length > MAX_EXPORT_PHOTOS_PER_BIN) {
-          photos = photos.slice(0, MAX_EXPORT_PHOTOS_PER_BIN);
+      const { photos: _photos, ...entry } = buildExportBinEntry(rows[i], fieldIdToName, areaPathMap, opts);
+      res.write(JSON.stringify(entry).slice(0, -1));
+      for (const kind of ['photos', 'attachments'] as const) {
+        res.write(`,"${kind}":[`);
+        let first = true;
+        for await (const file of loadBinPhotosBase64(rows[i].id, kind)) {
+          if (res.destroyed) throw new Error('Export cancelled');
+          if (!res.write((first ? '' : ',') + JSON.stringify(file))) {
+            await once(res, 'drain', { signal: cancelled.signal });
+          }
+          first = false;
         }
-        const remaining = MAX_EXPORT_TOTAL_PHOTOS - totalPhotosStreamed;
-        if (photos.length > remaining) {
-          photos = photos.slice(0, remaining);
-        }
-        totalPhotosStreamed += photos.length;
-        entry.photos = photos;
-      } else {
-        entry.photos = [];
+        res.write(']');
       }
-      res.write(JSON.stringify(entry));
+      res.write('}');
     }
     res.write(']');
   }
@@ -119,7 +116,7 @@ router.get('/locations/:id/export', requireLocationMember(), requireExportAccess
 }));
 
 // POST /api/locations/:id/import — import bins + photos
-router.post('/locations/:id/import', importLimiter, express.json({ limit: '50mb' }), requireLocationMember(), asyncHandler(async (req, res) => {
+router.post('/locations/:id/import', importLimiter, requireLocationMember(), express.json({ limit: '100mb' }), asyncHandler(async (req, res) => {
   const locationId = req.params.id;
   await requireMemberOrAbove(locationId, req.user!.id, 'import JSON');
   const {
@@ -143,8 +140,8 @@ router.post('/locations/:id/import', importLimiter, express.json({ limit: '50mb'
     throw new ValidationError('bins array is required');
   }
   const totalBins = bins.length + (trashedBins?.length || 0);
-  if (totalBins > 2000) {
-    throw new ValidationError('Too many bins in import (max 2000)');
+  if (totalBins > MAX_EXPORT_BINS) {
+    throw new ValidationError(`Too many bins in import (max ${MAX_EXPORT_BINS})`);
   }
 
   const importMode = mode || 'merge';

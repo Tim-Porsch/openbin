@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   areasLoading: false,
 }));
 
+vi.mock('@/lib/usePermissions', () => ({ usePermissions: () => ({ canManageAreas: true }) }));
+
 vi.mock('../usePhotoAnalysis', () => ({
   usePhotoAnalysis: (options: { onApplyDirect?: (result: AiSuggestions) => void }) => {
     mocks.onApplyDirect = options.onApplyDirect ?? null;

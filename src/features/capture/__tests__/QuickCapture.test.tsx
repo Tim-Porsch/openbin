@@ -85,6 +85,10 @@ const mocks = vi.hoisted(() => {
     user: { id: 'u1' } as { id: string } | null,
     areas: [] as Area[],
     areasLoading: false,
+    areasFailed: false,
+    aiFailed: false,
+    retry: vi.fn(),
+    admin: true,
     recordingSupported: false,
     onComplete: null as ((bin: { id: string; name: string; icon: string; color: string }) => void) | null,
     qrHint: { enabled: false, videoRef: null as unknown },
@@ -96,6 +100,8 @@ vi.mock('react-router-dom', async () => {
     await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
   return { ...actual, useNavigate: () => mocks.navigate };
 });
+
+vi.mock('@/lib/usePermissions', () => ({ usePermissions: () => ({ canManageAreas: mocks.admin }) }));
 
 vi.mock('@/lib/terminology', () => ({
   useTerminology: () => ({
@@ -114,7 +120,7 @@ vi.mock('@/lib/auth', () => ({
 }));
 
 vi.mock('@/features/ai/useAiSettings', () => ({
-  useAiSettings: () => ({ settings: mocks.aiSettings, isLoading: false }),
+  useAiSettings: () => ({ settings: mocks.aiSettings, isLoading: false, loadFailed: mocks.aiFailed, retry: mocks.retry }),
 }));
 
 vi.mock('@/features/areas/useAreas', async (importOriginal) => {
@@ -126,6 +132,8 @@ vi.mock('@/features/areas/useAreas', async (importOriginal) => {
       areaTree: [],
       unassignedCount: 0,
       isLoading: mocks.areasLoading,
+      loadFailed: mocks.areasFailed,
+      retry: mocks.retry,
     }),
   };
 });
@@ -201,6 +209,9 @@ beforeEach(() => {
   mocks.user = { id: 'u1' };
   mocks.areas = [];
   mocks.areasLoading = false;
+  mocks.areasFailed = false;
+  mocks.aiFailed = false;
+  mocks.admin = true;
   mocks.recordingSupported = false;
   mocks.onComplete = null;
   mocks.qrHint = { enabled: false, videoRef: null };
@@ -972,6 +983,31 @@ describe('QuickCapture area selection', () => {
     const payload = mocks.submit.mock.calls[0][0];
     expect(payload.areaId).toBe('a1');
     expect(payload.background).toMatchObject({ rename: true });
+  });
+
+  it.each(['areasFailed', 'aiFailed'] as const)('blocks silent fallback after %s and allows retry', (failure) => {
+    mocks.aiEnabled = true;
+    mocks[failure] = true;
+    setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+    expect(mocks.retry).toHaveBeenCalled();
+    mocks[failure] = false;
+    rerender(<QuickCapture />);
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeEnabled();
+  });
+
+  it('hides area creation for a member while keeping the picker available', async () => {
+    mocks.admin = false;
+    mocks.areas = [makeArea('a1', 'Garage')];
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Kein Bereich' }));
+    expect(await screen.findByText('Garage')).toBeInTheDocument();
+    expect(screen.queryByText(/Bereich erstellen/)).toBeNull();
   });
 
   it('waits for a slow area load without losing the remembered selection', () => {

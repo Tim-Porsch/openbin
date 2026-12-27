@@ -256,8 +256,9 @@ locationCheckoutsRouter.get('/:locationId/checkouts', requireLocationMember('loc
      JOIN bins b ON b.id = ic.origin_bin_id
      JOIN users u ON u.id = ic.checked_out_by
      WHERE ic.location_id = $1 AND ic.returned_at IS NULL AND bi.deleted_at IS NULL
+       AND b.deleted_at IS NULL AND (b.visibility='location' OR b.created_by=$2)
      ORDER BY ic.checked_out_at DESC`,
-    [locationId]
+    [locationId, req.user!.id]
   );
 
   res.json({ results: result.rows, count: result.rows.length });
@@ -280,8 +281,8 @@ locationCheckoutsRouter.post(
       let targetRow: { id: string; location_id: string; name: string } | null = null;
       if (targetBinId) {
         const tg = await txQuery<{ id: string; location_id: string; name: string }>(
-          `SELECT id, location_id, name FROM bins WHERE id = $1 AND deleted_at IS NULL`,
-          [targetBinId],
+          `SELECT id, location_id, name FROM bins WHERE id = $1 AND deleted_at IS NULL AND (visibility='location' OR created_by=$2)`,
+          [targetBinId, req.user!.id],
         );
         if (tg.rows.length === 0 || tg.rows[0].location_id !== locationId) {
           throw new NotFoundError('Target bin not found in this location');
@@ -290,15 +291,17 @@ locationCheckoutsRouter.post(
       }
 
       // Find active checkouts in this location matching the requested IDs
-      const placeholders = validIds.map((_, i) => `$${i + 2}`).join(', ');
+      const placeholders = validIds.map((_, i) => `$${i + 3}`).join(', ');
       const active = await txQuery<{ id: string; item_id: string; origin_bin_id: string; location_id: string }>(
         `SELECT id, item_id, origin_bin_id, location_id
            FROM item_checkouts
           WHERE returned_at IS NULL
             AND location_id = $1
+            AND origin_bin_id IN (SELECT id FROM bins WHERE deleted_at IS NULL AND (visibility='location' OR created_by=$2))
+            AND item_id IN (SELECT id FROM bin_items WHERE deleted_at IS NULL)
             AND id IN (${placeholders})
             ${d.forUpdate()}`,
-        [locationId, ...validIds],
+        [locationId, req.user!.id, ...validIds],
       );
       const activeSet = new Set(active.rows.map((r) => r.id));
       const errs: Array<{ id: string; reason: string }> = [];

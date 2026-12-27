@@ -62,6 +62,7 @@ export function useListData<T, R = T>(
   path: string | null,
   events: EventName[],
   transform?: (results: R[]) => T[],
+  fetchAll = false,
 ): ListDataResult<T> {
   const [state, setState] = useState<ListDataState<T>>({
     path: null,
@@ -88,6 +89,16 @@ export function useListData<T, R = T>(
     const controller = new AbortController();
 
     apiFetch<ListResponse<R>>(path, { signal: controller.signal })
+      .then(async (resp) => {
+        if (!fetchAll) return resp;
+        const results = [...resp.results];
+        while (results.length < resp.count && !controller.signal.aborted) {
+          const next = await apiFetch<ListResponse<R>>(withRange(path, 200, results.length), { signal: controller.signal });
+          if (!next.results.length) break;
+          results.push(...next.results);
+        }
+        return { ...resp, results };
+      })
       .then((resp) => {
         if (controller.signal.aborted) return;
         setState({
@@ -112,7 +123,7 @@ export function useListData<T, R = T>(
     return () => {
       controller.abort();
     };
-  }, [path, refreshCounter]);
+  }, [path, refreshCounter, fetchAll]);
 
   const refresh = useCallback(() => {
     for (const e of events) notify(e);
@@ -273,6 +284,8 @@ export function usePagedList<T>(
   const refreshCounter = useRefreshOn(...events);
 
   const safePageSize = Math.max(1, pageSize);
+  const changePage = useRef(onPageChange);
+  changePage.current = onPageChange;
   const totalPages = Math.max(1, Math.ceil(totalCount / safePageSize));
 
   useEffect(() => {
@@ -295,6 +308,8 @@ export function usePagedList<T>(
     })
       .then((resp) => {
         if (controller.signal.aborted) return;
+        const last = Math.max(1, Math.ceil(resp.count / safePageSize));
+        if (page > last) changePage.current(last);
         setItems(resp.results);
         setTotalCount(resp.count);
       })

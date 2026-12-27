@@ -12,7 +12,8 @@ import './captureQrHint.css';
 // Keep passive scanning light: at most ~3 decoded frames per second.
 const SCAN_INTERVAL_MS = 1000 / 3;
 // Full-frame and center passes can detect different codes. Allow one missed pass.
-const LOST_AFTER_MS = 800;
+// Keep a detection through all three scales plus worker latency.
+const LOST_AFTER_MS = 1350;
 const FADE_MS = 160;
 const ERROR_DURATION_MS = 3000;
 const CORNER_NAMES = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
@@ -193,15 +194,19 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
       const preview = videoRef.current;
       if (!preview || preview.videoWidth !== width || preview.videoHeight !== height) return;
       let geometry: QrGeometry | null = null;
+      const rect = preview.getBoundingClientRect();
       if (Array.isArray(data.corners)) {
-        const rect = preview.getBoundingClientRect();
         geometry = projectQrCorners(data.corners, frame, width, height, rect.width, rect.height);
-        // Exact corners outside the visible preview must not be relocated.
-        // A verified curved match may use the safe fallback instead.
-        if (!geometry && !data.approximate) {
+        // Never relocate a hidden label into the visible preview.
+        if (!geometry) {
           clearHint();
           return;
         }
+      } else {
+        // Without coordinates the fallback is safe only when the entire
+        // sampled rectangle was visible through the object-cover crop.
+        const scale = Math.max(rect.width / width, rect.height / height);
+        if (!scale || frame.w * scale > rect.width + 1 || frame.h * scale > rect.height + 1) return;
       }
       // Curved recovery can verify the code without exact corners. Keep the
       // tap available via a safe fallback instead of discarding the match.

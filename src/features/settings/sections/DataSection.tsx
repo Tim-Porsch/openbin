@@ -215,7 +215,7 @@ export function DataSection() {
                   current={exportFormat}
                   onChange={setExportFormat}
                   title="Backup (ZIP)"
-                  description="Alle Daten inklusive Fotos"
+                  description="Kisten mit Fotos, Anhängen und Einstellungen"
                 />
                 <SettingsRadioCard
                   name="export-format"
@@ -223,7 +223,7 @@ export function DataSection() {
                   current={exportFormat}
                   onChange={setExportFormat}
                   title="Backup (JSON)"
-                  description="Daten und Einstellungen, ohne Fotos"
+                  description="Kisten mit Fotos, Anhängen und Einstellungen (Import bis 100 MB)"
                 />
                 <SettingsRadioCard
                   name="export-format"
@@ -285,7 +285,7 @@ export function DataSection() {
                   current={importFormat}
                   onChange={setImportFormat}
                   title="Backup (JSON)"
-                  description="Daten und Einstellungen, ohne Fotos"
+                  description="Daten und Einstellungen, inklusive vorhandener Fotos und Anhänge"
                 />
                 <SettingsRadioCard
                   name="import-format"
@@ -315,7 +315,7 @@ export function DataSection() {
                   current={importMode}
                   onChange={setImportMode}
                   title="Ersetzen"
-                  description="Zuerst alle vorhandenen Daten löschen"
+                  description="Sichtbare Kisten ersetzen. Private Kisten anderer Mitglieder bleiben erhalten."
                   destructive
                 />
               </div>

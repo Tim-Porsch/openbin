@@ -157,7 +157,12 @@ export function createApp(opts?: { mountEeRoutes?: (app: express.Express) => voi
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     credentials: true,
   }));
-  app.use(express.json({ limit: '1mb' }));
+  const parseJson = express.json({ limit: '1mb' });
+  app.use((req, res, next) => {
+    // The authenticated import route has its own, larger body parser.
+    if (req.method === 'POST' && /^\/api\/locations\/[^/]+\/import\/?$/i.test(req.path)) return next();
+    parseJson(req, res, next);
+  });
   app.use(express.urlencoded({ extended: false }));
   app.use(cookieParser());
   app.use(csrfProtect);
@@ -253,6 +258,7 @@ export function createApp(opts?: { mountEeRoutes?: (app: express.Express) => voi
 
   // Global error handler
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (res.headersSent) return _next(err);
     if (err instanceof PlanRestrictedError) {
       res.status(err.statusCode).json({
         error: err.code,
@@ -303,6 +309,10 @@ export function createApp(opts?: { mountEeRoutes?: (app: express.Express) => voi
     }
     if (err instanceof HttpError) {
       res.status(err.statusCode).json({ error: err.code, message: err.message });
+      return;
+    }
+    if ((err as { type?: string }).type === 'entity.too.large') {
+      res.status(413).json({ error: 'PAYLOAD_TOO_LARGE', message: 'Datei oder Anfrage ist zu groß.' });
       return;
     }
     if (err instanceof multer.MulterError) {

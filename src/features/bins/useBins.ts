@@ -91,6 +91,8 @@ export function useBinList(searchQuery?: string, sort: SortOption = 'updated', f
       ? `/api/bins?location_id=${encodeURIComponent(activeLocationId)}`
       : null,
     [Events.BINS, Events.PHOTOS],
+    undefined,
+    true,
   );
 
   const bins = useMemo(() => {

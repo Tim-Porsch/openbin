@@ -103,7 +103,7 @@ router.get('/', asyncHandler(async (req, res) => {
     `${ctePrefix}SELECT ${BIN_SELECT_COLS()}, CASE WHEN pb.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_pinned
      FROM bins b LEFT JOIN areas a ON a.id = b.area_id
      LEFT JOIN pinned_bins pb ON pb.bin_id = b.id AND pb.user_id = $2
-     WHERE ${whereSQL} ORDER BY ${orderClause} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+     WHERE ${whereSQL} ORDER BY ${orderClause}, b.id LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
     paginatedParams
   );
 

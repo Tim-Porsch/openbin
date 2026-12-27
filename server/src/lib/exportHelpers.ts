@@ -1,30 +1,26 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import type { TxQueryFn } from '../db.js';
 import { d, generateUuid, isUniqueViolation, query } from '../db.js';
 import { VALID_ROLES } from './adminHelpers.js';
+import { attachmentStoragePath } from './attachmentsCleanup.js';
 import { assignBinQr } from './binQr.js';
 import { BIN_SELECT_COLS } from './binQueries.js';
-import { config } from './config.js';
 import { replaceCustomFieldValues } from './customFieldHelpers.js';
-import { createLogger } from './logger.js';
-import { isPathSafe, safePath } from './pathSafety.js';
+import { ValidationError } from './httpErrors.js';
 import { generateShortCode } from './shortCode.js';
 import { storage } from './storage.js';
-import { MIME_TO_EXT, validateFileBuffer } from './uploadConfig.js';
-
-const PHOTO_STORAGE_PATH = config.photoStoragePath;
+import { allowedAttachment, MAX_ATTACHMENT_BYTES, MIME_TO_EXT, validateFileBuffer } from './uploadConfig.js';
 
 const ALLOWED_MIME_TYPES = new Set(Object.keys(MIME_TO_EXT));
 const ALLOWED_PHOTO_EXTS = new Set(Object.values(MIME_TO_EXT));
 
 /** Export size limits to prevent DoS via unbounded base64 photo streaming */
 export const MAX_EXPORT_BINS = 5000;
-export const MAX_EXPORT_PHOTOS_PER_BIN = 50;
-export const MAX_EXPORT_TOTAL_PHOTOS = 1000;
 
 export interface ExportBin {
   id: string;
+  qrId?: string;
+  attachments?: ExportPhoto[];
   name: string;
   location: string;
   items: Array<string | { name: string; quantity?: number | null }>;
@@ -134,34 +130,28 @@ export function extractItemsWithQuantity(items: unknown): Array<string | { name:
 }
 
 /** Load photo metadata for a bin (no file data). */
-export async function loadBinPhotoMeta(binId: string) {
+export async function loadBinPhotoMeta(binId: string, kind: 'photos' | 'attachments' = 'photos') {
   const result = await query(
-    'SELECT id, filename, mime_type, storage_path, created_by, created_at FROM photos WHERE bin_id = $1',
+    `SELECT id, filename, mime_type, storage_path, created_by, created_at FROM ${kind} WHERE bin_id = $1 ORDER BY created_at, id`,
     [binId]
   );
   return result.rows;
 }
 
-/** Load photos for a bin and convert to base64. */
-export async function loadBinPhotosBase64(binId: string): Promise<ExportPhoto[]> {
-  const rows = await loadBinPhotoMeta(binId);
-  const exportPhotos: ExportPhoto[] = [];
+/** Stream individual files so even a large bin stays bounded in memory. */
+export async function* loadBinPhotosBase64(binId: string, kind: 'photos' | 'attachments'): AsyncGenerator<ExportPhoto> {
+  const rows = await loadBinPhotoMeta(binId, kind);
   for (const photo of rows) {
-    try {
-      const data = await storage.read(photo.storage_path);
-      exportPhotos.push({
-        id: photo.id,
-        filename: photo.filename,
-        mimeType: photo.mime_type,
-        data: data.toString('base64'),
-        createdBy: photo.created_by || undefined,
-        createdAt: photo.created_at || undefined,
-      });
-    } catch {
-      // Missing/unreadable files are skipped — export continues with remaining photos.
-    }
+    const data = await storage.read(photo.storage_path);
+    yield {
+      id: photo.id,
+      filename: photo.filename,
+      mimeType: photo.mime_type,
+      data: data.toString('base64'),
+      createdBy: photo.created_by || undefined,
+      createdAt: photo.created_at || undefined,
+    };
   }
-  return exportPhotos;
 }
 
 /**
@@ -259,9 +249,10 @@ export async function insertBinWithShortCode(
   areaId: string | null,
   userId: string,
   tx?: TxQueryFn,
+  restore?: { id: string; qrId?: string; reclaim?: boolean },
 ): Promise<string> {
   const q = tx ?? query;
-  const id = generateUuid();
+  const id = restore?.id ?? generateUuid();
   const validCode = bin.shortCode && /^[A-Z0-9]{4,8}$/.test(bin.shortCode) ? bin.shortCode : undefined;
   const maxAttempts = 10;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -272,7 +263,15 @@ export async function insertBinWithShortCode(
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
         [id, shortCode, locationId, bin.name, areaId, bin.notes, bin.tags, bin.icon, bin.color, bin.cardStyle || '', bin.visibility || 'location', userId, bin.createdAt, bin.updatedAt, bin.deletedAt || null]
       );
-      await assignBinQr(q,id);
+      if (restore?.qrId) {
+        // Only reclaim a tombstone if this transaction removed this exact mapping.
+        const assigned = restore.reclaim
+          ? await q('UPDATE bin_qr_ids SET bin_id=$1 WHERE qr_id=$2 AND bin_id IS NULL', [id, restore.qrId])
+          : await q('INSERT INTO bin_qr_ids (bin_id,qr_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [id, restore.qrId]);
+        if (!assigned.rowCount) throw new ValidationError('QR-Code ist bereits vergeben oder stillgelegt.');
+      } else {
+        await assignBinQr(q, id);
+      }
       if (bin.customFields && Object.keys(bin.customFields).length > 0) {
         await replaceCustomFieldValues(id, bin.customFields, locationId, tx);
       }
@@ -596,82 +595,65 @@ export async function importMembers(locationId: string, members: ExportMember[],
   return count;
 }
 
-/**
- * Delete all bins (cascading to items, photos rows, custom field values)
- * and areas for a location. Also removes photo files from storage.
- */
-export async function replaceCleanup(locationId: string, tx?: TxQueryFn): Promise<void> {
-  const q = tx ?? query;
-  const existingPhotos = await q<{ storage_path: string }>(
-    'SELECT storage_path FROM photos WHERE bin_id IN (SELECT id FROM bins WHERE location_id = $1)',
-    [locationId]
-  );
-  await q('DELETE FROM bins WHERE location_id = $1', [locationId]);
-  await q('DELETE FROM areas WHERE location_id = $1', [locationId]);
-  for (const photo of existingPhotos.rows) {
-    // storage.delete is async; fire-and-forget
-    storage.delete(photo.storage_path).catch(() => {});
-  }
+/** Only replace bins visible to the exporter. Storage cleanup must wait for commit. */
+export async function replaceCleanup(locationId: string, userId: string, tx: TxQueryFn) {
+  const visible = `location_id=$1 AND (visibility='location' OR created_by=$2)`;
+  const params = [locationId, userId];
+  const bins = await tx<{id: string; qr_id: string | null}>(
+    `SELECT id, (SELECT qr_id FROM bin_qr_ids WHERE bin_id=bins.id) AS qr_id FROM bins WHERE ${visible} ${d.forUpdate()}`, params);
+  const files = await tx<{storage_path: string}>(`WITH removed AS (SELECT id FROM bins WHERE ${visible})
+    SELECT storage_path FROM photos WHERE bin_id IN (SELECT id FROM removed)
+    UNION ALL SELECT thumb_path FROM photos WHERE bin_id IN (SELECT id FROM removed) AND thumb_path IS NOT NULL
+    UNION ALL SELECT storage_path FROM attachments WHERE bin_id IN (SELECT id FROM removed)`, params);
+  await tx(`DELETE FROM bins WHERE ${visible}`, params);
+  await tx(`WITH RECURSIVE kept(id) AS (
+    SELECT area_id FROM bins WHERE location_id=$1 AND area_id IS NOT NULL
+    UNION SELECT a.parent_id FROM areas a JOIN kept k ON a.id=k.id WHERE a.parent_id IS NOT NULL
+  ) DELETE FROM areas WHERE location_id=$1 AND id NOT IN (SELECT id FROM kept) RETURNING id`, [locationId]);
+  return { ids: new Map(bins.rows.map(row => [row.id, row.qr_id])), paths: files.rows.map(row => row.storage_path).filter(Boolean) };
 }
 
 /** Import photos from base64 data into storage. */
-export async function importPhotos(binId: string, locationId: string, photos: ExportPhoto[], userId: string, tx?: TxQueryFn): Promise<{ imported: number; skipped: number }> {
-  const q = tx ?? query;
+export async function importPhotos(binId: string, locationId: string, photos: ExportPhoto[], userId: string, q: TxQueryFn, written: string[], kind: 'photos' | 'attachments' = 'photos') {
   let imported = 0;
-  let skipped = 0;
-  let dirEnsured = false;
   const creatorCache = new Map<string | undefined, string>();
 
   for (const photo of photos) {
     const buffer = Buffer.from(photo.data, 'base64');
-    if (buffer.length > 10 * 1024 * 1024) { skipped++; continue; }
-    try {
+    const attachment = kind === 'attachments';
+    if (attachment) {
+      if (buffer.length > MAX_ATTACHMENT_BYTES || !allowedAttachment(photo.filename, photo.mimeType)) {
+        throw new ValidationError('Ungültiger oder zu großer Anhang im Backup.');
+      }
+    } else {
+      if (buffer.length > 10 * 1024 * 1024) throw new ValidationError('Foto im Backup ist zu groß.');
       await validateFileBuffer(buffer);
-    } catch {
-      skipped++;
-      continue;
     }
 
     const photoId = generateUuid();
     const photoExt = path.extname(photo.filename || '').toLowerCase();
     const safeExt = ALLOWED_PHOTO_EXTS.has(photoExt) ? photoExt : '.jpg';
     const safeFilename = `${photoId}${safeExt}`;
-    const storagePath = path.join(binId, safeFilename);
+    const storagePath = attachment ? attachmentStoragePath(binId, photoId) : path.join(binId, safeFilename);
 
     const safeOriginalName = path.basename(photo.filename || 'photo').slice(0, 255);
-    const safeMimeType = ALLOWED_MIME_TYPES.has(photo.mimeType) ? photo.mimeType : 'image/jpeg';
-
-    if (config.storageBackend === 's3') {
-      // Fire-and-forget: awaiting inside the import transaction would block the txn on network I/O.
-      storage.upload(storagePath, buffer, safeMimeType).catch((err) => {
-        const log = createLogger('photo-import');
-        log.error(`Failed to upload ${storagePath} to S3:`, err);
-      });
-    } else {
-      const fullPath = path.join(PHOTO_STORAGE_PATH, storagePath);
-      if (!isPathSafe(fullPath, PHOTO_STORAGE_PATH)) { skipped++; continue; }
-      if (!dirEnsured) {
-        const dir = safePath(PHOTO_STORAGE_PATH, binId);
-        if (!dir) { skipped++; continue; }
-        await fs.promises.mkdir(dir, { recursive: true });
-        dirEnsured = true;
-      }
-      await fs.promises.writeFile(fullPath, buffer);
-    }
+    const safeMimeType = attachment ? photo.mimeType : ALLOWED_MIME_TYPES.has(photo.mimeType) ? photo.mimeType : 'image/jpeg';
+    written.push(storagePath);
+    await storage.upload(storagePath, buffer, safeMimeType);
 
     let resolvedPhotoCreator = creatorCache.get(photo.createdBy);
     if (!resolvedPhotoCreator) {
-      resolvedPhotoCreator = await resolveCreatedBy(photo.createdBy, locationId, userId, tx);
+      resolvedPhotoCreator = await resolveCreatedBy(photo.createdBy, locationId, userId, q);
       creatorCache.set(photo.createdBy, resolvedPhotoCreator);
     }
     await q(
-      `INSERT INTO photos (id, bin_id, filename, mime_type, size, storage_path, created_by, created_at)
+      `INSERT INTO ${kind} (id, bin_id, filename, mime_type, size, storage_path, created_by, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [photoId, binId, safeOriginalName, safeMimeType, buffer.length, storagePath, resolvedPhotoCreator, photo.createdAt || new Date().toISOString()]
     );
     imported++;
   }
-  return { imported, skipped };
+  return imported;
 }
 
 /**
@@ -693,6 +675,7 @@ export function buildExportBinEntry(
 
   return {
     id: bin.id as string,
+    qrId: (bin.qr_id as string) || undefined,
     name: bin.name as string,
     location: areaPath,
     items: extractItemsWithQuantity(bin.items),

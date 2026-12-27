@@ -5,6 +5,7 @@ import { useDialogPortal } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCaptureBackLayer } from '@/features/capture/useQuickCaptureBack';
 import { useTerminology } from '@/lib/terminology';
+import { usePermissions } from '@/lib/usePermissions';
 import { cn } from '@/lib/utils';
 import type { Area } from '@/types';
 import { CreateAreaDialog } from './AreaDialogs';
@@ -67,7 +68,8 @@ export function AreaPicker({
   );
 
   // "No area" + filtered areas + "Create" = total items for keyboard nav
-  const itemCount = 1 + filtered.length + 1; // no-area + areas + create
+  const { canManageAreas } = usePermissions();
+  const itemCount = 1 + filtered.length + Number(!!canManageAreas);
 
   const rafRef = useRef(0);
   const reposition = useCallback(() => {
@@ -162,7 +164,7 @@ export function AreaPicker({
         select(null);
       } else if (highlightIndex <= filtered.length) {
         select(filtered[highlightIndex - 1].id);
-      } else {
+      } else if (canManageAreas) {
         setCreateOpen(true);
         setOpen(false);
       }
@@ -251,7 +253,7 @@ export function AreaPicker({
             })}
           </div>
 
-          <div className="shrink-0 border-t border-[var(--border-subtle)]">
+          {canManageAreas && <div className="shrink-0 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               onMouseDown={(e) => {
@@ -270,7 +272,7 @@ export function AreaPicker({
               <Plus className="h-3.5 w-3.5 flex-shrink-0 text-[var(--accent)]" />
               <span>{t.Area} erstellen…</span>
             </button>
-          </div>
+          </div>}
         </div>,
         dialogPortal ?? document.body,
       )}

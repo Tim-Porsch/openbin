@@ -185,6 +185,19 @@ describe('executeFullImportTransaction', () => {
     expect(names).toContain('New Bin');
   });
 
+  it('preserves private bins of other users and their area hierarchy on replace', async () => {
+    const other = generateUuid();
+    await createUser(other, 'Other');
+    const db = getDb();
+    db.prepare('INSERT INTO areas (id, location_id, name) VALUES (?, ?, ?)').run('root', LOCATION_ID, 'Root');
+    db.prepare('INSERT INTO areas (id, location_id, name, parent_id) VALUES (?, ?, ?, ?)').run('child', LOCATION_ID, 'Child', 'root');
+    db.prepare(`INSERT INTO bins (id, short_code, location_id, name, area_id, created_by, visibility)
+      VALUES ('secret', 'PRIVATE', ?, 'Private', 'child', ?, 'private')`).run(LOCATION_ID, other);
+    await executeFullImportTransaction({ locationId: LOCATION_ID, userId: USER_ID, isAdmin: true, importMode: 'replace', bins: [] });
+    expect(db.prepare("SELECT area_id FROM bins WHERE id='secret'").get()).toEqual({ area_id: 'child' });
+    expect(db.prepare("SELECT parent_id FROM areas WHERE id='child'").get()).toEqual({ parent_id: 'root' });
+  });
+
   it('replace mode clears existing bins and imports all', async () => {
     const db = getDb();
     db.prepare(

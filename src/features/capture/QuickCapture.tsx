@@ -31,11 +31,12 @@ export function QuickCapture() {
   const t = useTerminology();
   const activeLocation = useActiveLocation();
   const { demoMode, user } = useAuth();
-  const { settings: aiSettings, isLoading: settingsLoading } = useAiSettings();
+  const { settings: aiSettings, isLoading: settingsLoading, loadFailed: aiFailed, retry: retryAi } = useAiSettings();
   const { aiEnabled, isLoading: preferencesLoading } = useAiEnabled();
   const areaList = useAreaList(activeLocation?.id);
   const areas = areaList.areas ?? [];
-  const areasLoading = areaList.isLoading ?? false;
+  const areasLoading = !!(areaList.isLoading || areaList.loadFailed);
+  const loadError = areaList.loadFailed ? 'Bereiche' : aiEnabled && aiFailed ? 'KI-Einstellungen' : null;
   const { areaId, setAreaId, handleAreaCreated, commitArea } = useQuickCaptureArea({
     userId: user?.id,
     locationId: activeLocation?.id,
@@ -133,6 +134,7 @@ export function QuickCapture() {
     pendingCaptures === 0 &&
     !busy &&
     !settingsLoading &&
+    !loadError &&
     !preferencesLoading &&
     !areasLoading &&
     !!activeLocation?.id;
@@ -288,6 +290,11 @@ export function QuickCapture() {
           areaId={areaId}
           areas={areas}
           areaDisabled={areasLoading}
+          loadError={loadError}
+          onRetry={() => {
+            if (areaList.loadFailed) areaList.retry();
+            if (aiFailed) retryAi();
+          }}
           onAreaChange={setAreaId}
           onAreaCreated={handleAreaCreated}
           onBack={handleBackToCamera}

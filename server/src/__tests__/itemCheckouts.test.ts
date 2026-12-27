@@ -18,6 +18,27 @@ async function joinLocation(app: Express, token: string, inviteCode: string) {
 }
 
 describe('POST /api/bins/:id/items/:itemId/checkout', () => {
+  it('keeps checked-out items at their origin and hides loans until the bin is restored', async () => {
+    const { token } = await createTestUser(app);
+    const auth = `Bearer ${token}`;
+    const location = await createTestLocation(app, token);
+    const origin = await createTestBin(app, token, location.id, { items: ['Drill'] });
+    const target = await createTestBin(app, token, location.id);
+    const path = `/api/bins/${origin.id}`;
+    const item = (await request(app).get(path).set('Authorization', auth)).body.items[0];
+    await request(app).post(`${path}/items/${item.id}/checkout`).set('Authorization', auth).expect(201);
+    const moved = await request(app).post('/api/items/bulk-move').set('Authorization', auth)
+      .send({ ids: [item.id], targetBinId: target.id }).expect(200);
+    expect(moved.body.moved).toBe(0);
+    const loans = async () => (await request(app).get(`/api/locations/${location.id}/checkouts`).set('Authorization', auth)).body.results;
+    await request(app).delete(path).set('Authorization', auth).expect(200);
+    expect(await loans()).toHaveLength(0);
+    await request(app).post(`${path}/restore`).set('Authorization', auth).expect(200);
+    expect(await loans()).toHaveLength(1);
+    await request(app).post(`${path}/items/${item.id}/return`).set('Authorization', auth).expect(200);
+    expect((await request(app).get(path).set('Authorization', auth)).body.items[0].id).toBe(item.id);
+  });
+
   it('creates a checkout record', async () => {
     const { token } = await createTestUser(app);
     const location = await createTestLocation(app, token);

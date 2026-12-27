@@ -184,6 +184,14 @@ describe('CaptureQrHint', () => {
     expect(mockApiFetch).toHaveBeenCalledWith('/api/bins/qr/7KF9MX2BWP');
   });
 
+  it('does not offer an approximate label hidden by the preview crop', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    renderHint({ video: makeVideo(640, 480, 240, 480) });
+    const data = { text: 'openbin://bin/CURVED12', approximate: true, corners: square(10, 10, 60) };
+    act(() => FakeWorker.instances[0].onmessage?.({ data } as MessageEvent<WorkerResult>));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('keeps a curved-label recovery tappable when exact corners are unavailable', () => {
     vi.stubGlobal('Worker', FakeWorker);
     renderHint();
@@ -232,7 +240,9 @@ describe('CaptureQrHint', () => {
     expect(screen.getByRole('button', { name: 'Kiste öffnen' })).toBe(hint);
     act(() => worker.emit('openbin://bin/FIRST123'));
     expect(haptic).toHaveBeenCalledTimes(1);
-    act(() => vi.advanceTimersByTime(800));
+    act(() => vi.advanceTimersByTime(1050));
+    expect(screen.getByRole('button', { name: 'Kiste öffnen' })).toBe(hint);
+    act(() => vi.advanceTimersByTime(300));
     expect(hint.classList.contains('opacity-0')).toBe(true);
     expect(screen.queryByRole('button')).toBeNull();
     act(() => vi.advanceTimersByTime(160));

@@ -180,13 +180,16 @@ export const demoMemoryPhotoUpload = multer({
   },
 });
 
+export function allowedAttachment(filename: string, mime: string) {
+  return ATTACHMENT_MIME_TYPES.has(mime) || ATTACHMENT_EXTENSIONS.has(path.extname(filename).toLowerCase());
+}
+
 /** Multer config for non-image bin attachments (docs/archives, 5 MB cap). */
 export const attachmentUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_ATTACHMENT_BYTES },
   fileFilter: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || '').toLowerCase();
-    if (ATTACHMENT_MIME_TYPES.has(file.mimetype) || ATTACHMENT_EXTENSIONS.has(ext)) {
+    if (allowedAttachment(file.originalname || '', file.mimetype)) {
       cb(null, true);
     } else {
       cb(new ValidationError('File type not allowed'));

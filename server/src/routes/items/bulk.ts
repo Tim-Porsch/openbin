@@ -251,6 +251,7 @@ router.post('/bulk-move', asyncHandler(async (req, res) => {
       const upd = await txQuery<{ id: string; bin_id: string }>(
         `UPDATE bin_items SET bin_id = $1, position = $2
            WHERE id = $3
+             AND NOT EXISTS (SELECT 1 FROM item_checkouts WHERE item_id = bin_items.id AND returned_at IS NULL)
          RETURNING id, bin_id`,
         [targetBinId, nextPos++, item.id],
       );

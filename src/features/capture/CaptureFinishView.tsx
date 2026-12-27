@@ -26,6 +26,8 @@ interface CaptureFinishViewProps {
   areaId: string | null;
   areas?: Area[];
   areaDisabled?: boolean;
+  loadError?: string | null;
+  onRetry?: () => void;
   onAreaChange: (areaId: string | null) => void;
   onAreaCreated?: (area: Area) => void;
   onBack: () => void;
@@ -60,6 +62,8 @@ export function CaptureFinishView({
   areaId,
   areas,
   areaDisabled,
+  loadError,
+  onRetry,
   onAreaChange,
   onAreaCreated,
   onBack,
@@ -139,6 +143,12 @@ export function CaptureFinishView({
         />
 
         <div className="capture-finish__controls mx-auto mt-auto w-full max-w-xl shrink-0 space-y-2.5">
+          {loadError && (
+            <div role="alert" className="text-sm">
+              {loadError} konnten nicht geladen werden.{' '}
+              <button type="button" className="underline" onClick={onRetry}>Erneut versuchen</button>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <Button
               type="button"

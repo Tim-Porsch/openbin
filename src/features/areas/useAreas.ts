@@ -78,10 +78,13 @@ export function useAreaList(locationId: string | null | undefined) {
   const [unassignedCount, setUnassignedCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const refreshCounter = useRefreshOn(Events.AREAS);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const path = locationId ? `/api/locations/${encodeURIComponent(locationId)}/areas` : null;
 
   useEffect(() => {
+    setLoadFailed(false);
     if (!path) {
       setAreas([]);
       setUnassignedCount(0);
@@ -101,6 +104,7 @@ export function useAreaList(locationId: string | null | undefined) {
       })
       .catch(() => {
         if (!cancelled) {
+          setLoadFailed(true);
           setAreas([]);
           setUnassignedCount(0);
         }
@@ -110,11 +114,11 @@ export function useAreaList(locationId: string | null | undefined) {
       });
 
     return () => { cancelled = true; };
-  }, [path, refreshCounter]);
+  }, [path, refreshCounter, attempt]);
 
   const areaTree = useMemo(() => buildAreaTree(areas), [areas]);
 
-  return { areas, areaTree, unassignedCount, isLoading };
+  return { areas, areaTree, unassignedCount, isLoading, loadFailed, retry: () => setAttempt(n => n + 1) };
 }
 
 export async function createArea(locationId: string, name: string, parentId?: string | null): Promise<Area> {

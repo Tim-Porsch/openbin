@@ -23,8 +23,9 @@ import {
   resolveCreatedBy,
   resolveCustomFieldDefs,
 } from './exportHelpers.js';
-import { ForbiddenError, PlanRestrictedError } from './httpErrors.js';
-import { getUserBinCount, getUserFeatures } from './planGate.js';
+import { ForbiddenError, PlanRestrictedError, ValidationError } from './httpErrors.js';
+import { getUserBinCount, getUserFeatures, getUserPlanInfo, isProUser, isSelfHosted } from './planGate.js';
+import { storage } from './storage.js';
 import { validateBinName } from './validation.js';
 
 // ---------------------------------------------------------------------------
@@ -145,6 +146,20 @@ export async function lookupArea(locationId: string, areaPath: string): Promise<
 // ---------------------------------------------------------------------------
 
 export async function executeFullImportTransaction(params: FullImportParams): Promise<FullImportResult> {
+  const written: string[] = [];
+  let obsolete: string[] = [];
+  let committed = false;
+  try {
+    const result = await runImport(params, written, paths => { obsolete = paths; });
+    committed = true;
+    return result;
+  } finally {
+    // Files are not transactional. Only discard the old copies after DB commit.
+    for (const key of committed ? obsolete : written) await storage.delete(key).catch(() => {});
+  }
+}
+
+async function runImport(params: FullImportParams, written: string[], afterReplace: (paths: string[]) => void) {
   const {
     locationId, userId, isAdmin, importMode,
     bins, trashedBins, tagColors, customFieldDefinitions,
@@ -154,6 +169,10 @@ export async function executeFullImportTransaction(params: FullImportParams): Pr
   return withTransaction(async (tx: TxQueryFn) => {
     // Enforce plan limits before importing
     const features = await getUserFeatures(userId);
+    if (!isSelfHosted() && [...bins, ...(trashedBins ?? [])].some(bin => bin.attachments?.length)) {
+      const plan = await getUserPlanInfo(userId);
+      if (plan && !isProUser(plan)) throw new PlanRestrictedError('Anhänge erfordern einen Pro-Tarif.');
+    }
     if (features.maxBins !== null) {
       const currentCount = await getUserBinCount(userId);
       const toImport = bins.length + (trashedBins?.length ?? 0);
@@ -178,11 +197,14 @@ export async function executeFullImportTransaction(params: FullImportParams): Pr
     }
 
     // 1. Replace-mode cleanup (admin only)
+    let replaced = new Map<string, string | null>();
     if (importMode === 'replace') {
       if (!isAdmin) {
         throw new ForbiddenError('Only admins can use replace mode');
       }
-      await replaceCleanup(locationId, tx);
+      const cleanup = await replaceCleanup(locationId, userId, tx);
+      replaced = cleanup.ids;
+      afterReplace(cleanup.paths);
     }
 
     // 2. Location settings (replace mode only, admin only)
@@ -243,6 +265,11 @@ export async function executeFullImportTransaction(params: FullImportParams): Pr
       }
 
       const resolvedCreatedBy = await resolveCreatedBy(bin.createdBy, locationId, userId, tx);
+      // Reuse a bin's own printed labels on restore, never another location's.
+      const previous = replaced.get(bin.id);
+      const validId = typeof bin.id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(bin.id);
+      const reuse = previous !== undefined || (validId && !(await tx('SELECT id FROM bins WHERE id=$1', [bin.id])).rowCount);
+      const qrId = previous || (typeof bin.qrId === 'string' && /^[A-Z0-9]{10}$/.test(bin.qrId) ? bin.qrId : undefined);
       const binId = await insertBinWithShortCode(locationId, {
         name: bin.name,
         notes: bin.notes || '',
@@ -256,10 +283,18 @@ export async function executeFullImportTransaction(params: FullImportParams): Pr
         deletedAt: opts?.deletedAt,
         createdAt: bin.createdAt || new Date().toISOString(),
         updatedAt: bin.updatedAt || new Date().toISOString(),
-      }, areaId, resolvedCreatedBy, tx);
+      }, areaId, resolvedCreatedBy, tx, reuse ? { id: bin.id, qrId, reclaim: !!previous } : undefined);
 
       oldToNewBinId.set(bin.id, binId);
       await insertBinItems(binId, bin.items || [], tx);
+      if (bin.attachments) {
+        if (!Array.isArray(bin.attachments)) throw new ValidationError('Ungültige Anhänge.');
+        await importPhotos(binId, locationId, bin.attachments, userId, tx, written, 'attachments');
+      }
+      if (bin.photos) {
+        if (!Array.isArray(bin.photos)) throw new ValidationError('Ungültige Fotos.');
+        photosImported += await importPhotos(binId, locationId, bin.photos, userId, tx, written);
+      }
       return true;
     }
 
@@ -267,16 +302,10 @@ export async function executeFullImportTransaction(params: FullImportParams): Pr
     let binsImported = 0;
     let binsSkipped = 0;
     let photosImported = 0;
-    let photosSkipped = 0;
+    const photosSkipped = 0;
 
     for (const bin of bins) {
       if (await importSingleBin(bin)) {
-        const newBinId = oldToNewBinId.get(bin.id)!;
-        if (bin.photos && Array.isArray(bin.photos)) {
-          const photoResult = await importPhotos(newBinId, locationId, bin.photos, userId, tx);
-          photosImported += photoResult.imported;
-          photosSkipped += photoResult.skipped;
-        }
         binsImported++;
       } else {
         binsSkipped++;
@@ -288,12 +317,6 @@ export async function executeFullImportTransaction(params: FullImportParams): Pr
     if (trashedBins && Array.isArray(trashedBins)) {
       for (const bin of trashedBins) {
         if (await importSingleBin(bin, { deletedAt: bin.deletedAt })) {
-          const newBinId = oldToNewBinId.get(bin.id)!;
-          if (bin.photos && Array.isArray(bin.photos)) {
-            const photoResult = await importPhotos(newBinId, locationId, bin.photos, userId, tx);
-            photosImported += photoResult.imported;
-            photosSkipped += photoResult.skipped;
-          }
           trashedBinsImported++;
         }
       }

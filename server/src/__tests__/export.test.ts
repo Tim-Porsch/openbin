@@ -255,7 +255,7 @@ describe('POST /api/locations/:id/import', () => {
     const { token } = await createTestUser(app);
     const location = await createTestLocation(app, token);
 
-    const bins = Array.from({ length: 2001 }, (_, i) => ({
+    const bins = Array.from({ length: 5001 }, (_, i) => ({
       id: `x${String(i).padStart(5, '0')}`,
       name: `Bin ${i}`,
       items: [],
@@ -506,6 +506,45 @@ function buildTestZip(bins: unknown[], manifest?: Record<string, unknown>): Buff
 }
 
 describe('POST /api/locations/:id/import/zip', () => {
+  it('round-trips labels and files through JSON and ZIP and keeps originals on rollback', async () => {
+    const { token } = await createTestUser(app);
+    const auth = `Bearer ${token}`;
+    const location = await createTestLocation(app, token);
+    const bin = await createTestBin(app, token, location.id);
+    const base = `/api/locations/${location.id}`;
+    const attachment = Buffer.alloc(850000, 65);
+    const photo = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+    const backup = async () => (await request(app).get(`${base}/export`).set('Authorization', auth).expect(200)).body.bins[0];
+    const original = await backup();
+    expect(original.qrId).toBeTruthy();
+    const entry = {
+      ...original,
+      attachments: [{ filename: 'notes.txt', mimeType: 'text/plain', data: attachment.toString('base64') }],
+      photos: Array.from({ length: 51 }, () => ({ filename: 'test.png', mimeType: 'image/png', data: photo })),
+    };
+    const replace = (bins: unknown[]) => request(app).post(`${base}/import`).set('Authorization', auth).send({ mode: 'replace', bins });
+    await replace([entry]).expect(200);
+    const zip = await request(app).get(`${base}/export/zip`).set('Authorization', auth).buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', chunk => chunks.push(chunk));
+        res.on('end', () => done(null, Buffer.concat(chunks)));
+      }).expect(200);
+    await replace([entry, { ...entry, name: '' }]).expect(422);
+    const check = async () => {
+      const restored = await backup();
+      expect(restored.id).toBe(bin.id);
+      expect(restored.qrId).toBe(original.qrId);
+      expect(restored.photos).toHaveLength(51);
+      expect(restored.photos.every((p: { data: string }) => p.data === photo)).toBe(true);
+      expect(restored.attachments[0].data === entry.attachments[0].data).toBe(true);
+    };
+    await check();
+    await request(app).post(`${base}/import/zip`).set('Authorization', auth)
+      .field('mode', 'replace').attach('file', zip.body, 'backup.zip').expect(200);
+    await check();
+  });
+
   it('imports bins from ZIP', async () => {
     const { token } = await createTestUser(app);
     const location = await createTestLocation(app, token);

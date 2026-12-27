@@ -61,6 +61,20 @@ it.each([
   const frame = { data, width, height } as ImageData;
   expect(decodeDifficultFrame(frame)).toBe(payload);
   expect(decodeDifficultFrame(frame, true)?.text).toBe(payload);
+  let current = frame;
+  for (let turn = 1; turn <= 3; turn++) {
+    const w = current.width;
+    const h = current.height;
+    const rotated = new Uint8ClampedArray(data.length);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        rotated.set(current.data.subarray(i, i + 4), (x * h + h - 1 - y) * 4);
+      }
+    }
+    current = { data: rotated, width: h, height: w } as ImageData;
+    expect(decodeDifficultFrame(current, true)?.text).toBe(payload);
+  }
   const located = decodeDifficultFrame(frame, true);
   if (located?.corners) {
     expect(located.corners).toHaveLength(4);

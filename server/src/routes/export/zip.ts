@@ -1,5 +1,5 @@
-import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import archiver from 'archiver';
 import { Router } from 'express';
 import { unzipSync } from 'fflate';
@@ -8,7 +8,6 @@ import { v4 as uuidv4 } from 'uuid';
 import { query } from '../../db.js';
 import { asyncHandler } from '../../lib/asyncHandler.js';
 import { isLocationAdmin, requireMemberOrAbove } from '../../lib/binAccess.js';
-import { config } from '../../lib/config.js';
 import {
   buildAreaPathMap,
   buildExportBinEntry,
@@ -30,19 +29,16 @@ import {
   fetchTrashedBins,
   loadBinPhotoMeta,
   MAX_EXPORT_BINS,
-  MAX_EXPORT_PHOTOS_PER_BIN,
-  MAX_EXPORT_TOTAL_PHOTOS,
 } from '../../lib/exportHelpers.js';
 import { NotFoundError, ValidationError } from '../../lib/httpErrors.js';
 import { buildDryRunPreview, type DryRunBin, executeFullImportTransaction } from '../../lib/importTransaction.js';
-import { safePath } from '../../lib/pathSafety.js';
 import { importLimiter } from '../../lib/rateLimiters.js';
 import { logImportActivity } from '../../lib/routeHelpers.js';
+import { storage } from '../../lib/storage.js';
 import { requireLocationMember } from '../../middleware/locationAccess.js';
 import { requireExportAccess } from '../../middleware/requirePlan.js';
 
 const router = Router();
-const PHOTO_STORAGE_PATH = config.photoStoragePath;
 
 // GET /api/locations/:id/export/zip — export as ZIP with structured directories
 router.get('/locations/:id/export/zip', requireLocationMember(), requireExportAccess(), asyncHandler(async (req, res) => {
@@ -74,48 +70,43 @@ router.get('/locations/:id/export/zip', requireLocationMember(), requireExportAc
   }
 
   interface ZipPhotoRef { id: string; filename: string; mimeType: string; zipPath: string; createdBy?: string; createdAt?: string }
-  type ZipBinEntry = Omit<ExportBin, 'photos'> & { photos: ZipPhotoRef[] };
+  type ZipBinEntry = Omit<ExportBin, 'photos' | 'attachments'> & { photos: ZipPhotoRef[]; attachments: ZipPhotoRef[] };
 
   const bins: ZipBinEntry[] = [];
-  const photosToInclude: Array<{ binId: string; photoId: string; filename: string; storagePath: string }> = [];
-  let totalPhotosCollected = 0;
+  const filesToInclude: Array<{ name: string; storagePath: string }> = [];
 
-  async function collectPhotos(binId: string, entry: ZipBinEntry) {
-    if (totalPhotosCollected >= MAX_EXPORT_TOTAL_PHOTOS) return;
-    let photoMeta = await loadBinPhotoMeta(binId);
-    if (photoMeta.length > MAX_EXPORT_PHOTOS_PER_BIN) {
-      photoMeta = photoMeta.slice(0, MAX_EXPORT_PHOTOS_PER_BIN);
-    }
-    const remaining = MAX_EXPORT_TOTAL_PHOTOS - totalPhotosCollected;
-    if (photoMeta.length > remaining) {
-      photoMeta = photoMeta.slice(0, remaining);
-    }
+  async function collectFiles(binId: string, entry: ZipBinEntry, kind: 'photos' | 'attachments') {
+    const photoMeta = await loadBinPhotoMeta(binId, kind);
     for (const photo of photoMeta) {
-      const ext = path.extname(photo.filename || '.jpg').toLowerCase();
-      const zipFilename = `${photo.id}${ext}`;
-      entry.photos.push({
+      const ext = path.extname(photo.filename || '').toLowerCase();
+      const zipPath = `${kind}/${photo.id}${/^\.[a-z0-9]{1,10}$/.test(ext) ? ext : '.bin'}`;
+      if (!photo.storage_path || !await storage.exists(photo.storage_path)) {
+        throw new ValidationError('Eine Datei fehlt im Speicher. Backup abgebrochen.');
+      }
+      entry[kind].push({
         id: photo.id,
         filename: photo.filename,
         mimeType: photo.mime_type,
-        zipPath: `photos/${zipFilename}`,
+        zipPath,
         createdBy: photo.created_by || undefined,
         createdAt: photo.created_at || undefined,
       });
-      photosToInclude.push({ binId, photoId: photo.id, filename: zipFilename, storagePath: photo.storage_path });
-      totalPhotosCollected++;
+      filesToInclude.push({ name: zipPath, storagePath: photo.storage_path });
     }
   }
 
   for (const bin of dbBins) {
-    const entry: ZipBinEntry = { ...buildExportBinEntry(bin, fieldIdToName, areaPathMap), photos: [] };
-    await collectPhotos(bin.id, entry);
+    const entry: ZipBinEntry = { ...buildExportBinEntry(bin, fieldIdToName, areaPathMap), photos: [], attachments: [] };
+    await collectFiles(bin.id, entry, 'photos');
+    await collectFiles(bin.id, entry, 'attachments');
     bins.push(entry);
   }
 
   const trashedBinEntries: ZipBinEntry[] = [];
   for (const bin of trashedBinsRaw) {
-    const entry: ZipBinEntry = { ...buildExportBinEntry(bin, fieldIdToName, areaPathMap, { includeTrashed: true }), photos: [] };
-    await collectPhotos(bin.id, entry);
+    const entry: ZipBinEntry = { ...buildExportBinEntry(bin, fieldIdToName, areaPathMap, { includeTrashed: true }), photos: [], attachments: [] };
+    await collectFiles(bin.id, entry, 'photos');
+    await collectFiles(bin.id, entry, 'attachments');
     trashedBinEntries.push(entry);
   }
 
@@ -129,7 +120,7 @@ router.get('/locations/:id/export/zip', requireLocationMember(), requireExportAc
     locationSettings,
     binCount: bins.length,
     trashedBinCount: trashedBinEntries.length,
-    photoCount: photosToInclude.length,
+    photoCount: filesToInclude.filter(file => file.name.startsWith('photos/')).length,
     areas: allAreaPaths.length > 0 ? allAreaPaths : undefined,
     tagColors: tagColors.length > 0 ? tagColors : undefined,
     customFieldDefinitions: fieldDefs.length > 0 ? fieldDefs : undefined,
@@ -143,6 +134,7 @@ router.get('/locations/:id/export/zip', requireLocationMember(), requireExportAc
   res.setHeader('Content-Disposition', `attachment; filename="openbin-export-${new Date().toISOString().slice(0, 10)}.zip"`);
 
   const archive = archiver('zip', { zlib: { level: 6 } });
+  archive.on('error', error => res.destroy(error));
   archive.pipe(res);
 
   archive.append(JSON.stringify(manifest, null, 2), { name: 'manifest.json' });
@@ -151,16 +143,13 @@ router.get('/locations/:id/export/zip', requireLocationMember(), requireExportAc
     archive.append(JSON.stringify(trashedBinEntries, null, 2), { name: 'trashed-bins.json' });
   }
 
-  for (const photo of photosToInclude) {
-    const filePath = safePath(PHOTO_STORAGE_PATH, photo.storagePath);
-    if (!filePath) continue;
-    try {
-      if (fs.existsSync(filePath)) {
-        archive.file(filePath, { name: `photos/${photo.filename}` });
-      }
-    } catch {
-      // Skip unreadable photos
-    }
+  for (const file of filesToInclude) {
+    // Open one file at a time, also for remote storage.
+    const stream = Readable.from((async function* () {
+      yield* storage.readStream(file.storagePath);
+    })());
+    stream.on('error', error => { archive.abort(); res.destroy(error); });
+    archive.append(stream, { name: file.name });
   }
 
   await archive.finalize();
@@ -169,7 +158,7 @@ router.get('/locations/:id/export/zip', requireLocationMember(), requireExportAc
 // POST /api/locations/:id/import/zip — import from ZIP backup
 const zipUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 25 * 1024 * 1024 },
+  limits: { fileSize: 100 * 1024 * 1024 },
 }).single('file');
 
 router.post('/locations/:id/import/zip', importLimiter, zipUpload, requireLocationMember(), asyncHandler(async (req, res) => {
@@ -182,17 +171,12 @@ router.post('/locations/:id/import/zip', importLimiter, zipUpload, requireLocati
     throw new ValidationError('ZIP file is required');
   }
 
-  const files = unzipSync(req.file.buffer);
-
-  // Best-effort ZIP bomb guard: fflate decompresses synchronously so the data is already
-  // in memory by this point. The 25 MB upload limit caps worst-case memory at ~500 MB.
   let totalDecompressed = 0;
-  for (const data of Object.values(files)) {
-    totalDecompressed += (data as Uint8Array).length;
-  }
-  if (totalDecompressed > 500 * 1024 * 1024) {
-    throw new ValidationError('ZIP content exceeds 500 MB decompressed limit');
-  }
+  const files = unzipSync(req.file.buffer, { filter(entry) {
+    totalDecompressed += entry.originalSize;
+    if (totalDecompressed > 500 * 1024 * 1024) throw new ValidationError('ZIP content exceeds 500 MB decompressed limit');
+    return true;
+  } });
 
   // Read and validate manifest
   const manifestData = files['manifest.json'];
@@ -226,8 +210,10 @@ router.post('/locations/:id/import/zip', importLimiter, zipUpload, requireLocati
   }
   const trashedBinsData = files['trashed-bins.json'];
 
+  type FileRef = Omit<ExportPhoto, 'data'> & { zipPath: string };
   type ZipBinEntry = {
     id?: string;
+    qrId?: string;
     name: string;
     location?: string;
     items?: Array<string | { name: string; quantity?: number | null }>;
@@ -242,7 +228,8 @@ router.post('/locations/:id/import/zip', importLimiter, zipUpload, requireLocati
     createdBy?: string;
     createdAt?: string;
     updatedAt?: string;
-    photos?: Array<{ id: string; filename: string; mimeType: string; zipPath: string; createdBy?: string; createdAt?: string }>;
+    photos?: FileRef[];
+    attachments?: FileRef[];
   };
 
   const binsText = decoder.decode(binsData);
@@ -262,12 +249,13 @@ router.post('/locations/:id/import/zip', importLimiter, zipUpload, requireLocati
   if (trashedText) {
     try {
       const parsed = JSON.parse(trashedText);
-      if (Array.isArray(parsed)) zipTrashedBins = parsed;
-    } catch { /* ignore malformed trashed-bins.json */ }
+      if (!Array.isArray(parsed)) throw new Error();
+      zipTrashedBins = parsed;
+    } catch { throw new ValidationError('Invalid trashed-bins.json'); }
   }
 
-  if (zipBins.length + zipTrashedBins.length > 2000) {
-    throw new ValidationError('Too many bins in import (max 2000)');
+  if (zipBins.length + zipTrashedBins.length > MAX_EXPORT_BINS) {
+    throw new ValidationError(`Too many bins in import (max ${MAX_EXPORT_BINS})`);
   }
 
   const importMode = (req.body?.mode === 'replace' ? 'replace' : 'merge') as 'merge' | 'replace';
@@ -285,21 +273,25 @@ router.post('/locations/:id/import/zip', importLimiter, zipUpload, requireLocati
     return;
   }
 
-  // Convert ZIP photo references to base64 ExportBin[]
+  function unpack(refs: FileRef[] = [], kind: 'photos' | 'attachments'): ExportPhoto[] {
+    if (!Array.isArray(refs)) throw new ValidationError('Invalid file list');
+    return refs.map(ref => {
+      if (typeof ref.zipPath !== 'string' || !ref.zipPath.startsWith(`${kind}/`) ||
+          !/^(photos|attachments)\/[\w-]+(?:\.[a-z0-9]{1,10})?$/.test(ref.zipPath) || !files[ref.zipPath]) {
+        throw new ValidationError('Eine Datei fehlt im ZIP-Backup oder ist ungültig.');
+      }
+      const data = Buffer.from(files[ref.zipPath]).toString('base64');
+      delete files[ref.zipPath];
+      return { ...ref, data };
+    });
+  }
+
   function convertZipBins(source: typeof zipBins, opts?: { trashed?: boolean }): ExportBin[] {
     return source.map((bin) => {
-      const photos: ExportPhoto[] = [];
-      if (bin.photos && Array.isArray(bin.photos)) {
-        for (const ref of bin.photos) {
-          if (typeof ref.zipPath !== 'string' || !/^photos\/[\w-]+\.[a-z]{3,4}$/.test(ref.zipPath)) continue;
-          const photoBytes = files[ref.zipPath];
-          if (!photoBytes) continue;
-          const data = Buffer.from(photoBytes).toString('base64');
-          photos.push({ id: ref.id, filename: ref.filename, mimeType: ref.mimeType, data, createdBy: ref.createdBy, createdAt: ref.createdAt });
-        }
-      }
       return {
         id: bin.id || uuidv4(),
+        qrId: bin.qrId,
+        attachments: unpack(bin.attachments, 'attachments'),
         name: bin.name,
         location: bin.location || '',
         items: bin.items || [],
@@ -315,7 +307,7 @@ router.post('/locations/:id/import/zip', importLimiter, zipUpload, requireLocati
         deletedAt: opts?.trashed ? ((bin as Record<string, unknown>).deletedAt as string) : undefined,
         createdAt: bin.createdAt || new Date().toISOString(),
         updatedAt: bin.updatedAt || new Date().toISOString(),
-        photos,
+        photos: unpack(bin.photos, 'photos'),
       };
     });
   }

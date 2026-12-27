@@ -9,6 +9,7 @@ export function useAiSettings() {
   const { isGated, isSelfHosted, isLoading: planLoading } = usePlan();
   const aiGated = !isSelfHosted && isGated('ai');
   const [settings, setSettings] = useState<AiSettings | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -22,6 +23,7 @@ export function useAiSettings() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey triggers a refetch
   useEffect(() => {
+    setLoadFailed(false);
     if (!token) {
       setSettings(null);
       setIsLoading(false);
@@ -44,7 +46,10 @@ export function useAiSettings() {
         if (!cancelled) setSettings(data);
       })
       .catch(() => {
-        if (!cancelled) setSettings(null);
+        if (!cancelled) {
+          setLoadFailed(true);
+          setSettings(null);
+        }
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -53,7 +58,7 @@ export function useAiSettings() {
     return () => { cancelled = true; };
   }, [token, planLoading, aiGated, refreshKey]);
 
-  return { settings, isLoading, setSettings };
+  return { settings, isLoading, setSettings, loadFailed, retry: () => setRefreshKey(k => k + 1) };
 }
 
 export function notifyAiSettingsChanged() {

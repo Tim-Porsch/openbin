@@ -70,6 +70,16 @@ function resetMock() {
 }
 
 describe('useListData', () => {
+  it('fetches all pages for full inventory consumers', async () => {
+    const first = queueFetch();
+    const second = queueFetch();
+    const { result } = renderHook(() => useListData<number>('/api/bins?location_id=a', EVENTS, undefined, true));
+    await resolveFetch(first, { results: Array.from({ length: 200 }, (_, i) => i), count: 201 });
+    expect(mocks.apiFetch.mock.calls[1][0]).toContain('offset=200');
+    await resolveFetch(second, { results: [200], count: 201 });
+    expect(result.current.data).toHaveLength(201);
+  });
+
   beforeEach(resetMock);
 
   it('never exposes stale data when switching paths, even on the first render', async () => {
@@ -279,6 +289,14 @@ describe('usePaginatedList', () => {
 });
 
 describe('usePagedList', () => {
+  it('returns to the last remaining page when deletion empties the current page', async () => {
+    const request = queueFetch();
+    const change = vi.fn();
+    renderHook(() => usePagedList('/api/bins', EVENTS, 2, 20, change));
+    await resolveFetch(request, { results: [], count: 20 });
+    expect(change).toHaveBeenCalledWith(1);
+  });
+
   beforeEach(resetMock);
 
   it('aborts stale page fetches and ignores out-of-order responses', async () => {
