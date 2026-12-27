@@ -27,7 +27,7 @@ function square(x: number, y: number, side: number) {
   return [{ x, y }, { x: x + side, y }, { x: x + side, y: y + side }, { x, y: y + side }];
 }
 
-type WorkerResult = { text: string; corners: ReturnType<typeof square> } | null;
+type WorkerResult = { text: string; corners?: ReturnType<typeof square>; approximate?: true } | null;
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
@@ -43,8 +43,8 @@ class FakeWorker {
     FakeWorker.instances.push(this);
   }
 
-  emit(text: string | null, corners = square(160, 160, 80)) {
-    const data = text === null ? null : { text, corners };
+  emit(text: string | null, corners: ReturnType<typeof square> | null = square(160, 160, 80)) {
+    const data = text === null ? null : corners ? { text, corners } : { text };
     this.onmessage?.(new MessageEvent('message', { data }));
   }
 }
@@ -184,6 +184,19 @@ describe('CaptureQrHint', () => {
     expect(mockApiFetch).toHaveBeenCalledWith('/api/bins/qr/7KF9MX2BWP');
   });
 
+  it('keeps a curved-label recovery tappable when exact corners are unavailable', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    renderHint();
+
+    act(() => FakeWorker.instances[0].emit('openbin://bin/CURVED12', null));
+    const hint = screen.getByRole('button', { name: 'Kiste öffnen' });
+    expect(hint.querySelector('polygon')).toBeNull();
+    const label = hint.querySelector('[data-fallback="true"]');
+    expect(label?.textContent).toContain('Kiste öffnen');
+    fireEvent.click(label!);
+    expect(screen.getByTestId('probe').textContent).toBe('/bin/CURVED12|REPLACE');
+  });
+
   it('handles token lookup errors in German and lets the user retry', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     mockApiFetch
@@ -245,24 +258,27 @@ describe('CaptureQrHint', () => {
     expect(screen.getByTestId('probe').textContent).toBe('/bin/SECOND12|REPLACE');
   });
 
-  it('projects both scan crops into the portrait preview and follows a moving code', () => {
+  it('projects all three scan passes into the portrait preview and follows a moving code', () => {
     vi.useFakeTimers();
     vi.stubGlobal('Worker', FakeWorker);
     renderHint({ video: makeVideo(1920, 1080, 360, 640) });
     const worker = FakeWorker.instances[0];
 
+    // Pass 0: full frame downscaled to 1280 wide.
     act(() => worker.emit('openbin://bin/FIRST123', square(600, 320, 80)));
     const hint = screen.getByRole('button', { name: 'Kiste öffnen' });
     const fullPoints = projectedPoints(hint);
     expect(fullPoints?.[0]).toBeCloseTo(144.44);
     expect(fullPoints?.[1]).toBeCloseTo(284.44);
 
+    // Pass 1: center crop at native pixel density.
     act(() => vi.advanceTimersByTime(334));
     act(() => worker.emit('openbin://bin/FIRST123', square(300, 300, 120)));
     expect(projectedPoints(hint)).toEqual(fullPoints);
 
+    // Pass 2: full frame at an extra 0.8 pixel scale.
     act(() => vi.advanceTimersByTime(334));
-    act(() => worker.emit('openbin://bin/FIRST123', square(640, 320, 80)));
+    act(() => worker.emit('openbin://bin/FIRST123', square(512, 256, 64)));
     expect(projectedPoints(hint)?.[0]).toBeCloseTo(180);
     expect(hint.querySelectorAll('.capture-qr-hint__corner')).toHaveLength(4);
     expect(haptic).toHaveBeenCalledTimes(1);

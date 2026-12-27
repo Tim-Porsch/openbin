@@ -30,7 +30,7 @@ it('projects the planar fallback corners into the original frame', () => {
     { x: left + side, y: top + side },
     { x: left, y: top + side },
   ];
-  result?.corners.forEach(({ x, y }, i) => {
+  result?.corners?.forEach(({ x, y }, i) => {
     expect(Math.abs(x - edges[i].x)).toBeLessThan(1);
     expect(Math.abs(y - edges[i].y)).toBeLessThan(1);
   });
@@ -60,7 +60,17 @@ it.each([
   expect(jsQR(data, width, height)).toBeNull();
   const frame = { data, width, height } as ImageData;
   expect(decodeDifficultFrame(frame)).toBe(payload);
-  expect(decodeDifficultFrame(frame, true)).toBeNull();
+  expect(decodeDifficultFrame(frame, true)?.text).toBe(payload);
+  const located = decodeDifficultFrame(frame, true);
+  if (located?.corners) {
+    expect(located.corners).toHaveLength(4);
+    for (const { x, y } of located.corners) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(width);
+      expect(y).toBeLessThanOrEqual(height);
+    }
+  }
 });
 
 // Render by intersecting camera rays with a cylinder, independently of
@@ -105,5 +115,7 @@ it.each([
       }
     }
   }
-  expect(decodeDifficultFrame({ width, height, data } as ImageData)).toBe(payload);
+  const frame = { width, height, data } as ImageData;
+  expect(decodeDifficultFrame(frame)).toBe(payload);
+  expect(decodeDifficultFrame(frame, true)?.text).toBe(payload);
 });

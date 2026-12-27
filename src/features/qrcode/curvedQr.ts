@@ -7,7 +7,9 @@ const decoder = new Decoder();
 
 export interface LocatedQr {
   text: string;
-  corners: Quad;
+  /** Exact corners when available; curved recovery may only know the text. */
+  corners?: Quad;
+  approximate?: true;
 }
 
 export function withinFrame(corners: Quad, { width, height }: ImageData) {
@@ -161,6 +163,26 @@ function unwrap(image: BitMatrix, left: Quad, right: Quad, bottom: Quad) {
   return null;
 }
 
+// Estimate the outer label from the three finder patterns. This is only a
+// tap/outline hint for curved codes; the decoded text is already verified.
+export function estimateCurvedCorners(
+  left: Quad,
+  right: Quad,
+  bottom: Quad,
+): Quad | null {
+  const topLeft = left[0];
+  const topRight = right[1];
+  const bottomLeft = bottom[3];
+  const bottomRight = {
+    x: topRight.x + bottomLeft.x - topLeft.x,
+    y: topRight.y + bottomLeft.y - topLeft.y,
+  };
+  const corners: Quad = [topLeft, topRight, bottomRight, bottomLeft];
+  return corners.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))
+    ? corners
+    : null;
+}
+
 export function decodeDifficultFrame(frame: ImageData): string | null;
 export function decodeDifficultFrame(frame: ImageData, locate: true): LocatedQr | null;
 export function decodeDifficultFrame(frame: ImageData, locate?: true): string | LocatedQr | null {
@@ -185,8 +207,6 @@ export function decodeDifficultFrame(frame: ImageData, locate?: true): string | 
     const corners: Quad = [corner(0, 0), corner(size, 0), corner(size, size), corner(0, size)];
     if (withinFrame(corners, frame)) return { text, corners };
   }
-  // The curved readers recover text but do not expose a measured fourth corner.
-  if (locate) return null;
   const rings = findRings(image);
   let triples = 0;
   for (const left of rings)
@@ -203,7 +223,13 @@ export function decodeDifficultFrame(frame: ImageData, locate?: true): string | 
             [left, right, bottom],
             readGrid,
           ) ?? unwrap(image, left, right, bottom);
-        if (result) return result;
+        if (result) {
+          if (!locate) return result;
+          const corners = estimateCurvedCorners(left, right, bottom);
+          return corners && withinFrame(corners, frame)
+            ? { text: result, corners, approximate: true }
+            : { text: result, approximate: true };
+        }
         if (++triples >= 2) return null;
       }
   return null;

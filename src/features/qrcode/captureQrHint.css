@@ -31,6 +31,14 @@
   transform: translate(-50%, -100%);
 }
 
+/* Curved labels can be decoded without a reliable outline. Keep this tap
+   target clear of the header and the camera controls. */
+.capture-qr-hint__label-position[data-fallback='true'] {
+  left: 50%;
+  top: calc(max(.5rem, env(safe-area-inset-top, .5rem)) + 64px);
+  transform: translateX(-50%);
+}
+
 @keyframes capture-qr-acquired {
   from {
     stroke: #fff;

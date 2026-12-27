@@ -19,7 +19,7 @@ const CORNER_NAMES = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
 
 type QrTarget = { kind: 'bin'; binId: string } | { kind: 'token'; token: string };
 type QrGeometry = NonNullable<ReturnType<typeof projectQrCorners>>;
-type LocatedQr = { text: string; corners: QrPoint[] };
+type LocatedQr = { text: string; corners?: QrPoint[]; approximate?: true };
 
 export interface CaptureQrHintProps {
   videoRef: RefObject<HTMLVideoElement>;
@@ -57,9 +57,9 @@ function labelPosition({ labelX, labelY }: QrGeometry): CSSProperties {
  */
 export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
   const navigate = useNavigate();
-  const [hint, setHint] = useState<{ target: QrTarget; geometry: QrGeometry; fading: boolean } | null>(null);
+  const [hint, setHint] = useState<{ target: QrTarget; geometry: QrGeometry | null; fading: boolean } | null>(null);
   const [opening, setOpening] = useState(false);
-  const [error, setError] = useState<{ message: string; geometry: QrGeometry } | null>(null);
+  const [error, setError] = useState<{ message: string; geometry: QrGeometry | null } | null>(null);
   const requestRef = useRef(0);
   const openingRef = useRef<string | null>(null);
 
@@ -156,7 +156,14 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
       try {
         started = performance.now();
         const frame = scanFrame(width, height, pass === 1);
-        pass = (pass + 1) % 2;
+        // Match the dedicated scanner's extra pixel scale: a thin finder ring
+        // can otherwise fall between pixels on high- or low-resolution feeds.
+        if (pass === 2) {
+          const scale = frame.outputWidth < 500 ? 1.4 : 0.8;
+          frame.outputWidth = Math.round(frame.outputWidth * scale);
+          frame.outputHeight = Math.round(frame.outputHeight * scale);
+        }
+        pass = (pass + 1) % 3;
         if (canvas.width !== frame.outputWidth) canvas.width = frame.outputWidth;
         if (canvas.height !== frame.outputHeight) canvas.height = frame.outputHeight;
         context.drawImage(preview, frame.x, frame.y, frame.w, frame.h, 0, 0, canvas.width, canvas.height);
@@ -179,18 +186,25 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
       pending = undefined;
       schedule(Math.max(0, SCAN_INTERVAL_MS - (performance.now() - started)));
       const target = typeof data?.text === 'string' ? parseOpenBinQr(data.text) : null;
-      if (!target || !data || !Array.isArray(data.corners)) return;
+      if (!target || !data) return;
       const key = qrTargetKey(target);
       if (openingRef.current && openingRef.current !== key) return;
 
       const preview = videoRef.current;
       if (!preview || preview.videoWidth !== width || preview.videoHeight !== height) return;
-      const rect = preview.getBoundingClientRect();
-      const geometry = projectQrCorners(data.corners, frame, width, height, rect.width, rect.height);
-      if (!geometry) {
-        clearHint();
-        return;
+      let geometry: QrGeometry | null = null;
+      if (Array.isArray(data.corners)) {
+        const rect = preview.getBoundingClientRect();
+        geometry = projectQrCorners(data.corners, frame, width, height, rect.width, rect.height);
+        // Exact corners outside the visible preview must not be relocated.
+        // A verified curved match may use the safe fallback instead.
+        if (!geometry && !data.approximate) {
+          clearHint();
+          return;
+        }
       }
+      // Curved recovery can verify the code without exact corners. Keep the
+      // tap available via a safe fallback instead of discarding the match.
 
       if (key !== lastTarget) {
         lastTarget = key;
@@ -212,7 +226,7 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
 
   async function openTarget() {
     if (!hint || hint.fading || openingRef.current) return;
-    const { target, geometry } = hint;
+    const { target } = hint;
 
     if (target.kind === 'bin') {
       navigate(`/bin/${encodeURIComponent(target.binId)}`, { replace: true });
@@ -235,7 +249,7 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
       navigate(`/bin/${encodeURIComponent(binId)}`, { replace: true });
     } catch (err) {
       if (request !== requestRef.current) return;
-      setError({ message: openErrorText(err), geometry });
+      setError({ message: openErrorText(err), geometry: hint.geometry });
     } finally {
       if (request === requestRef.current) {
         openingRef.current = null;
@@ -260,30 +274,35 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
           aria-hidden={hint.fading || undefined}
           className={cn('capture-qr-hint group pointer-events-none absolute inset-0 outline-none', hint.fading && 'opacity-0')}
         >
-          <svg aria-hidden="true" className="absolute inset-0 h-full w-full">
-            <polygon
-              points={hint.geometry.points.map(({ x, y }) => `${x},${y}`).join(' ')}
-              fill="transparent"
-              className={!hint.fading && !opening ? 'pointer-events-auto' : undefined}
-            />
-            <g key={qrTargetKey(hint.target)} className="capture-qr-hint__corners">
-              {CORNER_NAMES.map((name, index) => {
-                const points = hint.geometry.points;
-                const point = points[index];
-                return (
-                  <path
-                    key={name}
-                    className="capture-qr-hint__corner"
-                    style={{ transform: `translate(${point.x}px, ${point.y}px)` }}
-                    d={qrCornerPath(point, points[(index + 3) % 4], points[(index + 1) % 4])}
-                  />
-                );
-              })}
-            </g>
-          </svg>
+          {hint.geometry && (() => {
+            const { points } = hint.geometry;
+            return (
+            <svg aria-hidden="true" className="absolute inset-0 h-full w-full">
+              <polygon
+                points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+                fill="transparent"
+                className={!hint.fading && !opening ? 'pointer-events-auto' : undefined}
+              />
+              <g key={qrTargetKey(hint.target)} className="capture-qr-hint__corners">
+                {CORNER_NAMES.map((name, index) => {
+                  const point = points[index];
+                  return (
+                    <path
+                      key={name}
+                      className="capture-qr-hint__corner"
+                      style={{ transform: `translate(${point.x}px, ${point.y}px)` }}
+                      d={qrCornerPath(point, points[(index + 3) % 4], points[(index + 1) % 4])}
+                    />
+                  );
+                })}
+              </g>
+            </svg>
+            );
+          })()}
           <span
-            data-above={hint.geometry.labelAbove}
-            style={labelPosition(hint.geometry)}
+            data-above={hint.geometry?.labelAbove}
+            data-fallback={!hint.geometry || undefined}
+            style={hint.geometry ? labelPosition(hint.geometry) : undefined}
             className={cn(
               'capture-qr-hint__label-position absolute flex min-h-8 w-max max-w-40 flex-col items-center justify-center rounded-2xl bg-black/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-lg',
               'group-focus-visible:ring-2 group-focus-visible:ring-white',
@@ -300,8 +319,9 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
       )}
       {(!hint || hint.fading) && error && (
         <output
-          data-above={error.geometry.labelAbove}
-          style={labelPosition(error.geometry)}
+          data-above={error.geometry?.labelAbove}
+          data-fallback={!error.geometry || undefined}
+          style={error.geometry ? labelPosition(error.geometry) : undefined}
           className="capture-qr-hint__label-position absolute w-max max-w-40 rounded-2xl bg-black/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-lg"
         >
           {error.message}
