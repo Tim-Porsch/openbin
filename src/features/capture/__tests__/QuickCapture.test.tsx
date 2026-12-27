@@ -1,11 +1,16 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Area } from '@/types';
 import {
   getCapturedReturnTarget,
   hasCapturedPhotos,
   setCapturedReturnTarget,
   takeCapturedPhotos,
 } from '../capturedPhotos';
+import {
+  quickCaptureAreaStorageKey,
+  rememberQuickCaptureArea,
+} from '../quickCaptureArea';
 
 type MockPhoto = {
   id: string;
@@ -77,6 +82,9 @@ const mocks = vi.hoisted(() => {
     aiEnabled: false,
     aiSettings: null as { provider: string; taskOverrides?: Record<string, unknown> } | null,
     demoMode: false,
+    user: { id: 'u1' } as { id: string } | null,
+    areas: [] as Area[],
+    areasLoading: false,
     recordingSupported: false,
     onComplete: null as ((bin: { id: string; name: string; icon: string; color: string }) => void) | null,
     qrHint: { enabled: false, videoRef: null as unknown },
@@ -90,7 +98,11 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/lib/terminology', () => ({
-  useTerminology: () => ({ bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten' }),
+  useTerminology: () => ({
+    bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten',
+    location: 'Standort', locations: 'Standorte', Location: 'Standort', Locations: 'Standorte',
+    area: 'Bereich', areas: 'Bereiche', Area: 'Bereich', Areas: 'Bereiche',
+  }),
 }));
 
 vi.mock('@/features/locations/useLocations', () => ({
@@ -98,12 +110,25 @@ vi.mock('@/features/locations/useLocations', () => ({
 }));
 
 vi.mock('@/lib/auth', () => ({
-  useAuth: () => ({ demoMode: mocks.demoMode }),
+  useAuth: () => ({ demoMode: mocks.demoMode, user: mocks.user }),
 }));
 
 vi.mock('@/features/ai/useAiSettings', () => ({
   useAiSettings: () => ({ settings: mocks.aiSettings, isLoading: false }),
 }));
+
+vi.mock('@/features/areas/useAreas', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/areas/useAreas')>();
+  return {
+    ...actual,
+    useAreaList: () => ({
+      areas: mocks.areas,
+      areaTree: [],
+      unassignedCount: 0,
+      isLoading: mocks.areasLoading,
+    }),
+  };
+});
 
 vi.mock('@/lib/aiToggle', () => ({
   useAiEnabled: () => ({ aiEnabled: mocks.aiEnabled }),
@@ -173,6 +198,9 @@ beforeEach(() => {
   mocks.aiEnabled = false;
   mocks.aiSettings = null;
   mocks.demoMode = false;
+  mocks.user = { id: 'u1' };
+  mocks.areas = [];
+  mocks.areasLoading = false;
   mocks.recordingSupported = false;
   mocks.onComplete = null;
   mocks.qrHint = { enabled: false, videoRef: null };
@@ -191,6 +219,7 @@ beforeEach(() => {
   mocks.hook.clearPhotos.mockClear();
 
   setCameraAvailable(true);
+  localStorage.clear();
   takeCapturedPhotos();
   setCapturedReturnTarget(null);
   Object.defineProperty(window, 'confirm', {
@@ -776,5 +805,221 @@ describe('QuickCapture completion view', () => {
     expect(screen.getByRole('button', { name: 'Speichern und nächste Kiste' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Zurück zur Kamera' })).toBeDisabled();
     expect(mocks.onComplete).not.toBeNull();
+  });
+});
+
+
+function makeArea(id: string, name: string): Area {
+  return {
+    id,
+    location_id: 'loc-1',
+    name,
+    parent_id: null,
+    bin_count: 0,
+    descendant_bin_count: 0,
+    created_by: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  };
+}
+
+async function chooseArea(currentLabel: string, optionName: string) {
+  fireEvent.click(screen.getByRole('button', { name: currentLabel }));
+  const option = await screen.findByRole('button', { name: optionName });
+  fireEvent.mouseDown(option);
+}
+
+describe('QuickCapture area selection', () => {
+  beforeEach(() => {
+    mocks.areas = [makeArea('a1', 'Garage'), makeArea('a2', 'Keller')];
+  });
+
+  it('shows the terminology-aware area question directly before the description', () => {
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+
+    const areaLabel = screen.getByText('Wo steht die Kiste?');
+    const descriptionLabel = screen.getByText('Inhalt beschreiben (optional)');
+    expect(
+      areaLabel.compareDocumentPosition(descriptionLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kein Bereich' })).toBeTruthy();
+  });
+
+  it('saves the selected area, remembers it after success, and preselects it on reopen', async () => {
+    setPhotos([makePhoto('p1')]);
+    const first = render(<QuickCapture />);
+    openFinish(1);
+    await chooseArea('Kein Bereich', 'Garage');
+    expect(screen.getByRole('button', { name: 'Garage' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(mocks.submit).toHaveBeenCalledTimes(1);
+    expect(mocks.submit.mock.calls[0][0].areaId).toBe('a1');
+
+    const key = quickCaptureAreaStorageKey('u1', 'loc-1')!;
+    // Only a successful save stores the selection.
+    expect(localStorage.getItem(key)).toBeNull();
+
+    act(() => {
+      mocks.onComplete?.({ id: 'bin-1', name: 'Kiste', icon: '', color: '' });
+    });
+    expect(localStorage.getItem(key)).toBe(JSON.stringify('a1'));
+    first.unmount();
+
+    setPhotos([makePhoto('p2')]);
+    render(<QuickCapture />);
+    openFinish(1);
+    expect(await screen.findByRole('button', { name: 'Garage' })).toBeTruthy();
+  });
+
+  it('remembers an explicitly cleared area and does not restore the old one', async () => {
+    rememberQuickCaptureArea('u1', 'loc-1', 'a1');
+    setPhotos([makePhoto('p1')]);
+    const first = render(<QuickCapture />);
+    openFinish(1);
+    expect(screen.getByRole('button', { name: 'Garage' })).toBeTruthy();
+
+    await chooseArea('Garage', 'Kein Bereich');
+    expect(screen.getByRole('button', { name: 'Kein Bereich' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(mocks.submit.mock.calls[0][0].areaId).toBeNull();
+
+    act(() => {
+      mocks.onComplete?.({ id: 'bin-1', name: 'Kiste', icon: '', color: '' });
+    });
+    expect(localStorage.getItem(quickCaptureAreaStorageKey('u1', 'loc-1')!)).toBe('null');
+    first.unmount();
+
+    setPhotos([makePhoto('p2')]);
+    render(<QuickCapture />);
+    openFinish(1);
+    expect(screen.getByRole('button', { name: 'Kein Bereich' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Garage' })).toBeNull();
+  });
+
+  it('never preselects or submits a remembered deleted or foreign area id', async () => {
+    rememberQuickCaptureArea('u1', 'loc-1', 'deleted-area');
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+
+    expect(screen.getByRole('button', { name: 'Kein Bereich' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'deleted-area' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(mocks.submit.mock.calls[0][0].areaId).toBeNull();
+  });
+
+  it('ignores a stored area belonging to another user or location', () => {
+    rememberQuickCaptureArea('u2', 'loc-1', 'a1');
+    rememberQuickCaptureArea('u1', 'loc-2', 'a1');
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+    expect(screen.getByRole('button', { name: 'Kein Bereich' })).toBeTruthy();
+  });
+
+  it('keeps the chosen area across Weiteres Foto and hands it to Weitere Optionen', async () => {
+    setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+    await chooseArea('Kein Bereich', 'Keller');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
+      target: { value: 'Kabel' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weiteres Foto' }));
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
+    rerender(<QuickCapture />);
+    openFinish(2);
+    expect(screen.getByRole('button', { name: 'Keller' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Optionen' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/new-bin', {
+      replace: true,
+      state: { captureDescription: 'Kabel', captureAreaId: 'a2' },
+    });
+  });
+
+  it('preselects the last successful area on Speichern und nächste Kiste', async () => {
+    setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+    await chooseArea('Kein Bereich', 'Garage');
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern und nächste Kiste' }));
+    expect(mocks.submit.mock.calls[0][0].areaId).toBe('a1');
+
+    act(() => {
+      mocks.onComplete?.({ id: 'bin-1', name: 'Kiste', icon: '', color: '' });
+    });
+    rerender(<QuickCapture />);
+    setPhotos([makePhoto('p2')]);
+    rerender(<QuickCapture />);
+    openFinish(1);
+    expect(screen.getByRole('button', { name: 'Garage' })).toBeTruthy();
+  });
+
+  it('includes the area with the background AI quick save payload', async () => {
+    mocks.aiEnabled = true;
+    mocks.aiSettings = { provider: 'openai' };
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+    await chooseArea('Kein Bereich', 'Garage');
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    const payload = mocks.submit.mock.calls[0][0];
+    expect(payload.areaId).toBe('a1');
+    expect(payload.background).toMatchObject({ rename: true });
+  });
+
+  it('waits for a slow area load without losing the remembered selection', () => {
+    rememberQuickCaptureArea('u1', 'loc-1', 'a1');
+    mocks.areas = [];
+    mocks.areasLoading = true;
+    setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    openFinish(1);
+
+    expect(screen.getByRole('button', { name: 'Kein Bereich' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeDisabled();
+    const moreOptions = screen.getByRole('button', { name: 'Weitere Optionen' });
+    expect(moreOptions).toBeDisabled();
+    fireEvent.click(moreOptions);
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(hasCapturedPhotos()).toBe(false);
+
+    mocks.areas = [makeArea('a1', 'Garage')];
+    mocks.areasLoading = false;
+    rerender(<QuickCapture />);
+
+    expect(screen.getByRole('button', { name: 'Garage' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Weitere Optionen' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(mocks.submit.mock.calls[0][0].areaId).toBe('a1');
+  });
+
+  it('never submits a remembered id when the loaded area list is empty', () => {
+    rememberQuickCaptureArea('u1', 'loc-1', 'a1');
+    mocks.areas = [];
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+
+    expect(screen.getByRole('button', { name: 'Kein Bereich' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(mocks.submit.mock.calls[0][0].areaId).toBeNull();
+  });
+
+  it('offers direct area creation from the completion view picker', async () => {
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+    openFinish(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Kein Bereich' }));
+    const createOption = await screen.findByRole('button', { name: 'Bereich erstellen…' });
+    fireEvent.mouseDown(createOption);
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Bereich erstellen' })).toBeTruthy());
   });
 });

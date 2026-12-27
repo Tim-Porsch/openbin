@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { buildQuickCaptureFormData, formatQuickCaptureName, toCaptureFiles } from '../quickCapture';
+import {
+  quickCaptureAreaStorageKey,
+  readRememberedQuickCaptureArea,
+  rememberQuickCaptureArea,
+} from '../quickCaptureArea';
 import type { CapturedPhoto } from '../useCapture';
 
 function photo(id: string, blob: Blob = new Blob(['img'], { type: 'image/jpeg' })): CapturedPhoto {
@@ -66,5 +71,60 @@ describe('quickCapture helpers', () => {
     });
     expect(data.background?.keys).toBeInstanceOf(Map);
     expect(data.photos).toHaveLength(2);
+  });
+});
+
+
+describe('quickCapture area persistence', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('includes the selected area in the quick capture payload with and without AI', () => {
+    const startedAt = new Date('2026-12-26T14:05:00');
+    const plain = buildQuickCaptureFormData({
+      photos: [photo('p1')],
+      description: '',
+      binLabel: 'Kiste',
+      startedAt,
+      aiConfigured: false,
+      areaId: 'area-1',
+    });
+    expect(plain.areaId).toBe('area-1');
+
+    const withAi = buildQuickCaptureFormData({
+      photos: [photo('p1')],
+      description: 'Text',
+      binLabel: 'Kiste',
+      startedAt,
+      aiConfigured: true,
+      areaId: 'area-1',
+    });
+    expect(withAi.areaId).toBe('area-1');
+    expect(withAi.background).toMatchObject({ rename: true, userText: 'Text' });
+  });
+
+  it('scopes remembered areas by user and location and stores explicit empty', () => {
+    expect(quickCaptureAreaStorageKey('u1', 'loc-1')).not.toBe(quickCaptureAreaStorageKey('u2', 'loc-1'));
+    expect(quickCaptureAreaStorageKey('u1', 'loc-1')).not.toBe(quickCaptureAreaStorageKey('u1', 'loc-2'));
+    expect(quickCaptureAreaStorageKey(null, 'loc-1')).toBeNull();
+
+    rememberQuickCaptureArea('u1', 'loc-1', 'area-1');
+    expect(readRememberedQuickCaptureArea('u1', 'loc-1')).toBe('area-1');
+    expect(readRememberedQuickCaptureArea('u2', 'loc-1')).toBeNull();
+    expect(readRememberedQuickCaptureArea('u1', 'loc-2')).toBeNull();
+
+    rememberQuickCaptureArea('u1', 'loc-1', null);
+    expect(localStorage.getItem(quickCaptureAreaStorageKey('u1', 'loc-1')!)).toBe('null');
+    expect(readRememberedQuickCaptureArea('u1', 'loc-1')).toBeNull();
+  });
+
+  it('ignores malformed storage values', () => {
+    const key = quickCaptureAreaStorageKey('u1', 'loc-1')!;
+    localStorage.setItem(key, '{not json');
+    expect(readRememberedQuickCaptureArea('u1', 'loc-1')).toBe('{not json');
+
+    localStorage.setItem(key, JSON.stringify({ id: 'a1' }));
+    expect(readRememberedQuickCaptureArea('u1', 'loc-1')).toBeNull();
   });
 });

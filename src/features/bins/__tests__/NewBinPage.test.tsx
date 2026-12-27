@@ -19,9 +19,14 @@ vi.mock('@/features/locations/useLocations', () => ({
 }));
 
 vi.mock('@/features/bins/BinCreateForm', () => ({
-  BinCreateForm: (props: { initialPhotos: File[] | null; initialGroups: number[] | null }) => (
+  BinCreateForm: (props: {
+    initialPhotos: File[] | null;
+    initialGroups: number[] | null;
+    captureAreaId?: string | null;
+  }) => (
     <div data-testid="bin-create-form">
-      photos:{props.initialPhotos?.length ?? 0} groups:{props.initialGroups?.length ?? 0}
+      photos:{props.initialPhotos?.length ?? 0} groups:{props.initialGroups?.length ?? 0} area:
+      {props.captureAreaId ?? 'none'}
     </div>
   ),
 }));
@@ -67,5 +72,16 @@ describe('NewBinPage', () => {
     );
 
     expect(screen.getByTestId('bin-create-form')).toHaveTextContent('photos:2 groups:2');
+  });
+
+  it('forwards the captured area handed off from QuickCapture', () => {
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: '/new-bin', state: { captureAreaId: 'area-1' } }]}
+      >
+        <Routes><Route path="/new-bin" element={<NewBinPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('bin-create-form')).toHaveTextContent('area:area-1');
   });
 });

@@ -87,6 +87,7 @@ export function NewBinPage() {
         onCancel={handleCancel}
         initialPhotos={initialPhotos}
         captureDescription={location.state?.captureDescription}
+        captureAreaId={location.state?.captureAreaId}
         onInitialPhotosConsumed={handleConsumed}
         initialGroups={initialGroups}
         triggerFilePickerOnMount={galleryRequested}

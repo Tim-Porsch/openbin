@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MAX_AI_PHOTOS, settingsSupportsTranscription } from '@/features/ai/aiConstants';
 import { useAiSettings } from '@/features/ai/useAiSettings';
+import { useAreaList } from '@/features/areas/useAreas';
 import { useCreateBin } from '@/features/bins/useCreateBin';
 import { useActiveLocation } from '@/features/locations/useLocations';
 import { useAiEnabled } from '@/lib/aiToggle';
@@ -20,6 +21,7 @@ import { setCapturedPhotos, setCapturedReturnTarget } from './capturedPhotos';
 import { buildQuickCaptureFormData, toCaptureFiles } from './quickCapture';
 import { ShutterButton } from './ShutterButton';
 import { useCaptureGrouping } from './useCaptureGrouping';
+import { useQuickCaptureArea } from './useQuickCaptureArea';
 
 type QuickCaptureView = 'camera' | 'finish';
 
@@ -27,9 +29,18 @@ export function QuickCapture() {
   const navigate = useNavigate();
   const t = useTerminology();
   const activeLocation = useActiveLocation();
-  const { demoMode } = useAuth();
+  const { demoMode, user } = useAuth();
   const { settings: aiSettings, isLoading: settingsLoading } = useAiSettings();
   const { aiEnabled, isLoading: preferencesLoading } = useAiEnabled();
+  const areaList = useAreaList(activeLocation?.id);
+  const areas = areaList.areas ?? [];
+  const areasLoading = areaList.isLoading ?? false;
+  const { areaId, setAreaId, handleAreaCreated, commitArea } = useQuickCaptureArea({
+    userId: user?.id,
+    locationId: activeLocation?.id,
+    areas,
+    areasLoading,
+  });
 
   const {
     videoRef,
@@ -54,8 +65,12 @@ export function QuickCapture() {
   const [viewingPhotoId, setViewingPhotoId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const saveNextRef = useRef(false);
+  const savedAreaRef = useRef<string | null>(null);
 
   const { submit, loading, recovery } = useCreateBin(activeLocation?.id ?? null, ({ id }) => {
+    // Persist only after the server accepted the bin and its photos/analysis
+    // were queued, scoped to this user and active location.
+    commitArea(savedAreaRef.current);
     if (saveNextRef.current) {
       saveNextRef.current = false;
       // Same camera session, next box: clear the collected photos and text.
@@ -102,6 +117,7 @@ export function QuickCapture() {
     !busy &&
     !settingsLoading &&
     !preferencesLoading &&
+    !areasLoading &&
     !!activeLocation?.id;
 
   const confirmDiscard = useCallback(() => {
@@ -177,16 +193,23 @@ export function QuickCapture() {
   );
 
   const handleMoreOptions = useCallback(() => {
-    if (busy || photos.length === 0) return;
+    if (busy || areasLoading || photos.length === 0) return;
     setCapturedPhotos(toCaptureFiles(photos));
     setCapturedReturnTarget('bin-create');
-    navigate('/new-bin', { replace: true, state: { captureDescription: description } });
-  }, [busy, description, navigate, photos]);
+    navigate('/new-bin', {
+      replace: true,
+      state: {
+        captureDescription: description,
+        ...(areaId && { captureAreaId: areaId }),
+      },
+    });
+  }, [areaId, areasLoading, busy, description, navigate, photos]);
 
   const handleSave = useCallback(
     (andNext = false) => {
       if (!canSave) return;
       saveNextRef.current = andNext;
+      savedAreaRef.current = areaId;
       void submit(
         buildQuickCaptureFormData({
           photos,
@@ -194,10 +217,11 @@ export function QuickCapture() {
           binLabel: t.Bin,
           startedAt,
           aiConfigured,
+          areaId,
         }),
       );
     },
-    [aiConfigured, canSave, description, photos, startedAt, submit, t.Bin],
+    [aiConfigured, areaId, canSave, description, photos, startedAt, submit, t.Bin],
   );
 
   const iconButtonClass = cn(
@@ -245,6 +269,12 @@ export function QuickCapture() {
           canSave={canSave}
           aiConfigured={aiConfigured}
           remaining={remaining}
+          locationId={activeLocation?.id}
+          areaId={areaId}
+          areas={areas}
+          areaDisabled={areasLoading}
+          onAreaChange={setAreaId}
+          onAreaCreated={handleAreaCreated}
           onBack={handleBackToCamera}
           onClose={handleClose}
           onGallery={handleGallery}

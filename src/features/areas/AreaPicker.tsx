@@ -5,6 +5,7 @@ import { useDialogPortal } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useTerminology } from '@/lib/terminology';
 import { cn } from '@/lib/utils';
+import type { Area } from '@/types';
 import { CreateAreaDialog } from './AreaDialogs';
 import { buildAreaTree, flattenAreaTree, useAreaList } from './useAreas';
 
@@ -14,12 +15,26 @@ interface AreaPickerProps {
   locationId: string | undefined;
   value: string | null;
   onChange: (areaId: string | null) => void;
+  onAreaCreated?: (area: Area) => void;
+  disabled?: boolean;
+  menuClassName?: string;
+  /** Already loaded areas for this location (avoids a second list request). */
+  areas?: Area[];
 }
 
-export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
+export function AreaPicker({
+  locationId,
+  value,
+  onChange,
+  onAreaCreated,
+  disabled = false,
+  menuClassName,
+  areas: providedAreas,
+}: AreaPickerProps) {
   const t = useTerminology();
   const dialogPortal = useDialogPortal();
-  const { areas } = useAreaList(locationId);
+  const { areas: fetchedAreas } = useAreaList(providedAreas ? null : locationId);
+  const areas = providedAreas ?? fetchedAreas;
   const [open, setOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -28,7 +43,7 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
 
   const selectedArea = areas.find((a) => a.id === value);
   const flatAreas = useMemo(() => flattenAreaTree(buildAreaTree(areas)), [areas]);
@@ -51,10 +66,16 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
       const vv = window.visualViewport;
       const vvTop = vv?.offsetTop ?? 0;
       const vvLeft = vv?.offsetLeft ?? 0;
-      const t = rect.bottom + 4 + vvTop;
-      const l = rect.left + vvLeft;
-      const w = rect.width;
-      setPos((prev) => prev && prev.top === t && prev.left === l && prev.width === w ? prev : { top: t, left: l, width: w });
+      const top = rect.bottom + 4 + vvTop;
+      const left = rect.left + vvLeft;
+      const width = rect.width;
+      const viewportBottom = vvTop + (vv?.height ?? window.innerHeight);
+      const maxHeight = Math.max(120, viewportBottom - top - 8);
+      setPos((prev) =>
+        prev && prev.top === top && prev.left === left && prev.width === width && prev.maxHeight === maxHeight
+          ? prev
+          : { top, left, width, maxHeight },
+      );
     });
   }, []);
 
@@ -84,6 +105,14 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
       document.removeEventListener('mousedown', handleClick);
     };
   }, [open, reposition]);
+
+  // Close open popovers when the picker becomes disabled (e.g. saving).
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setCreateOpen(false);
+    }
+  }, [disabled]);
 
   // Focus search input when dropdown opens
   useEffect(() => {
@@ -133,11 +162,14 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (!disabled) setOpen(!open);
+        }}
+        disabled={disabled}
         aria-expanded={open}
         className={cn(
           'row-spread w-full h-11 rounded-[var(--radius-sm)] border border-[var(--border-flat)] bg-[var(--bg-input)] px-3.5 text-[15px] text-left transition-colors',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60',
           !selectedArea && 'text-[var(--text-tertiary)]'
         )}
       >
@@ -148,11 +180,11 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
       {open && pos && createPortal(
         <div
           ref={menuRef}
-          className="fixed z-[100] rounded-[var(--radius-md)] flat-popover overflow-hidden"
-          style={{ top: pos.top, left: pos.left, width: pos.width }}
+          className={cn('fixed z-[100] flex flex-col rounded-[var(--radius-md)] flat-popover overflow-hidden', menuClassName)}
+          style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
         >
           {flatAreas.length > 5 && (
-            <div className="p-1.5 border-b border-[var(--border-subtle)]">
+            <div className="shrink-0 p-1.5 border-b border-[var(--border-subtle)]">
               <Input
                 ref={searchRef}
                 value={search}
@@ -164,7 +196,7 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
             </div>
           )}
 
-          <div ref={listRef} className="max-h-48 overflow-y-auto py-1">
+          <div ref={listRef} className="min-h-0 max-h-48 flex-1 overflow-y-auto py-1">
             <button
               type="button"
               onMouseDown={(e) => { e.preventDefault(); select(null); }}
@@ -206,7 +238,7 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
             })}
           </div>
 
-          <div className="border-t border-[var(--border-subtle)]">
+          <div className="shrink-0 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               onMouseDown={(e) => { e.preventDefault(); setCreateOpen(true); setOpen(false); }}
@@ -230,7 +262,10 @@ export function AreaPicker({ locationId, value, onChange }: AreaPickerProps) {
         onOpenChange={setCreateOpen}
         locationId={locationId ?? null}
         areas={areas}
-        onCreated={(area) => onChange(area.id)}
+        onCreated={(area) => {
+          onAreaCreated?.(area);
+          onChange(area.id);
+        }}
       />
     </div>
   );

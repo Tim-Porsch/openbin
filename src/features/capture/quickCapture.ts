@@ -26,6 +26,7 @@ interface QuickCaptureFormInput {
   binLabel: string;
   startedAt: Date;
   aiConfigured: boolean;
+  areaId?: string | null;
 }
 
 /**
@@ -42,6 +43,7 @@ export function buildQuickCaptureFormData({
   binLabel,
   startedAt,
   aiConfigured,
+  areaId = null,
 }: QuickCaptureFormInput): BinCreateFormData {
   const notes = description.trim();
   return {
@@ -50,7 +52,7 @@ export function buildQuickCaptureFormData({
     items: [],
     notes,
     tags: [],
-    areaId: null,
+    areaId,
     icon: '',
     color: '',
     cardStyle: '',

@@ -1,7 +1,10 @@
 import { ArrowLeft, Camera, Images, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AreaPicker } from '@/features/areas/AreaPicker';
 import { PhotoDescription } from '@/features/photos/PhotoDescription';
+import { useTerminology } from '@/lib/terminology';
 import { cn, focusRing, pluralize } from '@/lib/utils';
+import type { Area } from '@/types';
 import { CapturedPhotoStrip } from './CapturedPhotoStrip';
 import type { CapturedPhoto } from './useCapture';
 
@@ -16,6 +19,12 @@ interface CaptureFinishViewProps {
   canSave: boolean;
   aiConfigured: boolean;
   remaining: number;
+  locationId?: string;
+  areaId: string | null;
+  areas?: Area[];
+  areaDisabled?: boolean;
+  onAreaChange: (areaId: string | null) => void;
+  onAreaCreated?: (area: Area) => void;
   onBack: () => void;
   onClose: () => void;
   onGallery: () => void;
@@ -44,6 +53,12 @@ export function CaptureFinishView({
   canSave,
   aiConfigured,
   remaining,
+  locationId,
+  areaId,
+  areas,
+  areaDisabled,
+  onAreaChange,
+  onAreaCreated,
   onBack,
   onClose,
   onGallery,
@@ -54,6 +69,7 @@ export function CaptureFinishView({
   onViewPhoto,
   onDeletePhoto,
 }: CaptureFinishViewProps) {
+  const t = useTerminology();
   return (
     <div className="camera-review relative z-20 flex min-h-0 flex-1 flex-col bg-[#0e0e11]">
       <header
@@ -128,12 +144,27 @@ export function CaptureFinishView({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={busy}
+              disabled={busy || areaDisabled}
               onClick={onMoreOptions}
               className="min-h-11 whitespace-nowrap px-2 text-[12px] sm:text-[13px]"
             >
               Weitere Optionen
             </Button>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-[13px] font-medium text-[var(--text-secondary)]">
+              Wo steht die {t.Bin}?
+            </span>
+            <AreaPicker
+              locationId={locationId}
+              value={areaId}
+              areas={areas}
+              onChange={onAreaChange}
+              onAreaCreated={onAreaCreated}
+              disabled={busy || areaDisabled}
+              menuClassName="dark"
+            />
           </div>
 
           <PhotoDescription

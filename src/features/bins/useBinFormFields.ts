@@ -16,11 +16,12 @@ export interface BinFormFields {
 
 interface UseBinFormFieldsOptions {
   initialName?: string;
+  initialAreaId?: string | null;
 }
 
 export function useBinFormFields(options?: UseBinFormFieldsOptions): BinFormFields {
   const [name, setName] = useState(options?.initialName ?? '');
-  const [areaId, setAreaId] = useState<string | null>(null);
+  const [areaId, setAreaId] = useState<string | null>(options?.initialAreaId ?? null);
   const [items, setItems] = useState<BinItem[]>([]);
   const [notes, setNotes] = useState('');
   const [tags, setTags] = useState<string[]>([]);

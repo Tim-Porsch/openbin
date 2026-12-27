@@ -59,6 +59,7 @@ interface BinCreateFormProps {
   onCancel?: () => void;
   prefillName?: string;
   captureDescription?: string;
+  captureAreaId?: string | null;
   allTags?: string[];
   header?: React.ReactNode | ((state: { name: string; color: string; items: BinItem[]; tags: string[]; icon: string; cardStyle: string; areaName: string }) => React.ReactNode);
   className?: string;
@@ -82,6 +83,7 @@ export function BinCreateForm({
   onCancel,
   prefillName,
   captureDescription,
+  captureAreaId,
   allTags,
   header,
   className,
@@ -93,7 +95,10 @@ export function BinCreateForm({
   triggerFilePickerOnMount,
 }: BinCreateFormProps) {
   const t = useTerminology();
-  const { areas } = useAreaList(locationId);
+  const { areas: areaList, isLoading: areaListLoading } = useAreaList(locationId);
+  const areas = areaList ?? [];
+  const areasLoading = areaListLoading ?? false;
+  const handedOffAreaId = captureAreaId ?? null;
   const { settings: aiSettings, isLoading: aiSettingsLoading } = useAiSettings();
   const { aiEnabled } = useAiEnabled();
   const { demoMode } = useAuth();
@@ -122,7 +127,20 @@ export function BinCreateForm({
     cardStyle, setCardStyle,
     visibility, setVisibility,
     customFields, setCustomFields,
-  } = useBinFormFields({ initialName: prefillName });
+  } = useBinFormFields({ initialName: prefillName, initialAreaId: handedOffAreaId });
+
+  // Drop a handed-off area id if it no longer belongs to this location once
+  // the area list has actually loaded. Newly created picker areas are kept.
+  useEffect(() => {
+    if (areasLoading) return;
+    if (
+      handedOffAreaId &&
+      areaId === handedOffAreaId &&
+      !areas.some((area) => area.id === handedOffAreaId)
+    ) {
+      setAreaId(null);
+    }
+  }, [areaId, areas, areasLoading, handedOffAreaId, setAreaId]);
 
   const { fields: customFieldDefs } = useCustomFields(locationId);
 
@@ -258,7 +276,7 @@ export function BinCreateForm({
   });
 
   const formBusy = analyzing || deferredAiFill.confirmPhase === 'locking' || !!submitting;
-  const busy = formBusy || voiceBusy;
+  const busy = formBusy || voiceBusy || areasLoading;
   const lines = aiInputText.split('\n').map((line) => line.trim()).filter(Boolean);
   const photoName = isFull && photos.length
     ? `${t.Bin} · ${startedAt.toLocaleString('de-DE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
@@ -320,13 +338,19 @@ export function BinCreateForm({
       textRef.current?.focus();
       return;
     }
+    const submittableAreaId =
+      handedOffAreaId &&
+      areaId === handedOffAreaId &&
+      !areas.some((area) => area.id === handedOffAreaId)
+        ? null
+        : areaId;
     onSubmit({
       ...(background && { background: backgroundRequest(!name.trim(), pendingText) }),
       name: savedName,
       items: binItemsToPayload(items),
       notes: savedNotes,
       tags,
-      areaId,
+      areaId: submittableAreaId,
       icon,
       color,
       cardStyle: cardStyle || '',

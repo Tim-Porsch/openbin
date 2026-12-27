@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AiSuggestions } from '@/types';
+import type { AiSuggestions, Area } from '@/types';
 
 const mocks = vi.hoisted(() => ({
   addPhotosFromFiles: vi.fn(),
@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   photos: [] as File[],
   aiEnabled: false,
   aiSettings: null as { id: string } | null,
+  areas: [] as Area[],
+  areasLoading: false,
 }));
 
 vi.mock('../usePhotoAnalysis', () => ({
@@ -51,7 +53,7 @@ vi.mock('@/lib/aiToggle', () => ({
 }));
 
 vi.mock('@/features/areas/useAreas', () => ({
-  useAreaList: () => ({ areas: [] }),
+  useAreaList: () => ({ areas: mocks.areas, isLoading: mocks.areasLoading }),
   buildAreaTree: () => [],
   flattenAreaTree: () => [],
   getAreaPath: () => '',
@@ -184,6 +186,8 @@ beforeEach(() => {
   mocks.photos = [];
   mocks.aiEnabled = false;
   mocks.aiSettings = null;
+  mocks.areas = [];
+  mocks.areasLoading = false;
 });
 
 describe('BinCreateForm initialPhotos seeding', () => {
@@ -540,5 +544,57 @@ describe('BinCreateForm full mode AI populate', () => {
     expect(screen.getByText('0 Gegenstände')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Mit Notiz speichern' }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Old Name', notes: 'one hammer', items: [] }));
+  });
+});
+
+
+function makeArea(id: string): Area {
+  return {
+    id,
+    location_id: 'loc-1',
+    name: id,
+    parent_id: null,
+    bin_count: 0,
+    descendant_bin_count: 0,
+    created_by: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  };
+}
+
+describe('BinCreateForm handed-off capture area', () => {
+  it('submits the area handed off from QuickCapture', () => {
+    mocks.areas = [makeArea('area-1')];
+    const { onSubmit } = renderForm({ captureAreaId: 'area-1' });
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ areaId: 'area-1' }));
+  });
+
+  it('drops a handed-off area id when the loaded list is empty', () => {
+    mocks.areas = [];
+    const { onSubmit } = renderForm({ captureAreaId: 'foreign-area' });
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ areaId: null }));
+  });
+
+  it('keeps the handed-off area while the initial list is still loading', () => {
+    mocks.areas = [];
+    mocks.areasLoading = true;
+    const { onSubmit, rerender } = renderForm({ captureAreaId: 'area-1' });
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Tools' } });
+    expect(screen.getByRole('button', { name: /^Erstellen$/i })).toBeDisabled();
+
+    mocks.areas = [makeArea('area-1')];
+    mocks.areasLoading = false;
+    rerender(
+      <MemoryRouter>
+        <BinCreateForm mode="full" locationId="loc-1" onSubmit={onSubmit} captureAreaId="area-1" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Erstellen$/i }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ areaId: 'area-1' }));
   });
 });
