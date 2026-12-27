@@ -892,6 +892,31 @@ body {
 }
 
 /* ─── Card Stagger Entrance ─── */
+.recording-bars { display: inline-flex; align-items: center; gap: 3px; height: 22px; }
+.recording-bars i { width: 3px; height: 16px; border-radius: 2px; background: var(--destructive); }
+.recording-bars i:nth-child(even) { height: 10px; animation-delay: -320ms; }
+.recording-bars i:nth-child(3) { height: 22px; animation-delay: -140ms; }
+@keyframes recording-pulse { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+@keyframes camera-panel { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .recording-bars i { animation: recording-pulse 530ms ease-in-out infinite alternate; }
+  .camera-review { animation: camera-panel 180ms ease-out; }
+}
+@keyframes mobile-camera-enter {
+  from { clip-path: circle(24px at calc(100% - 54px) calc(100% - 34px - var(--safe-bottom))); }
+  to { clip-path: circle(150vmax at calc(100% - 54px) calc(100% - 34px - var(--safe-bottom))); }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .route-enter { animation: page-enter 160ms ease-out; }
+  .camera-enter { position: fixed; inset: 0; z-index: 50; background: black; animation: mobile-camera-enter 230ms cubic-bezier(.2,.8,.2,1); }
+  .route-enter .animate-card-stagger {
+    animation-duration: 160ms;
+    animation-delay: calc(min(var(--stagger-index, 0), 4) * 15ms);
+  }
+  .gallery-return .animate-card-stagger { animation: none; opacity: 1; }
+  .route-enter .bin-card-shadow:active { scale: .98; }
+  .route-enter .bin-card-shadow { transition: scale 100ms ease-out; }
+}
 @keyframes card-stagger-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }

@@ -29,6 +29,8 @@ export interface ConversationShellState {
 interface ConversationUIProps {
   /** Scope the conversation to a specific set of bins (desktop "ask about these"). */
   initialSelectedBinIds?: string[];
+  /** Seed text for the composer (e.g. from mobile search). Never auto-sends. */
+  initialDraft?: string;
   /**
    * When transitioning from true → false, resets conversation and transcription.
    * Defaults to true. CommandInput drives this from its `open` prop.
@@ -50,6 +52,7 @@ interface ConversationUIProps {
 
 export function ConversationUI({
   initialSelectedBinIds,
+  initialDraft,
   active = true,
   onBinNavigate,
   onCameraRequest,
@@ -124,6 +127,7 @@ export function ConversationUI({
             onCameraClick={onCameraRequest}
             isStreaming={conversation.isStreaming}
             transcription={canTranscribe ? transcription : undefined}
+            initialText={initialDraft}
           />
         </>
       )}

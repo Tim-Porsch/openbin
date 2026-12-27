@@ -22,6 +22,7 @@ interface Job {
 }
 
 interface Props {
+  compact?: boolean;
   locationId: string;
   binId?: string;
 }
@@ -47,13 +48,19 @@ export function BackgroundAnalysisStatus(props: Props) {
   return <JobList key={`${props.locationId}:${props.binId ?? ''}`} {...props} />;
 }
 
-function JobList({ locationId, binId }: Props) {
+function JobList({ locationId, binId, compact }: Props) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [actionError, setActionError] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const previous = useRef(new Set<string>());
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => {
+    if (!recent.length) return;
+    const timer = window.setTimeout(() => setRecent([]), 4500);
+    return () => window.clearTimeout(timer);
+  }, [recent]);
   const generation = useRef(0);
   const version = useRefreshOn(Events.BINS);
 
@@ -65,6 +72,7 @@ function JobList({ locationId, binId }: Props) {
       const rows = binId ? results.filter(job => job.binId === binId) : results;
       const running = new Set(rows.filter(active).map(job => job.binId));
       const finished = Array.from(previous.current).some(id => !running.has(id));
+      if (compact && finished) setRecent(rows.filter(job => previous.current.has(job.binId) && job.status === 'done').map(job => job.binId));
       previous.current = running;
       setJobs(rows);
       setLoadError(false);
@@ -74,7 +82,7 @@ function JobList({ locationId, binId }: Props) {
       if (unauthorized(error)) setJobs([]);
       setLoadError(!unauthorized(error));
     }
-  }, [locationId, binId]);
+  }, [locationId, binId, compact]);
 
   useEffect(() => {
     void version;
@@ -123,7 +131,8 @@ function JobList({ locationId, binId }: Props) {
     }
   }
 
-  if (!jobs.length && !loadError) return null;
+  const visible = compact ? jobs.filter(job => job.status !== 'done' || recent.includes(job.binId)) : jobs;
+  if (!visible.length && !loadError) return null;
   return (
     <section aria-label="Hintergrundanalyse" className="divide-y divide-[var(--border-subtle)] rounded-[var(--radius-md)] border border-[var(--border-flat)] px-3 text-[13px]">
       {loadError && (
@@ -133,7 +142,7 @@ function JobList({ locationId, binId }: Props) {
         </div>
       )}
       {actionError && <p role="alert" className="py-2 text-[var(--destructive)]">{actionError}</p>}
-      {(expanded ? jobs : jobs.slice(0, 3)).map(job => {
+      {(expanded ? visible : visible.slice(0, 3)).map(job => {
         const { icon: Icon, label } = states[job.status];
         const cancel = active(job);
         return (
@@ -161,9 +170,9 @@ function JobList({ locationId, binId }: Props) {
           </div>
         );
       })}
-      {jobs.length > 3 && (
+      {visible.length > 3 && (
         <button type="button" className={action} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Weniger anzeigen' : `${jobs.length - 3} weitere anzeigen`}
+          {expanded ? 'Weniger anzeigen' : `${visible.length - 3} weitere anzeigen`}
         </button>
       )}
     </section>

@@ -1,9 +1,11 @@
 import { SquarePen } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TourLauncher } from '@/features/tour/TourLauncher';
 import { ConversationScopePill } from './ConversationScopePill';
 import { ConversationUI, useBinNavigate } from './ConversationUI';
+import { consumeCommandDraft } from './commandDraft';
 import { getCommandSelectedBinIds } from './commandSelectedBins';
 
 interface CommandInputProps {
@@ -15,6 +17,19 @@ export function CommandInput({ open, onOpenChange }: CommandInputProps) {
   const selectedBinIds = getCommandSelectedBinIds();
   const navigate = useNavigate();
   const handleBinNavigate = useBinNavigate(() => onOpenChange(false));
+  const [initialDraft, setInitialDraft] = useState('');
+  const draftConsumedForOpenRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      draftConsumedForOpenRef.current = false;
+      setInitialDraft('');
+      return;
+    }
+    if (draftConsumedForOpenRef.current) return;
+    draftConsumedForOpenRef.current = true;
+    setInitialDraft(consumeCommandDraft() ?? '');
+  }, [open]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -22,6 +37,7 @@ export function CommandInput({ open, onOpenChange }: CommandInputProps) {
         <ConversationUI
           active={open}
           initialSelectedBinIds={selectedBinIds}
+          initialDraft={initialDraft}
           onBinNavigate={handleBinNavigate}
           onCameraRequest={() => {
             onOpenChange(false);

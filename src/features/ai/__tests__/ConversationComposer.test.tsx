@@ -1,5 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/aiCreditCost', () => ({
+  CreditCost: () => null,
+  useCreditCostLabel: (label: string) => ({ label, compactSuffix: '' }),
+}));
+
 import { ConversationComposer } from '../ConversationComposer';
 
 describe('ConversationComposer', () => {
@@ -73,6 +79,34 @@ describe('ConversationComposer', () => {
     const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: '   ' } });
     fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('seeds the composer from initialText without sending and keeps the mic control', () => {
+    const onSend = vi.fn();
+    const transcription = {
+      state: 'idle',
+      duration: 0,
+      isRequesting: false,
+      isBusy: false,
+      error: null,
+      start: vi.fn(),
+      stop: vi.fn(),
+      cancel: vi.fn(),
+    } as never;
+    render(
+      <ConversationComposer
+        {...defaultProps}
+        onSend={onSend}
+        transcription={transcription}
+        initialText="Wo ist der Akkuschrauber?"
+      />,
+    );
+
+    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+    expect(textarea.value).toBe('Wo ist der Akkuschrauber?');
+    expect(textarea).toHaveFocus();
+    expect(screen.getByLabelText('Spracheingabe')).toBeDefined();
     expect(onSend).not.toHaveBeenCalled();
   });
 });

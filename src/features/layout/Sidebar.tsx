@@ -1,4 +1,4 @@
-import { Boxes, ClipboardList, LayoutDashboard, LogOut, MapPin, Package, PackageSearch, PanelLeftClose, PanelLeftOpen, Printer, ScanLine, Settings, ShoppingCart, Tags } from
+import { Activity, Boxes, ClipboardList, LayoutDashboard, LogOut, MapPin, Package, PackageSearch, PanelLeftClose, PanelLeftOpen, Plus, Printer, ScanLine, Settings, ShoppingCart, Tags } from
   'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BrandIcon } from '@/components/BrandIcon';
@@ -111,7 +111,7 @@ export function SidebarContent({ locations, activeLocationId, onLocationChange, 
   const t = useTerminology();
   const { logout } = useAuth();
   const { canWrite } = usePermissions();
-  const { isSelfHosted, isFree } = usePlan();
+  const { isSelfHosted, isFree, isLocked } = usePlan();
   const showProBadges = !isSelfHosted && isFree;
 
   return (
@@ -131,7 +131,15 @@ export function SidebarContent({ locations, activeLocationId, onLocationChange, 
 
         {/* Top: Home, Bins */}
         <div className="space-y-1">
-          {topItems.map((item) => (
+          {onItemClick ? (
+            <>
+              {canWrite && (isSelfHosted || !isLocked) && (
+                <NavButton path="/new-bin" label={`${t.Bin} manuell erstellen`} icon={Plus} currentPath={location.pathname} navigate={navigate} onClick={onItemClick} />
+              )}
+              <NavButton path="/dashboard" label="Übersicht & Statistiken" icon={LayoutDashboard} currentPath={location.pathname} navigate={navigate} onClick={onItemClick} />
+              <NavButton path="/settings/activity" label="Aktivitäten" icon={Activity} currentPath={location.pathname} navigate={navigate} onClick={onItemClick} />
+            </>
+          ) : topItems.map((item) => (
             <NavButton key={item.path} {...item} label={item.termKey ? t[item.termKey] : item.label} currentPath={location.pathname} navigate={navigate}
               onClick={onItemClick} collapsed={collapsed} />
           ))}

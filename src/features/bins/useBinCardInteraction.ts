@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEntitySelectionInteraction } from '@/lib/bulk/useEntitySelectionInteraction';
 import { useTerminology } from '@/lib/terminology';
+import { useRememberGallery } from './galleryReturn';
 import type { BinFilters, SortOption } from './useBins';
 
 interface UseBinCardInteractionOptions {
@@ -15,17 +16,21 @@ interface UseBinCardInteractionOptions {
 
 export function useBinCardInteraction({ binId, index, selectable, onSelect, searchQuery, sort, filters }: UseBinCardInteractionOptions) {
   const navigate = useNavigate();
+  const remember = useRememberGallery();
   const loc = useLocation();
   const t = useTerminology();
   const backPath = loc.pathname + loc.search;
   const backLabel = loc.pathname === '/' ? 'Startseite' : t.Bins;
-  const navState = { backLabel, backPath, searchQuery, sort, filters };
+  const navState = { backLabel, backPath, searchQuery, sort, filters, sourceBinId: binId };
 
   return useEntitySelectionInteraction({
     id: binId,
     index,
     selectable,
     onSelect,
-    onActivate: () => navigate(`/bin/${binId}`, { state: navState }),
+    onActivate: () => {
+      remember(backPath, binId);
+      navigate(`/bin/${binId}`, { state: navState });
+    },
   });
 }

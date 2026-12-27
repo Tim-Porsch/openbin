@@ -232,6 +232,7 @@ export function useCapture(binId?: string) {
     photos,
     error,
     startCamera,
+    stopCamera,
     flipCamera,
     capture,
     retryUpload,

@@ -1,5 +1,5 @@
 import { Camera, Image as ImageIcon, Plus, Send, Square } from 'lucide-react';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { CreditCost } from '@/lib/aiCreditCost';
 import { useClickOutside } from '@/lib/useClickOutside';
@@ -20,6 +20,8 @@ interface ConversationComposerProps {
   isStreaming: boolean;
   transcription?: ReturnType<typeof useTranscription>;
   disabled?: boolean;
+  /** Seed text shown before the user edits or sends; does not trigger send. */
+  initialText?: string;
 }
 
 interface AttachmentMenuProps {
@@ -98,9 +100,17 @@ export function ConversationComposer({
   isStreaming,
   transcription,
   disabled,
+  initialText,
 }: ConversationComposerProps) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText ?? '');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    setText(initialText ?? '');
+    if (initialText) {
+      textareaRef.current?.focus();
+    }
+  }, [initialText]);
 
   function send() {
     const trimmed = text.trim();
@@ -134,6 +144,7 @@ export function ConversationComposer({
           ref={textareaRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
+          data-initial-focus={initialText ? '' : undefined}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { Location } from '@/types';
 
 interface LocationSwitcherProps {
+  placement?: 'above' | 'below';
   locations: Location[];
   activeLocationId: string | null;
   onLocationChange: (id: string) => void;
@@ -20,7 +21,7 @@ const ROLE_LABELS: Record<string, string> = {
   viewer: 'Betrachter',
 };
 
-export function LocationSwitcher({ locations, activeLocationId, onLocationChange, terminology }: LocationSwitcherProps) {
+export function LocationSwitcher({ locations, activeLocationId, onLocationChange, terminology, placement = 'above' }: LocationSwitcherProps) {
   const term = terminology ?? DEFAULT_TERMINOLOGY;
   const { visible, animating, isOpen, close, toggle } = usePopover();
   const ref = useRef<HTMLDivElement>(null);
@@ -73,7 +74,8 @@ export function LocationSwitcher({ locations, activeLocationId, onLocationChange
           role="listbox"
           className={cn(
             animating === 'exit' ? 'animate-popover-exit' : 'animate-popover-enter',
-            'absolute left-0 right-0 bottom-full mb-1.5 z-50 rounded-[var(--radius-lg)] flat-popover max-h-64 overflow-y-auto overflow-x-hidden',
+            'absolute left-0 right-0 z-50 rounded-[var(--radius-lg)] flat-popover max-h-64 overflow-y-auto overflow-x-hidden',
+            placement === 'above' ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
           )}
         >
           {locations.map((loc) => {

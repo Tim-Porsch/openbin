@@ -7,6 +7,7 @@ import { ShortcutsHelp } from '@/components/ui/shortcuts-help';
 import { useToast } from '@/components/ui/toast';
 import { useAiSettings } from '@/features/ai/useAiSettings';
 import { useOAuthReturn } from '@/features/auth/OAuthReturn';
+import { GalleryProvider } from '@/features/bins/galleryReturn';
 import { useFirstBinIds } from '@/features/bins/useBins';
 import { useLocationList } from '@/features/locations/useLocations';
 import { DemoCtaOverlay } from '@/features/onboarding/DemoCtaOverlay';
@@ -35,8 +36,6 @@ import { useUserPreferences } from '@/lib/userPreferences';
 import { toggleSidebarCollapsed, useSidebarCollapsed } from '@/lib/useSidebarCollapsed';
 import { cn } from '@/lib/utils';
 import { BottomNav } from './BottomNav';
-import { CreateFab } from './CreateFab';
-import { CreateFabProvider } from './CreateFabContext';
 import { DrawerProvider } from './DrawerContext';
 import { MobileDrawer } from './MobileDrawer';
 import { Sidebar, SidebarContent } from './Sidebar';
@@ -63,7 +62,7 @@ export function AppLayout() {
   useOAuthReturn();
   const { isCollapsed: sidebarCollapsed } = useSidebarCollapsed();
   const { settings } = useAppSettings();
-  const { activeLocationId, setActiveLocationId, demoMode } = useAuth();
+  const { user, activeLocationId, setActiveLocationId, demoMode } = useAuth();
   const { locations, isLoading: locationsLoading } = useLocationList();
   const onboarding = useOnboarding(demoMode);
   const thinGate = useThinGate();
@@ -86,7 +85,7 @@ export function AppLayout() {
   const [isMobile] = useState(() => !window.matchMedia('(min-width: 1024px)').matches);
   const [commandOpen, setCommandOpen] = useState(false);
   const commandMounted = useMountOnOpen(commandOpen);
-  const aiEnabled = !!aiSettings && (isSelfHosted || !isGated('ai') || demoMode);
+  const aiEnabled = canWrite && (isSelfHosted || !isGated('ai') || demoMode);
   const rawNavigate = useNavigate();
   const location = useLocation();
   const { guardedNavigate } = useNavigationGuard();
@@ -210,12 +209,6 @@ export function AppLayout() {
   return (
     <TagColorsProvider>
     <TourProvider tour={tour}>
-    <CreateFabProvider
-      scanDialogOpen={scanDialogOpen}
-      onboardingActive={onboarding.isOnboarding}
-      thinGateActive={!demoMode && thinGate.needsLocation}
-      tourActive={tour.isActive}
-    >
     <div className="min-h-dvh bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors duration-300">
       {/* Global SVG gradient for AI icon */}
       <svg width="0" height="0" className="absolute" aria-hidden="true">
@@ -244,16 +237,14 @@ export function AppLayout() {
         />
       </MobileDrawer>
 
-      {!onboarding.isOnboarding && (
+      {!onboarding.isOnboarding && location.pathname !== '/capture' && (
         <BottomNav
-          binsLabel={terminology.Bins}
-          onNavigate={navigate}
+          canCapture={!!activeLocationId && canWrite && (isSelfHosted || !isLocked)}
+          onNavigate={(path) => navigate(path, path === '/' && location.pathname === '/' ? { state: { resetGallery: true } } : undefined)}
           onScanClick={openScanDialog}
           onMoreClick={() => setDrawerOpen(true)}
-          onAskAi={aiEnabled ? openAskAi : undefined}
         />
       )}
-      <CreateFab />
 
       <ScanDialogContext.Provider value={{ openScanDialog }}>
       <DrawerProvider isOnboarding={onboarding.isOnboarding} onOpen={() => setDrawerOpen(true)}>
@@ -302,7 +293,11 @@ export function AppLayout() {
           {showTourBanner && (
             <TourBanner appName={settings.appName} onStart={() => tour.start(HIGHLIGHTS_TOUR)} onDismiss={dismissTour} />
           )}
-          <Outlet />
+          <GalleryProvider scope={`${user?.id}:${activeLocationId}`}>
+            <div key={location.pathname.split('/')[1]} className={location.pathname === '/capture' ? 'camera-enter' : 'route-enter'}>
+              <Outlet />
+            </div>
+          </GalleryProvider>
         </div>
       </main>
       </DrawerProvider>
@@ -363,7 +358,6 @@ export function AppLayout() {
       {demoMode && <DemoCtaOverlay />}
       <TourOverlay tour={tour} context={tourContext} />
     </div>
-    </CreateFabProvider>
     </TourProvider>
     </TagColorsProvider>
   );

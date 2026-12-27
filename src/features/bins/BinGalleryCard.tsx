@@ -8,6 +8,7 @@ import { useTheme } from '@/lib/theme';
 import { cn, pluralize } from '@/lib/utils';
 import type { BinCompactCardProps } from './BinCompactCard';
 import { BinItemMatchPreview, getMatchingItems } from './BinItemMatchPreview';
+import { useGalleryPhoto } from './galleryReturn';
 import { useBinCardInteraction } from './useBinCardInteraction';
 
 export function BinGalleryCard({
@@ -26,6 +27,7 @@ export function BinGalleryCard({
   const Icon = resolveIcon(bin.icon);
   const [failed, setFailed] = useState<string>();
   const cover = bin.cover_photo_id;
+  const cardRef = useGalleryPhoto(cover ?? undefined, false);
   const fallback = getCardRenderProps(bin.color, '', theme);
   const queryActive = searchQuery.trim().length > 0;
   const preview = !queryActive && isVisible?.('items') !== false
@@ -47,6 +49,7 @@ export function BinGalleryCard({
   });
   return (
     <div
+      ref={cardRef}
       className={cn(
         'group relative h-full overflow-hidden flat-card rounded-[var(--radius-lg)] bin-card-shadow',
         selected && 'bin-selected-ring',
@@ -71,6 +74,8 @@ export function BinGalleryCard({
         >
           {showPhoto ? (
             <img
+              id={`gallery-photo-${bin.id}`}
+              data-photo={cover}
               src={getPhotoThumbUrl(cover)}
               loading="lazy"
               decoding="async"

@@ -1,0 +1,465 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  getCapturedReturnTarget,
+  hasCapturedPhotos,
+  setCapturedReturnTarget,
+  takeCapturedPhotos,
+} from '../capturedPhotos';
+
+type MockPhoto = {
+  id: string;
+  blob: Blob;
+  thumbnailUrl: string;
+  status: 'uploaded';
+  groupId?: number;
+};
+
+const mocks = vi.hoisted(() => {
+  const hook: {
+    videoRef: { current: HTMLVideoElement | null };
+    pendingCaptures: number;
+    isStreaming: boolean;
+    error: string | null;
+    photos: Array<{
+      id: string;
+      blob: Blob;
+      thumbnailUrl: string;
+      status: 'uploaded';
+      groupId?: number;
+    }>;
+    startCamera: ReturnType<typeof vi.fn>;
+    stopCamera: ReturnType<typeof vi.fn>;
+    flipCamera: ReturnType<typeof vi.fn>;
+    cleanup: ReturnType<typeof vi.fn>;
+    capture: ReturnType<typeof vi.fn>;
+    importFiles: ReturnType<typeof vi.fn>;
+    removePhoto: ReturnType<typeof vi.fn>;
+  } = {
+    videoRef: { current: null },
+    pendingCaptures: 0,
+    isStreaming: true,
+    error: null,
+    photos: [],
+    startCamera: vi.fn(async () => {}),
+    stopCamera: vi.fn(),
+    flipCamera: vi.fn(),
+    cleanup: vi.fn(),
+    capture: vi.fn(),
+    importFiles: vi.fn(),
+    removePhoto: vi.fn(),
+  };
+
+  hook.importFiles.mockImplementation((files: File[]) => {
+    for (const file of files) {
+      const id = `import-${hook.photos.length}`;
+      hook.photos = [
+        ...hook.photos,
+        { id, blob: file, thumbnailUrl: `blob:${id}`, status: 'uploaded', groupId: 0 },
+      ];
+    }
+  });
+  hook.removePhoto.mockImplementation((id: string) => {
+    hook.photos = hook.photos.filter((photo) => photo.id !== id);
+  });
+
+  return {
+    hook,
+    navigate: vi.fn(),
+    submit: vi.fn(),
+    loading: false,
+    recovery: null as React.ReactNode,
+    aiEnabled: false,
+    aiSettings: null as { provider: string; taskOverrides?: Record<string, unknown> } | null,
+    demoMode: false,
+    recordingSupported: false,
+    onComplete: null as ((bin: { id: string; name: string; icon: string; color: string }) => void) | null,
+    qrHint: { enabled: false, videoRef: null as unknown },
+  };
+});
+
+vi.mock('react-router-dom', async () => {
+  const actual =
+    await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => mocks.navigate };
+});
+
+vi.mock('@/lib/terminology', () => ({
+  useTerminology: () => ({ bin: 'Kiste', bins: 'Kisten', Bin: 'Kiste', Bins: 'Kisten' }),
+}));
+
+vi.mock('@/features/locations/useLocations', () => ({
+  useActiveLocation: () => ({ id: 'loc-1', name: 'Home' }),
+}));
+
+vi.mock('@/lib/auth', () => ({
+  useAuth: () => ({ demoMode: mocks.demoMode }),
+}));
+
+vi.mock('@/features/ai/useAiSettings', () => ({
+  useAiSettings: () => ({ settings: mocks.aiSettings, isLoading: false }),
+}));
+
+vi.mock('@/lib/aiToggle', () => ({
+  useAiEnabled: () => ({ aiEnabled: mocks.aiEnabled }),
+}));
+
+vi.mock('@/lib/audioRecorder', () => ({
+  isRecordingSupported: () => mocks.recordingSupported,
+  startRecording: vi.fn(),
+}));
+
+vi.mock('../useCaptureGrouping', () => ({
+  useCaptureGrouping: () => mocks.hook,
+}));
+
+vi.mock('@/features/bins/useCreateBin', () => ({
+  useCreateBin: (
+    _locationId: string | null,
+    onComplete: (bin: { id: string; name: string; icon: string; color: string }) => void,
+  ) => {
+    mocks.onComplete = onComplete;
+    return { submit: mocks.submit, loading: mocks.loading, recovery: mocks.recovery };
+  },
+}));
+
+vi.mock('@/features/qrcode/CaptureQrHint', () => ({
+  CaptureQrHint: (props: { videoRef: unknown; enabled: boolean }) => {
+    mocks.qrHint.enabled = props.enabled;
+    mocks.qrHint.videoRef = props.videoRef;
+    return <div data-testid="qr-hint" data-enabled={String(props.enabled)} />;
+  },
+}));
+
+import { QuickCapture } from '../QuickCapture';
+
+function makePhoto(id: string): MockPhoto {
+  return {
+    id,
+    blob: new Blob(['image'], { type: 'image/jpeg' }),
+    thumbnailUrl: `blob:${id}`,
+    status: 'uploaded',
+    groupId: 0,
+  };
+}
+
+function setPhotos(photos: MockPhoto[]) {
+  mocks.hook.photos = photos;
+}
+
+function setCameraAvailable(available: boolean) {
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: available ? { getUserMedia: vi.fn() } : undefined,
+  });
+}
+
+beforeEach(() => {
+  mocks.navigate.mockReset();
+  mocks.submit.mockReset().mockResolvedValue(undefined);
+  mocks.loading = false;
+  mocks.recovery = null;
+  mocks.aiEnabled = false;
+  mocks.aiSettings = null;
+  mocks.demoMode = false;
+  mocks.recordingSupported = false;
+  mocks.onComplete = null;
+  mocks.qrHint = { enabled: false, videoRef: null };
+
+  mocks.hook.pendingCaptures = 0;
+  mocks.hook.isStreaming = true;
+  mocks.hook.error = null;
+  mocks.hook.photos = [];
+  mocks.hook.startCamera.mockClear();
+  mocks.hook.flipCamera.mockClear();
+  mocks.hook.cleanup.mockClear();
+  mocks.hook.capture.mockClear();
+  mocks.hook.importFiles.mockClear();
+  mocks.hook.removePhoto.mockClear();
+
+  setCameraAvailable(true);
+  takeCapturedPhotos();
+  setCapturedReturnTarget(null);
+  Object.defineProperty(window, 'confirm', {
+    configurable: true,
+    value: vi.fn(() => true),
+  });
+  Object.defineProperty(window, 'alert', {
+    configurable: true,
+    value: vi.fn(),
+  });
+});
+
+describe('QuickCapture camera', () => {
+  it('starts the camera and renders close, gallery, manual create, batch, and shutter', () => {
+    render(<QuickCapture />);
+
+    expect(mocks.hook.startCamera).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Schließen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Fotogalerie öffnen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Manuell erstellen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mehrere Kisten' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('true');
+  });
+
+  it('sends batch and manual create through their replace routes', () => {
+    render(<QuickCapture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mehrere Kisten' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/capture?batch=1', { replace: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manuell erstellen' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/new-bin', { replace: true });
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  it('captures from the shutter and flips the camera', () => {
+    render(<QuickCapture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Foto aufnehmen' }));
+    expect(mocks.hook.capture).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamera wechseln' }));
+    expect(mocks.hook.flipCamera).toHaveBeenCalledTimes(1);
+  });
+
+  it('imports gallery photos into the current capture', () => {
+    const { container } = render(<QuickCapture />);
+    const file = new File(['gallery'], 'gallery.jpg', { type: 'image/jpeg' });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(mocks.hook.importFiles).toHaveBeenCalledWith([file]);
+  });
+
+  it('cleans up the camera stream on unmount', () => {
+    const { unmount } = render(<QuickCapture />);
+    unmount();
+    expect(mocks.hook.cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles a missing camera without starting a stream', () => {
+    setCameraAvailable(false);
+    mocks.hook.isStreaming = false;
+    render(<QuickCapture />);
+
+    expect(mocks.hook.startCamera).not.toHaveBeenCalled();
+    expect(screen.getByText('Kamera nicht verfügbar')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Fotogalerie öffnen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Manuell erstellen' })).toBeTruthy();
+  });
+
+  it('confirms before closing with photos and cancels when declined', () => {
+    vi.mocked(window.confirm).mockReturnValue(false);
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
+    expect(mocks.navigate).not.toHaveBeenCalled();
+
+    vi.mocked(window.confirm).mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
+    expect(mocks.navigate).toHaveBeenCalledWith(-1);
+  });
+});
+
+describe('QuickCapture review', () => {
+  it('shows the large captured photo, description editor, and disables QR hint', () => {
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+
+    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' })).toBeTruthy();
+    expect(
+      screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeTruthy();
+    expect(screen.getByTestId('qr-hint').getAttribute('data-enabled')).toBe('false');
+  });
+
+  it('moves to review after a capture while keeping typed text across add/delete', () => {
+    const { rerender } = render(<QuickCapture />);
+
+    setPhotos([makePhoto('p1')]);
+    rerender(<QuickCapture />);
+    const textarea = screen.getByRole('textbox', {
+      name: 'Inhalt beschreiben (optional)',
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'Kabel unterm Regal' } });
+
+    // Add another photo: return to camera, then capture a second photo.
+    fireEvent.click(screen.getByRole('button', { name: 'Weiteres Foto' }));
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '1 Foto ansehen' })).toBeTruthy();
+
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
+    rerender(<QuickCapture />);
+    expect(
+      (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
+        .value,
+    ).toBe('Kabel unterm Regal');
+    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
+      'blob:p2',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Foto löschen' }));
+    expect(mocks.hook.removePhoto).toHaveBeenCalledWith('p2');
+    rerender(<QuickCapture />);
+    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
+      'blob:p1',
+    );
+    expect(
+      (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
+        .value,
+    ).toBe('Kabel unterm Regal');
+  });
+
+  it('returns to camera when the last photo is deleted and preserves text for the next shot', () => {
+    setPhotos([makePhoto('p1')]);
+    const { rerender } = render(<QuickCapture />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
+      target: { value: 'Nicht verlieren' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Foto löschen' }));
+    rerender(<QuickCapture />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Foto aufnehmen' })).toBeTruthy();
+    vi.mocked(window.confirm).mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Mehrere Kisten' }));
+    expect(window.confirm).toHaveBeenCalledWith('Beschreibung verwerfen?');
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(mocks.qrHint.enabled).toBe(false);
+
+    setPhotos([makePhoto('p2')]);
+    rerender(<QuickCapture />);
+    expect(
+      (screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }) as HTMLTextAreaElement)
+        .value,
+    ).toBe('Nicht verlieren');
+  });
+
+  it('saves a snapshot with notes and no AI when AI is not configured', () => {
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
+      target: { value: '  Router unterm Regal  ' },
+    });
+    expect(screen.getByText(/keine KI verwendet/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sprachbeschreibung aufnehmen' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    expect(mocks.submit).toHaveBeenCalledTimes(1);
+    const payload = mocks.submit.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      name: expect.stringMatching(/^Kiste · /),
+      notes: 'Router unterm Regal',
+      items: [],
+      tags: [],
+      visibility: 'location',
+      photos: [expect.any(File)],
+    });
+    expect(payload.photos[0].name).toBe('capture-1.jpg');
+    expect(payload.background).toBeUndefined();
+  });
+
+  it('saves in the background with explanation and mic transcription when AI is configured', () => {
+    mocks.aiEnabled = true;
+    mocks.aiSettings = { provider: 'openai' };
+    mocks.recordingSupported = true;
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+
+    expect(screen.getByText(/Name und Inhalt im Hintergrund/)).toBeTruthy();
+    expect(screen.getByText(/an die KI gesendet/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sprachbeschreibung aufnehmen' })).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
+      target: { value: 'Adapter darunter' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    expect(mocks.submit).toHaveBeenCalledTimes(1);
+    const payload = mocks.submit.mock.calls[0][0];
+    expect(payload.notes).toBe('Adapter darunter');
+    expect(payload.background).toMatchObject({
+      rename: true,
+      userText: 'Adapter darunter',
+      photoIds: [],
+    });
+  });
+
+  it('does not use AI or transcription in demo mode', () => {
+    mocks.aiEnabled = true;
+    mocks.aiSettings = { provider: 'openai' };
+    mocks.recordingSupported = true;
+    mocks.demoMode = true;
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+
+    expect(screen.getByText(/keine KI verwendet/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sprachbeschreibung aufnehmen' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(mocks.submit.mock.calls[0][0].background).toBeUndefined();
+  });
+
+  it('shows recovery actions instead of the review form after a partial save', () => {
+    mocks.recovery = (
+      <div>
+        <p>Kiste gespeichert, aber 1 Foto konnte nicht hochgeladen werden.</p>
+        <button type="button">Upload wiederholen</button>
+      </div>
+    );
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+
+    expect(screen.getByText(/konnte nicht hochgeladen werden/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Upload wiederholen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
+  });
+
+  it('hands off photos and description to the full form', () => {
+    setPhotos([makePhoto('p1'), makePhoto('p2')]);
+    render(<QuickCapture />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' }), {
+      target: { value: 'Beschreibung fürs Formular' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Optionen' }));
+
+    expect(mocks.navigate).toHaveBeenCalledWith('/new-bin', {
+      replace: true,
+      state: { captureDescription: 'Beschreibung fürs Formular' },
+    });
+    expect(hasCapturedPhotos()).toBe(true);
+    expect(getCapturedReturnTarget()).toBe('bin-create');
+    const taken = takeCapturedPhotos();
+    expect(taken.groups).toBeNull();
+    expect(taken.files.map((file) => file.name)).toEqual(['capture-1.jpg', 'capture-2.jpg']);
+  });
+
+  it('navigates to the created bin after save completes', () => {
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+
+    act(() => {
+      mocks.onComplete?.({ id: 'bin-42', name: 'Kiste', icon: '', color: '' });
+    });
+
+    expect(mocks.navigate).toHaveBeenCalledWith('/bin/bin-42', { replace: true });
+  });
+
+  it('disables saving while create is in flight', () => {
+    mocks.loading = true;
+    setPhotos([makePhoto('p1')]);
+    render(<QuickCapture />);
+
+    expect(screen.getByRole('button', { name: 'Wird gespeichert…' }).hasAttribute('disabled')).toBe(
+      true,
+    );
+    expect(mocks.onComplete).not.toBeNull();
+  });
+});

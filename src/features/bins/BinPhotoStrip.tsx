@@ -7,6 +7,7 @@ import { getPhotoUrl } from '@/features/photos/usePhotos';
 import { apiFetch } from '@/lib/api';
 import { cn, pluralize } from '@/lib/utils';
 import type { Bin, Photo } from '@/types';
+import { useGalleryPhoto } from './galleryReturn';
 import { notifyBinsChanged } from './useBins';
 
 export function BinPhotoStrip({
@@ -31,6 +32,7 @@ export function BinPhotoStrip({
     ordered.findIndex((p) => p.id === active),
   );
   const photo = ordered[index];
+  const photoRef = useGalleryPhoto(photo?.id, true);
   if (!photo) return null;
   const pinned = photo.id === bin.pinned_photo_id;
   async function changeCover() {
@@ -63,7 +65,7 @@ export function BinPhotoStrip({
         <span className="font-mono">{bin.short_code}</span>
         <span className="ml-auto whitespace-nowrap">{pluralize(bin.items.length, 'Gegenstand', 'Gegenstände')}</span>
       </div>
-      <div className="relative overflow-hidden rounded-[var(--radius-lg)] bg-black/90">
+      <div ref={photoRef} className="relative overflow-hidden rounded-[var(--radius-lg)] bg-black/90">
         <button
           type="button"
           aria-label={`Foto ${index + 1} von ${ordered.length} vergrößern`}

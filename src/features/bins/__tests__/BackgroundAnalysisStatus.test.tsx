@@ -58,6 +58,13 @@ afterEach(() => {
 });
 
 describe('BackgroundAnalysisStatus', () => {
+  it('keeps failed jobs actionable without cluttering the gallery with old successes', async () => {
+    mockList([job({ status: 'done' }), job({ binId: 'retry', name: 'Kabel', status: 'failed' })]);
+    render(<MemoryRouter><BackgroundAnalysisStatus compact locationId="loc-1" /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: /Kabel wiederholen/ })).toBeVisible();
+    expect(screen.queryByText('Tools')).toBeNull();
+  });
+
   it('renders active jobs with dashboard links and allows cancelling', async () => {
     const jobs = [job({ status: 'running', message: 'Reading photos' })];
     mockList(jobs);

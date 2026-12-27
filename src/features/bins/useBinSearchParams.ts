@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { SortDirection } from '@/components/ui/sort-header';
+import { prefersReducedMotion } from '@/lib/reducedMotion';
 import type { SavedView } from '@/lib/savedViews';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import { useDebounce } from '@/lib/useDebounce';
@@ -118,7 +119,7 @@ export function useBinSearchParams() {
 
   const setPage = useCallback((value: number) => {
     _setPage(value);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
   }, []);
 
   const clearAll = useCallback(() => {
@@ -127,8 +128,7 @@ export function useBinSearchParams() {
     _setPage(1);
   }, []);
 
-  // Sync state → URL (replace, no history push)
-  useEffect(() => {
+  const buildParams = useCallback(() => {
     const params = new URLSearchParams();
     if (debouncedSearch.trim()) params.set('q', debouncedSearch.trim());
 
@@ -145,9 +145,15 @@ export function useBinSearchParams() {
     if (filters.unusedSince) params.set('unused_since', filters.unusedSince);
 
     if (page > 1) params.set('page', String(page));
+    return params;
+  }, [debouncedSearch, sort, sortDir, filters, page]);
 
-    setSearchParams(params, { replace: true });
-  }, [debouncedSearch, sort, sortDir, filters, page, setSearchParams]);
+  // Sync state → URL (replace, no history push)
+  useEffect(() => {
+    setSearchParams(buildParams(), { replace: true });
+  }, [buildParams, setSearchParams]);
+
+  const searchFocusRequested = searchParams.get('focus') === 'search';
 
   // Handle browser back/forward
   useEffect(() => {
@@ -164,5 +170,5 @@ export function useBinSearchParams() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  return { search, setSearch, debouncedSearch, sort, setSort, sortDir, setSortDir, filters, setFilters, page, setPage, clearAll };
+  return { search, setSearch, debouncedSearch, sort, setSort, sortDir, setSortDir, filters, setFilters, page, setPage, clearAll, searchFocusRequested };
 }

@@ -58,6 +58,7 @@ interface BinCreateFormProps {
   standalonePage?: boolean;
   onCancel?: () => void;
   prefillName?: string;
+  captureDescription?: string;
   allTags?: string[];
   header?: React.ReactNode | ((state: { name: string; color: string; items: BinItem[]; tags: string[]; icon: string; cardStyle: string; areaName: string }) => React.ReactNode);
   className?: string;
@@ -80,6 +81,7 @@ export function BinCreateForm({
   standalonePage,
   onCancel,
   prefillName,
+  captureDescription,
   allTags,
   header,
   className,
@@ -129,7 +131,7 @@ export function BinCreateForm({
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   // Plain text passed to AI as items/notes context; kept after AI fills so it can be refined and re-run.
-  const [aiInputText, setAiInputText] = useState('');
+  const [aiInputText, setAiInputText] = useState(captureDescription ?? '');
   const [startedAt] = useState(() => new Date());
   const [voiceBusy, setVoiceBusy] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);

@@ -56,6 +56,8 @@ export function useCaptureGrouping(binId?: string) {
     error: baseCapture.error,
     photos: baseCapture.photos,
     startCamera: baseCapture.startCamera,
+    stopCamera: baseCapture.stopCamera,
+    flipCamera: baseCapture.flipCamera,
     cleanup: baseCapture.cleanup,
     removePhoto: baseCapture.removePhoto,
     capture,

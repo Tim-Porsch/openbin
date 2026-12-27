@@ -6,7 +6,7 @@ import {
   ScanLine,
   Sparkles,
 } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -17,8 +17,11 @@ import { Pagination } from '@/components/ui/pagination';
 import type { SortDirection } from '@/components/ui/sort-header';
 import { useToast } from '@/components/ui/toast';
 import { Tooltip } from '@/components/ui/tooltip';
+import { setCommandDraft } from '@/features/ai/commandDraft';
 import { setCommandSelectedBinIds } from '@/features/ai/commandSelectedBins';
 import { useAreaList } from '@/features/areas/useAreas';
+import { LocationSwitcher } from '@/features/layout/LocationSwitcher';
+import { useLocationList } from '@/features/locations/useLocations';
 import { useScanDialog } from '@/features/qrcode/ScanDialogContext';
 import { useTagStyle } from '@/features/tags/useTagStyle';
 import { TourLauncher } from '@/features/tour/TourLauncher';
@@ -30,6 +33,7 @@ import { useBulkSelection } from '@/lib/bulk/useBulkSelection';
 import { useTerminology } from '@/lib/terminology';
 import { usePermissions } from '@/lib/usePermissions';
 import { cn } from '@/lib/utils';
+import { BackgroundAnalysisStatus } from './BackgroundAnalysisStatus';
 import { BinCard } from './BinCard';
 import { BinCompactCard } from './BinCompactCard';
 import { BinGalleryCard } from './BinGalleryCard';
@@ -39,6 +43,7 @@ import { BinSearchBar } from './BinSearchBar';
 import { BinTableView } from './BinTableView';
 import { buildBinBulkActions } from './buildBinBulkActions';
 import { DeleteBinDialog } from './DeleteBinDialog';
+import { useGalleryReturn } from './galleryReturn';
 import { SearchBarOverflowMenu } from './SearchBarOverflowMenu';
 import { useBinCreateFromCapture } from './useBinCreateFromCapture';
 import { useBinSearchParams } from './useBinSearchParams';
@@ -57,7 +62,21 @@ const UpgradeDialog = __EE__
 export function BinListPage() {
   const t = useTerminology();
   const location = useLocation();
-  const { search, setSearch, debouncedSearch, sort, setSort, sortDir, setSortDir, filters, setFilters, page, setPage, clearAll } = useBinSearchParams();
+  const {
+    search,
+    setSearch,
+    debouncedSearch,
+    sort,
+    setSort,
+    sortDir,
+    setSortDir,
+    filters,
+    setFilters,
+    page,
+    setPage,
+    clearAll,
+    searchFocusRequested,
+  } = useBinSearchParams();
 
   const { createOpen, setCreateOpen, createInitialPhotos, createInitialGroups, onCreateInitialPhotosConsumed } =
     useBinCreateFromCapture();
@@ -65,14 +84,29 @@ export function BinListPage() {
 
   // Handle navigation state (ephemeral UI, not shareable)
   useEffect(() => {
-    const state = location.state as { create?: boolean } | null;
+    const state = location.state as { create?: boolean; resetGallery?: boolean } | null;
     if (state?.create) {
       setCreateOpen(true);
     }
-    if (state) window.history.replaceState({}, '');
-  }, [location.state, setCreateOpen]);
+    if (state?.resetGallery) {
+      clearAll();
+      window.scrollTo(0, 0);
+    }
+  }, [location.state, setCreateOpen, clearAll]);
 
-  const { activeLocationId } = useAuth();
+  const home = location.pathname === '/';
+  const { activeLocationId, setActiveLocationId } = useAuth();
+  const { locations } = useLocationList();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const pendingSearchFocusRef = useRef(false);
+  useLayoutEffect(() => {
+    if (searchFocusRequested) pendingSearchFocusRef.current = true;
+    if (!pendingSearchFocusRef.current) return;
+    if (activeLocationId && searchInputRef.current) {
+      pendingSearchFocusRef.current = false;
+      searchInputRef.current.focus();
+    }
+  }, [searchFocusRequested, activeLocationId]);
   const prevLocationRef = useRef(activeLocationId);
   useEffect(() => {
     if (prevLocationRef.current && activeLocationId && prevLocationRef.current !== activeLocationId) {
@@ -83,7 +117,13 @@ export function BinListPage() {
   const { isAdmin, canWrite, canCreateBin } = usePermissions();
   const resetPage = useCallback(() => setPage(1), [setPage]);
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(resetPage);
-  const { bins, totalCount, totalPages, isLoading, error } = usePaginatedBinList(debouncedSearch, sort, sortDir, filters, page, pageSize, setPage);
+  const result = usePaginatedBinList(debouncedSearch, sort, sortDir, filters, page, pageSize, setPage);
+  const { isLoading, error } = result;
+  const { bins, totalCount, returning } = useGalleryReturn(
+    JSON.stringify([activeLocationId, debouncedSearch, sort, sortDir, filters, page, pageSize]),
+    result.bins, result.totalCount, isLoading, error,
+  );
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const allTags = useAllTags();
   const activeCount = countActiveFilters(filters);
   const { areas } = useAreaList(activeLocationId);
@@ -92,6 +132,16 @@ export function BinListPage() {
   const { openScanDialog } = useScanDialog();
   const { aiEnabled, aiGated } = useAiEnabled();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const handleAskAi = useCallback(() => {
+    if (aiGated) {
+      setUpgradeOpen(true);
+      return;
+    }
+    const control = getCommandInputRef().current;
+    if (!control) return;
+    setCommandDraft(search);
+    control.open();
+  }, [aiGated, search]);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const getTagStyle = useTagStyle();
   const { viewMode, setViewMode } = useViewMode();
@@ -154,14 +204,14 @@ export function BinListPage() {
   }, [setFilters]);
 
   return (
-    <div className="page-content max-w-none">
+    <div className={cn('page-content max-w-none', returning && 'gallery-return')}>
       {/* Header */}
       <PageHeader
-        title={t.Bins}
+        title={home ? 'Meine Sachen' : t.Bins}
         actions={activeLocationId ? (
           <div className="row">
             <div className="flex items-center gap-1">
-              <TourLauncher tourId="bulk-edit" />
+              {!home && <TourLauncher tourId="bulk-edit" />}
               <SearchBarOverflowMenu
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
@@ -181,10 +231,10 @@ export function BinListPage() {
                   <ScanLine className="h-5 w-5" />
                 </Button>
               </Tooltip>
-              {(aiEnabled || aiGated) && (
+              {canWrite && (aiEnabled || aiGated) && (
                 <Tooltip content={`${/Mac|iPhone|iPad/.test(navigator.userAgent) ? '\u2318' : 'Ctrl+'}J`} side="bottom">
                   <Button
-                    onClick={() => aiGated ? setUpgradeOpen(true) : getCommandInputRef().current?.open()}
+                    onClick={handleAskAi}
                     variant="ghost"
                     size="sm"
                     className="hidden lg:inline-flex h-10 gap-1.5 rounded-[var(--radius-sm)] bg-[var(--ai-accent)]/10 dark:bg-[var(--ai-accent)]/20 text-[var(--ai-accent)] hover:bg-[var(--ai-accent)]/15 dark:hover:bg-[var(--ai-accent)]/28 active:bg-[var(--ai-accent)]/20 dark:active:bg-[var(--ai-accent)]/35 dark:border dark:border-[var(--ai-accent)]/25 ai-shimmer"
@@ -213,8 +263,12 @@ export function BinListPage() {
       />
 
       {/* Search + Sort (only when a location is active) */}
+      {home && locations.length > 1 && (
+        <LocationSwitcher locations={locations} activeLocationId={activeLocationId} onLocationChange={setActiveLocationId} terminology={t} placement="below" />
+      )}
       {activeLocationId && (
         <BinSearchBar
+          inputRef={searchInputRef}
           search={search}
           setSearch={setSearch}
           filters={filters}
@@ -225,11 +279,13 @@ export function BinListPage() {
           activeCount={activeCount}
           hasBadges={hasBadges}
           onOpenFilter={() => setFilterOpen(true)}
+          onAskAi={canWrite && (aiEnabled || aiGated) ? handleAskAi : undefined}
           t={t}
         />
       )}
 
       {/* No location selected prompt */}
+      {home && activeLocationId && canWrite && <BackgroundAnalysisStatus locationId={activeLocationId} compact />}
       {!activeLocationId ? (
         <EmptyState
           icon={MapPin}

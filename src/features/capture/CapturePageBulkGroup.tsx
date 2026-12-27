@@ -28,7 +28,7 @@ interface InventoryCapture {
   onCancel: () => void;
 }
 
-export function CapturePageBulkGroup({ inventory }: { inventory?: InventoryCapture }) {
+export function CapturePageBulkGroup({ inventory, batch }: { inventory?: InventoryCapture; batch?: boolean }) {
   const navigate = useNavigate();
   const t = useTerminology();
   const {
@@ -93,6 +93,7 @@ export function CapturePageBulkGroup({ inventory }: { inventory?: InventoryCaptu
     if (inventory) return inventory.onDone(files, addDescription);
     setCapturedPhotos(files, groupIds);
     setCapturedReturnTarget('bin-create');
+    if (batch) return navigate('/new-bin', { replace: true });
     navigate(-1);
   }
 

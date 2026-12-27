@@ -1,5 +1,5 @@
-import { SlidersHorizontal } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { SlidersHorizontal, Sparkles } from 'lucide-react';
+import type { CSSProperties, Ref } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DismissibleBadge } from '@/components/ui/dismissible-badge';
@@ -20,6 +20,8 @@ interface BinSearchBarProps {
   activeCount: number;
   hasBadges: boolean;
   onOpenFilter: () => void;
+  onAskAi?: () => void;
+  inputRef?: Ref<HTMLInputElement>;
   t: Terminology;
 }
 
@@ -34,16 +36,20 @@ export function BinSearchBar({
   activeCount,
   hasBadges,
   onOpenFilter,
+  onAskAi,
+  inputRef,
   t,
 }: BinSearchBarProps) {
   const showClear = hasBadges || Boolean(search);
   return (
     <div className="flex items-center gap-2.5">
       <SearchInput
+        ref={inputRef}
         data-shortcut-search
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder={`${t.Bins} durchsuchen…`}
+        enterKeyHint="search"
+        placeholder="Suchen…"
         aria-label={`${t.Bins} durchsuchen`}
         containerClassName="flex-1"
         onClear={showClear ? clearAll : undefined}
@@ -112,6 +118,19 @@ export function BinSearchBar({
           )}
         </Button>
       </Tooltip>
+      {onAskAi && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onAskAi}
+          className="lg:hidden shrink-0 h-11 gap-1.5 rounded-[var(--radius-sm)] px-2.5 text-[12px] bg-[var(--ai-accent)]/10 dark:bg-[var(--ai-accent)]/20 text-[var(--ai-accent)] hover:bg-[var(--ai-accent)]/15 dark:hover:bg-[var(--ai-accent)]/28 active:bg-[var(--ai-accent)]/20 dark:active:bg-[var(--ai-accent)]/35 dark:border dark:border-[var(--ai-accent)]/25 ai-shimmer"
+          aria-label="KI fragen"
+        >
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span className="whitespace-nowrap">KI fragen</span>
+        </Button>
+      )}
     </div>
   );
 }

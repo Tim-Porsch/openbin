@@ -30,6 +30,7 @@ const UpgradeDialog = __EE__
   : (() => null) as React.FC<Record<string, unknown>>;
 
 interface BinDetailLocationState {
+  sourceBinId?: string;
   backPath?: string;
   backLabel?: string;
   searchQuery?: string;
@@ -106,7 +107,8 @@ export function BinDetailPage() {
   const HeaderIcon = resolveIcon(bin.icon);
 
   function handleClose() {
-    if (backState?.backPath && backState.backPath.startsWith('/')) navigate(backState.backPath);
+    if (id && backState?.sourceBinId === id && window.history.state?.idx > 0) navigate(-1);
+    else if (backState?.backPath && backState.backPath.startsWith('/')) navigate(backState.backPath);
     else if (window.history.length > 1) navigate(-1);
     else navigate('/bins');
   }

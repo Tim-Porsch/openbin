@@ -12,6 +12,7 @@ import { AuthProvider } from '@/lib/auth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { NavigationGuardProvider } from '@/lib/navigationGuard';
 import { initQrConfig } from '@/lib/qrConfig';
+import { useIsMobile } from '@/lib/useIsMobile';
 import { PlanProvider } from '@/lib/usePlan';
 import { UserPreferencesProvider } from '@/lib/userPreferences';
 import { isSafeExternalUrl } from '@/lib/utils';
@@ -144,6 +145,10 @@ const AdminUserDetailPage = lazyWithRetry(() =>
 const AdminSystemPage = lazyWithRetry(() =>
   import('@/features/admin/AdminSystemPage').then((m) => ({ default: m.AdminSystemPage }))
 );
+
+function HomePage() {
+  return useIsMobile() ? <BinListPage /> : <DashboardPage />;
+}
 
 function LoadingFallback() {
   return (
@@ -414,7 +419,8 @@ export default function App() {
                   </AuthGuard>
                 }
               >
-                <Route path="/" element={<RouteWithBoundary><DashboardPage /></RouteWithBoundary>} />
+                <Route path="/" element={<RouteWithBoundary><HomePage /></RouteWithBoundary>} />
+                <Route path="/dashboard" element={<RouteWithBoundary><DashboardPage /></RouteWithBoundary>} />
                 <Route path="/bins" element={<RouteWithBoundary><BinListPage /></RouteWithBoundary>} />
                 <Route path="/Q/:token" element={<RouteWithBoundary><QrLink /></RouteWithBoundary>} />
                 <Route path="/bin/:id" element={<RouteWithBoundary><BinDetailPage /></RouteWithBoundary>} />

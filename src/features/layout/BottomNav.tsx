@@ -1,26 +1,33 @@
-import { LayoutDashboard, Menu, Package, ScanLine, Sparkles } from 'lucide-react';
+import { Camera, House, Menu, ScanLine, Search } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useSlidingIndicator } from '@/lib/useSlidingIndicator';
 import { cn } from '@/lib/utils';
 
 interface BottomNavProps {
-  binsLabel?: string;
+  canCapture: boolean;
   onNavigate: (path: string) => void;
   onScanClick: () => void;
   onMoreClick: () => void;
-  onAskAi?: () => void;
 }
 
-export function BottomNav({ binsLabel = 'Kisten', onNavigate, onScanClick, onMoreClick, onAskAi }: BottomNavProps) {
-  const { pathname } = useLocation();
+export function BottomNav({ canCapture, onNavigate, onScanClick, onMoreClick }: BottomNavProps) {
+  const { pathname, search, state } = useLocation();
+  const current = pathname.startsWith('/bin/') ? state?.backPath?.split('?')[0] ?? '/' : pathname;
+  const searching = current === '/bins' || (current === '/' && new URLSearchParams(search).has('q'));
+  const CameraIcon = canCapture ? Camera : ScanLine;
+  function focusSearch() {
+    const input = document.querySelector<HTMLInputElement>('[data-shortcut-search]');
+    if ((pathname === '/' || pathname === '/bins') && input) {
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: 'center' });
+      return;
+    }
+    onNavigate(`/bins?focus=search${pathname === '/bins' && search ? `&${search.slice(1)}` : ''}`);
+  }
 
   const items = [
-    { id: 'home', label: 'Start', icon: LayoutDashboard, action: () => onNavigate('/'), active: pathname === '/' },
-    { id: 'bins', label: binsLabel, icon: Package, action: () => onNavigate('/bins'), active: pathname === '/bins' || pathname.startsWith('/bin/') },
-    { id: 'scan', label: 'Scannen', icon: ScanLine, action: () => onScanClick(), active: false },
-    ...(onAskAi
-      ? [{ id: 'ai', label: 'KI fragen', icon: Sparkles, action: onAskAi, active: false }]
-      : []),
+    { id: 'home', label: 'Zuhause', icon: House, action: () => onNavigate('/'), active: current === '/' && !searching },
+    { id: 'search', label: 'Suchen', icon: Search, action: focusSearch, active: searching },
     { id: 'more', label: 'Mehr', icon: Menu, action: () => onMoreClick(), active: false },
   ];
 
@@ -45,7 +52,7 @@ export function BottomNav({ binsLabel = 'Kisten', onNavigate, onScanClick, onMor
         {indicator && (
           <div
             aria-hidden
-            className="absolute top-1.5 bottom-1.5 rounded-[var(--radius-lg)]"
+            className="absolute top-1.5 bottom-1.5 rounded-[var(--radius-lg)] motion-reduce:!transition-none"
             style={{
               left: indicator.left,
               width: indicator.width,
@@ -64,19 +71,27 @@ export function BottomNav({ binsLabel = 'Kisten', onNavigate, onScanClick, onMor
             aria-current={active ? 'page' : undefined}
             className={cn(
               'relative z-10 flex min-w-0 flex-col items-center justify-center gap-[1px] flex-1 h-full',
-              active ? 'text-[var(--accent)]' : id === 'ai' ? 'text-[var(--text-tertiary)] dark:text-[var(--ai-accent)]' : 'text-[var(--text-tertiary)]',
+              active ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]',
             )}
           >
             <Icon
               className="h-[22px] w-[22px] transition-colors duration-200 motion-reduce:transition-none"
               strokeWidth={active ? 2.2 : 1.8}
-              {...(id === 'ai' ? { stroke: 'url(#ai-icon-gradient)' } : {})}
             />
             <span className="max-w-full truncate text-[10px] font-medium leading-tight transition-colors duration-200 motion-reduce:transition-none">
               {label}
             </span>
           </button>
         ))}
+        <button
+          type="button"
+          data-tour="mobile-camera"
+          aria-label={canCapture ? 'Kamera öffnen – Foto aufnehmen oder QR-Code scannen' : 'Scannen'}
+          onClick={canCapture ? () => onNavigate('/capture?quick=1') : onScanClick}
+          className="mx-1 flex h-12 w-16 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-95"
+        >
+          <CameraIcon className="size-6" />
+        </button>
       </div>
     </nav>
   );

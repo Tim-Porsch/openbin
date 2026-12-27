@@ -6,6 +6,7 @@ import { useTranscription } from '@/lib/useTranscription';
 import { formatElapsed } from '@/lib/utils';
 
 interface PhotoDescriptionProps {
+  compact?: boolean;
   value: string;
   onChange: (value: string) => void;
   onBusyChange: (busy: boolean) => void;
@@ -22,7 +23,7 @@ interface PhotoDescriptionProps {
 }
 
 export function PhotoDescription({
-  value, onChange, onBusyChange, canRecord, disabled, placeholder, maxLength = 5000,
+  value, onChange, onBusyChange, canRecord, disabled, placeholder, maxLength = 5000, compact,
   label = 'Inhalt beschreiben (optional)', inputRef, id, initialFocus, describedBy, invalid,
 }: PhotoDescriptionProps) {
   const generatedId = useId();
@@ -54,7 +55,7 @@ export function PhotoDescription({
   const elapsed = formatElapsed(duration);
   const operation = isRequesting ? 'Mikrofonanfrage' : recording ? 'Aufnahme' : 'Transkription';
   return (
-    <div className="space-y-1.5">
+    <div className={compact ? 'relative' : 'space-y-1.5'}>
       <label htmlFor={textareaId} className="block text-[13px] font-medium text-[var(--text-secondary)]">
         {label}
       </label>
@@ -71,18 +72,18 @@ export function PhotoDescription({
         }}
         placeholder={placeholder}
         maxLength={maxLength}
-        rows={3}
+        rows={compact ? 2 : 3}
         disabled={disabled}
-        className="min-h-[68px] px-3 py-2 aria-invalid:border-[var(--destructive)]"
+        className={`min-h-[68px] px-3 py-2 aria-invalid:border-[var(--destructive)] ${compact && canRecord && !isBusy ? 'pr-14' : ''}`}
       />
       <div className="flex flex-wrap items-center gap-1.5">
         {canRecord && !isBusy && (
           <Button
             type="button" variant="outline" aria-label="Sprachbeschreibung aufnehmen"
-            className="gap-2 px-3 text-sm" disabled={disabled || value.length >= maxLength}
+            className={compact ? 'absolute right-2 top-8 size-11 rounded-full bg-[var(--accent)] p-0 text-[var(--text-on-accent)]' : 'gap-2 px-3 text-sm'} disabled={disabled || value.length >= maxLength}
             onClick={() => void start()}
           >
-            <Mic className="size-4" /> Aufnehmen
+            <Mic className={compact ? 'size-5' : 'size-4'} /> {!compact && 'Aufnehmen'}
           </Button>
         )}
         {isBusy && (
@@ -93,6 +94,7 @@ export function PhotoDescription({
                   <Square className="size-3 fill-current" /> Beenden
                 </Button>
                 <output className="text-sm tabular-nums" aria-label={`Aufnahme: ${elapsed}`}>{elapsed}</output>
+                {compact && <span className="recording-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
               </>
             ) : (
               <output className="inline-flex items-center gap-2 text-sm" aria-label={isRequesting ? undefined : 'Audio wird transkribiert'}>
@@ -105,7 +107,7 @@ export function PhotoDescription({
             </Button>
           </>
         )}
-        <span className="ml-auto text-xs tabular-nums text-[var(--text-tertiary)]">{value.length}/{maxLength}</span>
+        {(!compact || value.length > maxLength - 100) && <span className="ml-auto text-xs tabular-nums text-[var(--text-tertiary)]">{value.length}/{maxLength}</span>}
       </div>
       {(shortened || error) && (
         <p role="alert" className="text-sm text-[var(--destructive)]">

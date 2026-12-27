@@ -132,9 +132,11 @@ vi.mock('../useActionExecutor', async (importActual) => {
 });
 
 import { CommandInput } from '../CommandInput';
+import { setCommandDraft } from '../commandDraft';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setCommandDraft(null);
 });
 
 describe('CommandInput (chat shell)', () => {
@@ -157,6 +159,35 @@ describe('CommandInput (chat shell)', () => {
     // Empty-state example list — at least one known example from the default (non-scoped) list
     expect(screen.getByText(/Wo ist der Akkuschrauber/)).toBeDefined();
     expect(screen.getByText(/Elektrowerkzeuge/)).toBeDefined();
+  });
+
+  it('prefills the composer from a pending search draft without auto-sending', async () => {
+    mockAsk.mockResolvedValue({ answer: 'Found it.', matches: [] });
+    setCommandDraft('Wo ist der Akkuschrauber?');
+    render(<CommandInput {...defaultProps} />);
+
+    const textarea = getComposer();
+    expect(textarea.value).toBe('Wo ist der Akkuschrauber?');
+    expect(mockAsk).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByLabelText('Senden'));
+    await waitFor(() => {
+      expect(mockAsk).toHaveBeenCalledWith(
+        expect.objectContaining({ text: 'Wo ist der Akkuschrauber?', locationId: 'loc-1' }),
+      );
+    });
+  });
+
+  it('does not leak a prefilled draft into the next chat open', () => {
+    setCommandDraft('nur einmal');
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<CommandInput open={true} onOpenChange={onOpenChange} />);
+    expect(getComposer().value).toBe('nur einmal');
+
+    rerender(<CommandInput open={false} onOpenChange={onOpenChange} />);
+    rerender(<CommandInput open={true} onOpenChange={onOpenChange} />);
+
+    expect(getComposer().value).toBe('');
   });
 
   it('submits typed text via Cmd+Enter and calls the mocked streaming ask', async () => {
