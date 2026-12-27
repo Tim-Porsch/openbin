@@ -4,8 +4,6 @@ import { type RefObject, useEffect, useLayoutEffect } from 'react';
 const KEYBOARD_INSET_THRESHOLD = 120;
 /** Extra breathing room kept between a focused field and the scroller edge. */
 const REVEAL_MARGIN = 8;
-/** Give the keyboard open/close animation (and our height transition) time to settle. */
-const REVEAL_SETTLE_MS = 240;
 
 export interface VisualViewportFrame {
   height: number;
@@ -60,9 +58,8 @@ function applyVisualViewportFrame(element: HTMLElement, frame: VisualViewportFra
 
 /**
  * Keeps a fixed panel aligned with the *visible* viewport while the mobile keyboard
- * opens, closes or pans it. Updating top and height together avoids the classic
- * double shift of combining browser viewport resizing with an extra translation.
- * CSS owns the easing so `prefers-reduced-motion` can disable it.
+ * opens, closes or pans it. Updating top and height together immediately tracks
+ * the browser's visual viewport without an extra CSS easing or trailing delay.
  */
 export function useVisualViewportFrame(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
@@ -120,9 +117,20 @@ export function revealFocusedField(scroller: HTMLElement): boolean {
 
   const topLimit = scrollerRect.top + REVEAL_MARGIN;
   const bottomLimit = scrollerRect.bottom - REVEAL_MARGIN;
+  const availableHeight = bottomLimit - topLimit;
   let delta = 0;
-  if (fieldRect.top < topLimit) delta = fieldRect.top - topLimit;
-  else if (fieldRect.bottom > bottomLimit) delta = fieldRect.bottom - bottomLimit;
+
+  if (fieldRect.height >= availableHeight) {
+    // A field taller than the available area can never be fully visible. Keep a
+    // stable top alignment instead of alternating between top and bottom,
+    // which would make repeated reveal passes fight the user's scrolling.
+    delta = fieldRect.top - topLimit;
+    if (Math.abs(delta) < 1) return false;
+  } else if (fieldRect.top < topLimit) {
+    delta = fieldRect.top - topLimit;
+  } else if (fieldRect.bottom > bottomLimit) {
+    delta = fieldRect.bottom - bottomLimit;
+  }
 
   if (delta === 0) return false;
   scroller.scrollTop += delta;
@@ -130,54 +138,35 @@ export function revealFocusedField(scroller: HTMLElement): boolean {
 }
 
 /**
- * Keeps the focused field visible when the keyboard opens/closes, the visual
- * viewport pans, or the field receives focus. The delayed pass runs after the
- * panel height transition has settled.
+ * Keeps the focused field visible immediately when the keyboard opens/closes,
+ * the visual viewport pans, or the field receives focus.
  */
 export function useRevealFocusedField(scrollerRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller || typeof window === 'undefined') return;
 
-    let raf = 0;
-    let settleTimer = 0;
-    const run = () => {
-      raf = 0;
+    const revealNow = () => {
       revealFocusedField(scroller);
-    };
-    const scheduleFrame = () => {
-      if (typeof requestAnimationFrame === 'function') {
-        if (raf) cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(run);
-      } else {
-        run();
-      }
-    };
-    const scheduleReveal = () => {
-      scheduleFrame();
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(scheduleFrame, REVEAL_SETTLE_MS);
     };
 
     const onFocusIn = (event: FocusEvent) => {
       const target = event.target;
       if (!isEditableField(target) || !scroller.contains(target)) return;
-      scheduleReveal();
+      revealNow();
     };
 
     scroller.addEventListener('focusin', onFocusIn);
     const viewport = window.visualViewport;
-    viewport?.addEventListener('resize', scheduleReveal);
-    viewport?.addEventListener('scroll', scheduleReveal);
-    window.addEventListener('resize', scheduleReveal);
+    viewport?.addEventListener('resize', revealNow);
+    viewport?.addEventListener('scroll', revealNow);
+    window.addEventListener('resize', revealNow);
 
     return () => {
-      if (raf) cancelAnimationFrame(raf);
-      window.clearTimeout(settleTimer);
       scroller.removeEventListener('focusin', onFocusIn);
-      viewport?.removeEventListener('resize', scheduleReveal);
-      viewport?.removeEventListener('scroll', scheduleReveal);
-      window.removeEventListener('resize', scheduleReveal);
+      viewport?.removeEventListener('resize', revealNow);
+      viewport?.removeEventListener('scroll', revealNow);
+      window.removeEventListener('resize', revealNow);
     };
   }, [scrollerRef]);
 }

@@ -1,7 +1,8 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { cn, focusRing } from '@/lib/utils';
 import type { CapturedPhoto } from './useCapture';
+import { useSnapCarousel } from './useSnapCarousel';
 
 interface CapturedPhotoViewerProps {
   photos: CapturedPhoto[];
@@ -24,25 +25,30 @@ export function CapturedPhotoViewer({
   onDelete,
   disabled,
 }: CapturedPhotoViewerProps) {
-  const [index, setIndex] = useState(() => {
-    const found = photos.findIndex((photo) => photo.id === initialPhotoId);
-    return found >= 0 ? found : 0;
+  const initialIndex = Math.max(
+    0,
+    photos.findIndex((photo) => photo.id === initialPhotoId),
+  );
+  const { scrollerRef, activeIndex, scrollToIndex, handleScroll } = useSnapCarousel({
+    slideCount: photos.length,
+    initialIndex,
   });
+  const safeIndex = photos.length > 0 ? Math.min(activeIndex, photos.length - 1) : 0;
 
   useEffect(() => {
     if (photos.length === 0) {
       onClose();
-    } else if (index >= photos.length) {
-      setIndex(photos.length - 1);
+    } else if (activeIndex > photos.length - 1) {
+      scrollToIndex(photos.length - 1, 'auto');
     }
-  }, [photos.length, index, onClose]);
+  }, [activeIndex, onClose, photos.length, scrollToIndex]);
 
   const goPrev = useCallback(() => {
-    setIndex((current) => Math.max(0, current - 1));
-  }, []);
+    if (safeIndex > 0) scrollToIndex(safeIndex - 1, 'smooth');
+  }, [safeIndex, scrollToIndex]);
   const goNext = useCallback(() => {
-    setIndex((current) => Math.min(photos.length - 1, current + 1));
-  }, [photos.length]);
+    if (safeIndex < photos.length - 1) scrollToIndex(safeIndex + 1, 'smooth');
+  }, [photos.length, safeIndex, scrollToIndex]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -54,17 +60,17 @@ export function CapturedPhotoViewer({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [goNext, goPrev, onClose]);
 
-  const photo = photos[index];
+  const photo = photos[safeIndex];
   if (!photo) return null;
-  const hasPrev = index > 0;
-  const hasNext = index < photos.length - 1;
+  const hasPrev = safeIndex > 0;
+  const hasNext = safeIndex < photos.length - 1;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Foto ${index + 1} von ${photos.length}`}
-      className="absolute inset-0 z-40 flex flex-col bg-black"
+      aria-label={`Foto ${safeIndex + 1} von ${photos.length}`}
+      className="absolute inset-0 z-40 flex flex-col overflow-hidden bg-black"
     >
       <header
         className="flex shrink-0 items-center justify-between gap-2 px-3 py-2"
@@ -83,7 +89,7 @@ export function CapturedPhotoViewer({
           aria-live="polite"
           className="min-w-0 flex-1 truncate text-center text-[12px] font-medium tracking-wide text-white/90"
         >
-          Foto {index + 1} von {photos.length}
+          Foto {safeIndex + 1} von {photos.length}
         </div>
 
         <button
@@ -97,13 +103,28 @@ export function CapturedPhotoViewer({
         </button>
       </header>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-3">
-        <img
-          key={photo.id}
-          src={photo.thumbnailUrl}
-          alt="Aufgenommenes Foto"
-          className="animate-fade-in max-h-full max-w-full rounded-[var(--radius-md)] object-contain"
-        />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={scrollerRef}
+          data-testid="captured-photo-viewer-carousel"
+          onScroll={handleScroll}
+          className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {photos.map((item, index) => (
+            <div
+              key={item.id}
+              aria-hidden={index !== safeIndex}
+              className="flex h-full w-full shrink-0 snap-center items-center justify-center px-2 pb-3"
+            >
+              <img
+                src={item.thumbnailUrl}
+                alt="Aufgenommenes Foto"
+                draggable={false}
+                className="max-h-full max-w-full rounded-[var(--radius-md)] object-contain"
+              />
+            </div>
+          ))}
+        </div>
 
         {photos.length > 1 && (
           <>
@@ -112,7 +133,10 @@ export function CapturedPhotoViewer({
               onClick={goPrev}
               disabled={!hasPrev || disabled}
               aria-label="Vorheriges Foto"
-              className={cn(overlayButtonClass, 'absolute left-2 top-1/2 -translate-y-1/2')}
+              className={cn(
+                overlayButtonClass,
+                'absolute left-2 top-1/2 z-10 -translate-y-1/2',
+              )}
             >
               <ChevronLeft className="h-6 w-6" aria-hidden="true" />
             </button>
@@ -121,7 +145,10 @@ export function CapturedPhotoViewer({
               onClick={goNext}
               disabled={!hasNext || disabled}
               aria-label="Nächstes Foto"
-              className={cn(overlayButtonClass, 'absolute right-2 top-1/2 -translate-y-1/2')}
+              className={cn(
+                overlayButtonClass,
+                'absolute right-2 top-1/2 z-10 -translate-y-1/2',
+              )}
             >
               <ChevronRight className="h-6 w-6" aria-hidden="true" />
             </button>

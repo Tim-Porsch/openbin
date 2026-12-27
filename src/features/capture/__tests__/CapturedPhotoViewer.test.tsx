@@ -62,6 +62,32 @@ describe('CapturedPhotoViewer', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('swipes through photos horizontally and updates the active label', () => {
+    render(
+      <CapturedPhotoViewer
+        photos={photos}
+        initialPhotoId="p1"
+        onClose={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    const carousel = screen.getByTestId('captured-photo-viewer-carousel');
+    Object.defineProperty(carousel, 'clientWidth', { configurable: true, value: 300 });
+
+    carousel.scrollLeft = 300;
+    fireEvent.scroll(carousel);
+
+    expect(screen.getByRole('dialog', { name: 'Foto 2 von 3' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Aufgenommenes Foto' }).getAttribute('src')).toBe(
+      'blob:p2',
+    );
+
+    carousel.scrollLeft = 600;
+    fireEvent.scroll(carousel);
+    expect(screen.getByRole('dialog', { name: 'Foto 3 von 3' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Nächstes Foto' })).toBeDisabled();
+  });
+
   it('clamps to the previous photo when the displayed last photo disappears', () => {
     const { rerender } = render(
       <CapturedPhotoViewer

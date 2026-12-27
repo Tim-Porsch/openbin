@@ -1,6 +1,6 @@
-/* Finish sheet for the mobile camera. The root is pinned to the visible viewport
-   by useVisualViewportFrame(); top/height ease so keyboard open/close follows
-   smoothly without jumping. Reduced-motion users get an immediate update. */
+/* Finish sheet for the mobile camera. The root is pinned directly to the visible
+   viewport by useVisualViewportFrame(); no CSS transition eases top/height, so
+   keyboard resizing follows the browser immediately. */
 .capture-finish {
   --capture-finish-pad-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
   position: fixed;
@@ -9,15 +9,37 @@
   left: 0;
   width: 100%;
   height: 100dvh;
-  transition:
-    top 180ms ease-out,
-    height 180ms ease-out;
 }
 
 /* Above the keyboard there is no home-indicator inset to preserve, so free the
    space for the form and keep controls reachable. */
 .capture-finish[data-keyboard-open='true'] {
   --capture-finish-pad-bottom: 0.75rem;
+}
+
+/* The gallery takes the formerly empty space above the controls, but keeps a
+   compact minimum on short screens so the form stays reachable. */
+.capture-finish__gallery {
+  display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: clamp(5rem, 18vh, 10rem);
+  flex-direction: column;
+}
+
+/* While typing, the photo gallery yields all space to the form and the keyboard. */
+.capture-finish[data-keyboard-open='true'] .capture-finish__gallery {
+  display: none;
+}
+
+.capture-finish__gallery-scroller {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.capture-finish__gallery-scroller::-webkit-scrollbar {
+  display: none;
 }
 
 .capture-finish__scroll {
@@ -30,7 +52,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .capture-finish {
+  .capture-finish__gallery-dot {
     transition: none;
   }
 }

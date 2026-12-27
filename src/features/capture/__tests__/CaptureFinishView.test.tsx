@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CaptureFinishView } from '../CaptureFinishView';
 
@@ -142,22 +142,29 @@ afterEach(() => {
 });
 
 describe('CaptureFinishView mobile layout', () => {
-  it('keeps the header separate and anchors the whole controls block inside a scroll area', () => {
+  it('places a flexible swipe gallery above the anchored controls inside the scroll area', () => {
     const { container } = renderFinish();
     const root = container.querySelector('.capture-finish') as HTMLElement;
     const header = within(root).getByRole('banner');
     const scroller = container.querySelector('.capture-finish__scroll') as HTMLElement;
+    const gallery = container.querySelector('.capture-finish__gallery') as HTMLElement;
     const controls = container.querySelector('.capture-finish__controls') as HTMLElement;
 
     expect(root.firstElementChild).toBe(header);
     expect(header.contains(scroller)).toBe(false);
     expect(scroller.className).toContain('overflow-y-auto');
     expect(scroller.className).toContain('flex-col');
+    expect(scroller.contains(gallery)).toBe(true);
+    expect(scroller.contains(controls)).toBe(true);
+    expect(gallery.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(controls.contains(gallery)).toBe(false);
     expect(controls.className).toContain('mt-auto');
     expect(controls.className).toContain('shrink-0');
 
-    expect(within(controls).getByRole('button', { name: 'Foto 1 ansehen' })).toBeTruthy();
+    expect(within(gallery).getByRole('button', { name: 'Foto 1 ansehen' })).toBeTruthy();
+    expect(within(gallery).getByRole('button', { name: 'Foto 1 löschen' })).toBeTruthy();
     expect(within(controls).getByRole('textbox', { name: 'Inhalt beschreiben (optional)' })).toBeTruthy();
+    expect(within(controls).getByRole('button', { name: 'Weitere Optionen' })).toBeTruthy();
     expect(within(controls).getByRole('button', { name: 'Speichern' })).toBeTruthy();
     expect(within(controls).getByRole('button', { name: 'Speichern und nächste Kiste' })).toBeTruthy();
   });
@@ -208,7 +215,8 @@ describe('CaptureFinishView mobile layout', () => {
       field.focus();
     });
 
-    await waitFor(() => expect(scroller.scrollTop).toBe(28));
+    // Updates immediately, without a trailing settle timer.
+    expect(scroller.scrollTop).toBe(28);
     expect(root.style.top).toBe('0px');
 
     vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(rect(60, 280));
@@ -220,9 +228,25 @@ describe('CaptureFinishView mobile layout', () => {
       viewport.dispatchEvent(new Event('resize'));
     });
 
-    await waitFor(() => expect(scroller.scrollTop).toBe(28 + 108));
+    expect(scroller.scrollTop).toBe(28 + 108);
     expect(root.style.height).toBe('420px');
     expect(root.style.top).toBe('24px');
+  });
+
+  it('keeps a tall focused field stably top-aligned without oscillating', () => {
+    const { container } = renderFinish();
+    const scroller = container.querySelector('.capture-finish__scroll') as HTMLElement;
+    const field = screen.getByRole('textbox', { name: 'Inhalt beschreiben (optional)' });
+
+    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(rect(60, 280));
+    vi.spyOn(field, 'getBoundingClientRect').mockReturnValue(rect(70, 450, 380));
+
+    act(() => {
+      field.focus();
+    });
+
+    // Field is taller than the scroller: align its top once (70 -> 68), not to the bottom.
+    expect(scroller.scrollTop).toBe(2);
   });
 
   it('keeps save actions reachable and does not prevent scrolling on small viewports', () => {

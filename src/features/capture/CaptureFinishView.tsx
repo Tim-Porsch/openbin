@@ -6,7 +6,7 @@ import { PhotoDescription } from '@/features/photos/PhotoDescription';
 import { useTerminology } from '@/lib/terminology';
 import { cn, focusRing, pluralize } from '@/lib/utils';
 import type { Area } from '@/types';
-import { CapturedPhotoStrip } from './CapturedPhotoStrip';
+import { CapturedPhotoGallery } from './CapturedPhotoGallery';
 import type { CapturedPhoto } from './useCapture';
 import { useRevealFocusedField, useVisualViewportFrame } from './useCaptureViewport';
 import './captureFinishView.css';
@@ -128,17 +128,17 @@ export function CaptureFinishView({
 
       <div
         ref={scrollerRef}
-        className="capture-finish__scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-2"
+        className="capture-finish__scroll flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pt-2"
       >
-        <div className="capture-finish__controls mx-auto mt-auto w-full max-w-xl shrink-0 space-y-2.5">
-          <CapturedPhotoStrip
-            photos={photos}
-            size="lg"
-            onView={onViewPhoto}
-            onDelete={onDeletePhoto}
-            disabled={busy}
-          />
+        <CapturedPhotoGallery
+          photos={photos}
+          onView={onViewPhoto}
+          onDelete={onDeletePhoto}
+          disabled={busy}
+          className="mx-auto w-full max-w-xl"
+        />
 
+        <div className="capture-finish__controls mx-auto mt-auto w-full max-w-xl shrink-0 space-y-2.5">
           <div className="flex items-center gap-2">
             <Button
               type="button"
