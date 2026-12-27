@@ -290,7 +290,7 @@ export function CaptureQrHint({ videoRef, enabled }: CaptureQrHintProps) {
               !hint.fading && !opening && 'pointer-events-auto',
             )}
           >
-            <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="flex items-center gap-1.5">
               <Icon className={cn('size-3.5 shrink-0', opening && 'motion-safe:animate-spin')} aria-hidden="true" />
               {label}
             </span>
