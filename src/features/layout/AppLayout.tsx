@@ -75,7 +75,7 @@ export function AppLayout() {
   const openScanDialog = useCallback(() => setScanDialogOpen(true), []);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { preferences, updatePreferences } = useUserPreferences();
-  const { canWrite } = usePermissions();
+  const { canWrite, isLoading: permissionsLoading } = usePermissions();
   const { isLocked, isSelfHosted, isGated, planInfo, isOverAnyLimit, isLoading: planLoading } = usePlan();
   const showLockedBanner = isLocked && !isSelfHosted && !planLoading;
   const { settings: aiSettings } = useAiSettings();
@@ -239,7 +239,7 @@ export function AppLayout() {
 
       {!onboarding.isOnboarding && location.pathname !== '/capture' && (
         <BottomNav
-          canCapture={!!activeLocationId && canWrite && (isSelfHosted || !isLocked)}
+          canCapture={!!activeLocationId && (permissionsLoading || planLoading || (canWrite && (isSelfHosted || !isLocked)))}
           onNavigate={(path) => navigate(path, path === '/' && location.pathname === '/' ? { state: { resetGallery: true } } : undefined)}
           onScanClick={openScanDialog}
           onMoreClick={() => setDrawerOpen(true)}

@@ -26,6 +26,13 @@ it('keeps scanning available without write permissions', () => {
   expect(onNavigate).not.toHaveBeenCalled();
 });
 
+it.each([true, false])('always renders the same camera icon (capture=%s)', (canCapture) => {
+  setup(canCapture);
+  const nav = screen.getByRole('navigation');
+  expect(nav.querySelector('.lucide-camera')).toBeTruthy();
+  expect(nav.querySelector('.lucide-scan-line')).toBeNull();
+});
+
 it('opens search from detail, and exposes the drawer independently', () => {
   const { onNavigate, onMoreClick } = setup(true, '/bin/abc');
   fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));

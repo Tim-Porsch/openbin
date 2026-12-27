@@ -1,4 +1,4 @@
-import { Camera, House, Menu, ScanLine, Search } from 'lucide-react';
+import { Camera, House, Menu, Search } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useSlidingIndicator } from '@/lib/useSlidingIndicator';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,6 @@ export function BottomNav({ canCapture, onNavigate, onScanClick, onMoreClick }: 
   const { pathname, search, state } = useLocation();
   const current = pathname.startsWith('/bin/') ? state?.backPath?.split('?')[0] ?? '/' : pathname;
   const searching = current === '/bins' || (current === '/' && new URLSearchParams(search).has('q'));
-  const CameraIcon = canCapture ? Camera : ScanLine;
   function focusSearch() {
     const input = document.querySelector<HTMLInputElement>('[data-shortcut-search]');
     if ((pathname === '/' || pathname === '/bins') && input) {
@@ -90,7 +89,7 @@ export function BottomNav({ canCapture, onNavigate, onScanClick, onMoreClick }: 
           onClick={canCapture ? () => onNavigate('/capture?quick=1') : onScanClick}
           className="mx-1 flex h-12 w-16 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-95"
         >
-          <CameraIcon className="size-6" />
+          <Camera className="size-6" aria-hidden="true" />
         </button>
       </div>
     </nav>
